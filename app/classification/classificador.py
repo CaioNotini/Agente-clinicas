@@ -39,6 +39,8 @@ CAMINHO_REGRA_URGENCIA = "regra_urgencia"
 CAMINHO_LLM = "llm"
 CAMINHO_REGRA_ERRO_LLM = "regra_erro_llm"
 CAMINHO_REGRA_SAIDA_INVALIDA = "regra_saida_invalida"
+# Conversa com human_mode: so a regra, sem LLM (tarefa 7.5, ADR 0012)
+CAMINHO_REGRA_HUMAN_MODE = "regra_human_mode"
 
 
 @dataclass(frozen=True)
@@ -55,6 +57,15 @@ def classificar(texto: str, *, cliente_llm, tenant_id) -> ResultadoClassificacao
     return classificar_com_caminho(
         texto, cliente_llm=cliente_llm, tenant_id=tenant_id
     ).resultado
+
+
+def classificar_so_regra(texto: str) -> Classificacao:
+    """Classificacao de uma conversa com human_mode ativo, sem chamar o LLM.
+
+    Com um humano atendendo, o agente so verifica a urgencia (decisao 13). A regra
+    basta para isso e nao gera custo de LLM em cada mensagem da conversa assumida.
+    """
+    return Classificacao(classificar_por_regra(texto), CAMINHO_REGRA_HUMAN_MODE)
 
 
 def classificar_com_caminho(texto: str, *, cliente_llm, tenant_id) -> Classificacao:

@@ -11,10 +11,12 @@ from structlog.testing import capture_logs
 from app.classification.classificador import (
     CAMINHO_LLM,
     CAMINHO_REGRA_ERRO_LLM,
+    CAMINHO_REGRA_HUMAN_MODE,
     CAMINHO_REGRA_SAIDA_INVALIDA,
     CAMINHO_REGRA_URGENCIA,
     classificar,
     classificar_com_caminho,
+    classificar_so_regra,
 )
 from app.classification.resultado import (
     ADMINISTRATIVO,
@@ -245,6 +247,15 @@ def test_caminho_da_saida_invalida_e_a_regra_com_o_modelo_que_respondeu():
     assert classificacao.caminho == CAMINHO_REGRA_SAIDA_INVALIDA
     assert classificacao.resultado.origem == ORIGEM_REGRA
     assert classificacao.modelo == "modelo-teste"
+
+
+def test_so_regra_marca_o_caminho_do_human_mode_sem_modelo():
+    classificacao = classificar_so_regra("estou com dor no peito agora")
+
+    assert classificacao.caminho == CAMINHO_REGRA_HUMAN_MODE
+    assert classificacao.resultado.origem == ORIGEM_REGRA
+    assert classificacao.resultado.intencoes[0].categoria == URGENCIA
+    assert classificacao.modelo is None
 
 
 def test_classificar_devolve_o_mesmo_resultado_que_o_caminho():

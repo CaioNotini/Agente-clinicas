@@ -44,11 +44,18 @@ def acao_auditada(decisao: Decisao) -> Optional[str]:
 
 
 def montar_registro(
-    classificacao: Classificacao, decisao: Decisao, *, mensagem_id, job_id
+    classificacao: Classificacao,
+    decisao: Decisao,
+    *,
+    mensagem_id,
+    job_id,
+    mensagem_saida_id=None,
 ) -> Optional[dict]:
     """Linha de auditoria (acao, descricao, dados), ou None se nao ha o que auditar.
 
     Funcao pura. So recebe codigos e ids, nunca o texto da mensagem.
+    mensagem_saida_id e o id da mensagem de urgencia gravada como saida (tarefa
+    7.5), ou None quando nenhuma mensagem saiu.
     """
     acao = acao_auditada(decisao)
     if acao is None:
@@ -60,6 +67,7 @@ def montar_registro(
     )
     dados = {
         "mensagem_id": mensagem_id,
+        "mensagem_saida_id": mensagem_saida_id,
         "job_id": job_id,
         "origem": resultado.origem,
         "caminho": classificacao.caminho,

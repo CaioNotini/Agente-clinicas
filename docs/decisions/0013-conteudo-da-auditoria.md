@@ -47,6 +47,30 @@ A linha explica sozinha por que a mensagem foi tratada como urgência ou clínic
 - A impressão digital da regra muda com qualquer mudança no arquivo, inclusive em comentários. Duas versões diferentes podem ter o mesmo comportamento, mas uma versão igual garante o mesmo código.
 - A exclusão do titular não precisa apagar a auditoria, porque ela não tem conteúdo nem telefone. Se a política de LGPD exigir apagar também a referência, `dados->>'mensagem_id'` localiza as linhas.
 
+## Revisão de 2026-12-01 (tarefa 7.5, human_mode e mensagem de saída)
+
+### Contexto
+
+Na tarefa 7.5, uma conversa com `human_mode` ativo passa a ser classificada só pela regra, e a mensagem de urgência passa a ser gravada como saída ([ADR 0008](./0008-conclusao-atomica-do-job.md), revisão de 2026-12-01).
+
+### Decisão
+
+- `caminho` ganha o valor `regra_human_mode`: conversa com `human_mode` ativo, classificada só pela regra, sem LLM ([ADR 0012](./0012-saida-da-classificacao.md)).
+- `dados` ganha `mensagem_saida_id`, o id da mensagem de urgência gravada como saída, ou nulo quando nenhuma mensagem saiu. É uma referência sem FK, como o `mensagem_id`, e a exceção está na revisão de 2026-12-01 (tarefa 7.5) do [ADR 0007](./0007-fks-compostas-por-tenant.md).
+- Com `human_mode` ativo, um `clinico_bloqueado` que a regra detecta também é auditado, sem mensagem de saída. O critério continua sendo a decisão, e não o envio.
+
+### Alternativas consideradas
+
+- Auditar só a urgência com `human_mode` ativo. Descartada: o critério da etapa 7 é que toda mensagem `clinico_bloqueado` ou `urgencia` gera auditoria.
+
+### Justificativa
+
+A linha continua explicando sozinha por que a mensagem foi tratada assim, e agora também aponta para o que saiu para o paciente.
+
+### Consequências
+
+- Uma mensagem processada duas vezes gera duas linhas de auditoria com o mesmo `mensagem_saida_id`, e uma só saída.
+
 ## Status
 
-Aceita
+Aceita. Revista em 2026-12-01 (tarefa 7.5).

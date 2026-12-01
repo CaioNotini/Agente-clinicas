@@ -1,7 +1,7 @@
 ```
 Papel: registra como o processamento de um job e a sua conclusão ficam atômicos, para um job não produzir efeito duas vezes.
 Entrada: docs/status.md
-Relaciona-se com: 0002-contas-de-banco.md, 0005-ordem-por-conversa.md, ../arquitetura.md (seção 8.1), ../etapas.md (etapas 5 e 17), ../../app/jobs/worker.py, ../../app/core/processamento.py
+Relaciona-se com: 0002-contas-de-banco.md, 0005-ordem-por-conversa.md, ../arquitetura.md (seção 8.1), ../etapas.md (etapas 5 e 17), ../../app/jobs/worker.py, ../../app/core/processamento.py, ../../app/mensagens/saida.py
 ```
 
 # 0008: Conclusão atômica do job com os efeitos do processamento
@@ -87,6 +87,37 @@ A regra fica numa única função, usada por todo processamento, sem tabela nova
 - Controle do travamento: com uma transação `worker_jobs` aberta segurando o `FOR UPDATE` da linha do job, a conclusão pela sessão `app_clinicas` falha por `lock_timeout`. É o travamento que o worker sofreria se a captura não fosse confirmada antes.
 - O teste de ordem por conversa do [ADR 0005](./0005-ordem-por-conversa.md) continua passando.
 
+## Revisão de 2026-12-01 (tarefa 7.5, mensagem de saída antes da etapa 17)
+
+### Contexto
+
+A tarefa 7.5 faz a mensagem fixa de urgência sair para o paciente. A seção Limites deixou o envio real para a etapa 17, como job novo gravado na mesma transação (outbox). Até lá o worker não tem canal ligado a ele e só aceita jobs `PROCESS_INBOUND_MESSAGE` (`TIPOS_SUPORTADOS` em [`worker.py`](../../app/jobs/worker.py)). Um job de envio criado agora iria para `dead` como tipo não suportado.
+
+### Decisão
+
+- Até a etapa 17, uma mensagem que sai para o paciente é gravada em `mensagens`, com `direcao = 'saida'`, na mesma transação da conclusão do job. Essa linha é o registro do que deve ser entregue.
+- O id da saída é determinístico, derivado do tenant, da mensagem de entrada e do tipo da saída ([`saida.py`](../../app/mensagens/saida.py)). A chave primária de `mensagens` garante no máximo uma saída de cada tipo por mensagem recebida, mesmo que a mesma mensagem seja processada de novo.
+- A chave primária de `mensagens` é única entre todas as clínicas, e o conflito é checado fora do RLS. Quando o id já existe, a gravação confere que a linha é a mesma saída, da mesma clínica, com a mesma direção, o mesmo contato e o mesmo conteúdo. Se não for, levanta `ColisaoIdSaida`, um erro permanente, e o job vai para `dead`. A saída de urgência nunca some em silêncio. A entrada faz o mesmo com `ColisaoIdEntreTenants` ([`queue.py`](../../app/jobs/queue.py)).
+- A entrega pelo canal continua para a etapa 17, como job de envio gravado na mesma transação (outbox), com idempotência no provedor. A linha de saída em `mensagens` é o conteúdo que esse job vai entregar.
+
+### Alternativas consideradas
+
+- Criar já o job de envio e o consumidor. Descartada nesta etapa: antecipa a etapa 17 e exige ligar um canal ao worker.
+- Chamar o canal direto no processamento. Descartada: o envio sairia antes do commit, e um retry ou uma recaptura enviariam a mensagem duas vezes.
+
+### Justificativa
+
+A saída fica atômica com o resto do processamento e verificável por teste. Nenhum efeito externo acontece fora da transação.
+
+### Consequências
+
+- No estudo, nenhuma mensagem de saída chega de fato ao paciente. Só fica gravada. A pendência da entrega está no [status](../status.md), para a etapa 17.
+- Um segundo processamento da mesma mensagem não grava segunda saída, mas grava uma segunda linha de auditoria, porque cada processamento é auditado.
+- Hoje nada marca se uma saída foi entregue. Toda saída gravada até a etapa 17 é não entregue. A etapa 17 decide em ADR onde fica o estado de entrega, entre duas opções registradas aqui sem decisão:
+  - O estado do job de envio, criado na mesma transação da saída, com o id da saída no payload. A saída entregue é a que tem job de envio `done`. Não exige migration, mas a retenção de jobs da etapa 12 (C5) apagaria esse histórico.
+  - Uma coluna de entrega em `mensagens`, como `entregue_em`, preenchida pelo job de envio. Exige migration e sobrevive à retenção de jobs.
+- Em qualquer opção, as saídas gravadas antes da etapa 17 não têm job de envio. Elas são dados do estudo e não podem ser entregues de uma vez quando o envio for ligado. Uma urgência atrasada em horas ou dias chegaria ao paciente fora de contexto.
+
 ## Status
 
-Aceita em 2026-11-18, com o ajuste da captura confirmada antes do processamento.
+Aceita em 2026-11-18, com o ajuste da captura confirmada antes do processamento. Revista em 2026-12-01 (tarefa 7.5).

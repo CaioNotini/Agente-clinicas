@@ -21,6 +21,12 @@ Tarefa 7.4: com urgencia ou clinico_bloqueado aceito na decisao, grava uma linha
 em log_auditoria (app/auditoria/registro.py, ADR 0013) na sessao app_clinicas da
 conversa, na mesma transacao da conclusao do job (ADR 0008). Um retry nao duplica a
 linha, porque a tentativa que falha desfaz tudo.
+
+Tarefa 7.5: a urgencia e verificada antes do human_mode (decisao 13). Com
+human_mode ativo, so a regra classifica, sem LLM (ADR 0012). Com urgencia na
+decisao, a mensagem fixa de urgencia e gravada como saida (app/mensagens/saida.py),
+na mesma transacao, sem depender de resposta do paciente e sem mudar o estado da
+conversa. A oferta de aviso e a transicao ficam para a tarefa 9.5.
 """
 import json
 import time
@@ -29,12 +35,17 @@ import structlog
 from sqlalchemy import text
 
 from app.auditoria.registro import gravar_registro, montar_registro
-from app.classification.classificador import classificar_com_caminho
-from app.classification.resultado import aplicar_limites, decidir
+from app.classification.classificador import (
+    classificar_com_caminho,
+    classificar_so_regra,
+)
+from app.classification.resultado import URGENCIA, aplicar_limites, decidir
 from app.core.conversas import conversa_travada
 from app.core.erros import ErroPermanente
 from app.db.database import SessionLocal
 from app.jobs.queue import concluir_job
+from app.mensagens.fixas import MENSAGEM_URGENCIA
+from app.mensagens.saida import TIPO_URGENCIA, gravar_saida
 
 log_estruturado = structlog.get_logger(__name__)
 
@@ -116,28 +127,48 @@ def processar_mensagem(conexao, job, *, cliente_llm, session_factory=SessionLoca
         # Nao ha gravacao de agendamento aqui, entao nenhum lock de agenda fica
         # esperando a rede (ADR 0011).
         inicio = time.perf_counter()
-        classificacao = classificar_com_caminho(
-            conteudo, cliente_llm=cliente_llm, tenant_id=job.tenant_id
-        )
+        if travada.human_mode:
+            classificacao = classificar_so_regra(conteudo)
+        else:
+            classificacao = classificar_com_caminho(
+                conteudo, cliente_llm=cliente_llm, tenant_id=job.tenant_id
+            )
         resultado = classificacao.resultado
         log_estruturado.info(
             "classificacao",
             tenant_id=job.tenant_id,
             job_id=job.id,
+            human_mode=travada.human_mode,
             origem=resultado.origem,
             intencoes=_intencoes_para_log(resultado),
             latencia_ms=round((time.perf_counter() - inicio) * 1000),
         )
 
+        decisao = decidir(aplicar_limites(resultado))
+
+        # Com urgencia, a decisao so tem ela, e so a mensagem de urgencia sai
+        # (decisoes 13 e 23). Vale tambem com human_mode ativo.
+        saida_id = None
+        if not decisao.ambiguo and decisao.itens[0].categoria == URGENCIA:
+            saida_id = gravar_saida(
+                travada.session,
+                job.tenant_id,
+                contato,
+                mensagem_id,
+                TIPO_URGENCIA,
+                MENSAGEM_URGENCIA,
+            )
+
         registro = montar_registro(
             classificacao,
-            decidir(aplicar_limites(resultado)),
+            decisao,
             mensagem_id=mensagem_id,
             job_id=job.id,
+            mensagem_saida_id=saida_id,
         )
         if registro is not None:
             gravar_registro(travada.session, job.tenant_id, registro)
 
-        # O estado da conversa nao muda na 7.2 nem na 7.4.
+        # O estado da conversa nao muda ate a tarefa 9.5, nem com urgencia.
         # Conclusao na mesma transacao dos efeitos, antes do commit (ADR 0008)
         concluir_job(travada.session, job)

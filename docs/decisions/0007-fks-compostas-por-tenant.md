@@ -1,7 +1,7 @@
 ```
 Papel: registra como o banco impede que uma linha de uma clínica aponte para registro de outra.
 Entrada: docs/status.md
-Relaciona-se com: 0002-contas-de-banco.md, 0004-conflito-de-horario.md, 0013-conteudo-da-auditoria.md, ../arquitetura.md (seção 7), ../../app/db/models.py, ../../tests/isolation/test_fk_tenant.py, ../../tests/isolation/test_isolation_rls.py
+Relaciona-se com: 0002-contas-de-banco.md, 0004-conflito-de-horario.md, 0013-conteudo-da-auditoria.md, ../arquitetura.md (seção 7), ../../app/db/models.py, ../../app/mensagens/saida.py, ../../tests/isolation/test_fk_tenant.py, ../../tests/isolation/test_isolation_rls.py
 ```
 
 # 0007: FKs compostas com tenant_id
@@ -86,6 +86,28 @@ Quem lê só este ADR precisa saber que existe uma referência entre tabelas de 
 - O teste do catálogo em [`test_isolation_rls.py`](../../tests/isolation/test_isolation_rls.py) não vê a referência, porque ela não é FK.
 - O banco não garante que o `mensagem_id` é do mesmo tenant da linha de auditoria. Hoje isso depende de o processamento ler a mensagem do job, sob RLS e com o filtro de tenant e contato, antes da gravação ([`processamento.py`](../../app/core/processamento.py)). Um caminho futuro que grave auditoria sem essa leitura não seria detectado. A pendência está no [status](../status.md).
 
+## Revisão de 2026-12-01 (tarefa 7.5, segunda referência sem FK em log_auditoria)
+
+### Contexto
+
+Na tarefa 7.5, a linha de `log_auditoria` passou a guardar também o id da mensagem de urgência gravada como saída ([ADR 0013](./0013-conteudo-da-auditoria.md), revisão de 2026-12-01).
+
+### Decisão
+
+- `log_auditoria.dados->>'mensagem_saida_id'` é a segunda exceção registrada a esta decisão, pelo mesmo motivo do `mensagem_id`.
+
+### Alternativas consideradas
+
+- Coluna `mensagem_saida_id` com FK composta. Descartada pelos motivos do ADR 0013, os mesmos do `mensagem_id`.
+
+### Justificativa
+
+As duas referências sem FK ficam listadas no mesmo ADR que define a regra.
+
+### Consequências
+
+- O banco não garante que o `mensagem_saida_id` é do mesmo tenant da linha de auditoria. Hoje isso depende de a saída ser gravada pela [`gravar_saida`](../../app/mensagens/saida.py), no tenant do job e na mesma transação, antes da auditoria. A pendência do `mensagem_id` no [status](../status.md) passa a cobrir as duas referências.
+
 ## Status
 
-Aceita em 2026-11-18. Revista em 2026-12-01 (tarefa 7.4).
+Aceita em 2026-11-18. Revista em 2026-12-01 (tarefas 7.4 e 7.5).

@@ -300,6 +300,7 @@ def test_pedido_repetido_na_corrida_devolve_o_existente(cenarios):
                 tenant_id=equipe["tenant"],
                 contato_telefone=contato,
                 estado_conversa="idle",
+                human_mode=False,
                 session=session,
             )
             saida_b["agendamento"] = _criar(travada, equipe)
@@ -356,6 +357,7 @@ def test_remarcacao_na_corrida_para_horario_do_contato_e_duplicado(cenarios):
                 tenant_id=equipe["tenant"],
                 contato_telefone=contato,
                 estado_conversa="idle",
+                human_mode=False,
                 session=session,
             )
             try:

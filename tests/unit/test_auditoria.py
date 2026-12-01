@@ -123,6 +123,7 @@ def test_dados_tem_todos_os_campos_da_linha_autoexplicativa():
 
     assert set(dados) == {
         "mensagem_id",
+        "mensagem_saida_id",
         "job_id",
         "origem",
         "caminho",
@@ -131,6 +132,8 @@ def test_dados_tem_todos_os_campos_da_linha_autoexplicativa():
         "versao",
     }
     assert dados["mensagem_id"] == MENSAGEM_ID
+    # Clinico nao gera saida (tarefa 7.5)
+    assert dados["mensagem_saida_id"] is None
     assert dados["job_id"] == JOB_ID
     assert dados["origem"] == ORIGEM_LLM
     assert dados["caminho"] == CAMINHO_LLM
@@ -169,6 +172,21 @@ def test_urgencia_da_regra_registra_caminho_e_confianca_vazia():
         {"categoria": URGENCIA, "subtipo": None, "confianca": None}
     ]
     assert len(registro["dados"]["intencoes"]) == 2
+
+
+def test_registro_leva_o_id_da_mensagem_de_saida():
+    resultado = ResultadoClassificacao((Intencao(URGENCIA),), ORIGEM_REGRA)
+    classificacao = Classificacao(resultado, CAMINHO_REGRA_URGENCIA)
+
+    registro = montar_registro(
+        classificacao,
+        decidir(resultado.intencoes),
+        mensagem_id=MENSAGEM_ID,
+        job_id=JOB_ID,
+        mensagem_saida_id="saida-1",
+    )
+
+    assert registro["dados"]["mensagem_saida_id"] == "saida-1"
 
 
 def test_descricao_e_feita_so_de_codigos():

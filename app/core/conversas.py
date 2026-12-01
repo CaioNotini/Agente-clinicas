@@ -48,6 +48,8 @@ class ConversaTravada:
     tenant_id: str
     contato_telefone: str
     estado_conversa: str
+    # Lido com a linha travada. Com human_mode, so a urgencia e verificada (tarefa 7.5)
+    human_mode: bool
     # Sessao da transacao que segura o lock. Efeitos de clinica e a conclusao do job
     # (ADR 0008) usam esta sessao, para serem confirmados ou desfeitos juntos.
     session: object = field(default=None, repr=False, compare=False)
@@ -101,7 +103,7 @@ def conversa_travada(
         # Trava a linha. FOR UPDATE sem SKIP/NOWAIT: a segunda transacao espera aqui.
         linha = session.execute(
             text(
-                "SELECT id, tenant_id, contato_telefone, estado_conversa "
+                "SELECT id, tenant_id, contato_telefone, estado_conversa, human_mode "
                 "FROM conversas "
                 "WHERE tenant_id = :t AND contato_telefone = :tel "
                 "FOR UPDATE"
@@ -120,6 +122,7 @@ def conversa_travada(
             tenant_id=str(linha.tenant_id),
             contato_telefone=linha.contato_telefone,
             estado_conversa=linha.estado_conversa,
+            human_mode=linha.human_mode,
             session=session,
         )
 

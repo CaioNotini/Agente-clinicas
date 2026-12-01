@@ -23,6 +23,7 @@ from app.auditoria.registro import gravar_registro
 from app.classification.classificador import (
     CAMINHO_LLM,
     CAMINHO_REGRA_ERRO_LLM,
+    CAMINHO_REGRA_HUMAN_MODE,
     CAMINHO_REGRA_SAIDA_INVALIDA,
     CAMINHO_REGRA_URGENCIA,
 )
@@ -40,12 +41,14 @@ from app.classification.resultado import (
 )
 from app.config import MIGRATION_DATABASE_URL
 from app.core import processamento
-from app.core.estados import IDLE
+from app.core.estados import AGUARDANDO_CONFIRMACAO, ESCALADA, IDLE
 from app.core.processamento import MensagemNaoEncontrada, processar_mensagem
 from app.db.database import SessionLocal
 from app.jobs import worker
 from app.jobs.worker import JobCapturado, processar_um
 from app.llm.erros import ErroLLMPermanente, ErroLLMTransitorio
+from app.mensagens.fixas import MENSAGEM_URGENCIA
+from app.mensagens.saida import TIPO_URGENCIA, ColisaoIdSaida, gravar_saida, id_saida
 from tests.llm_falso import ClienteFalso, saida_json
 from tests.unit.test_classificacao_regra import PERGS_BLOQUEADAS
 
@@ -647,3 +650,498 @@ def test_sem_rls_a_linha_usa_o_tenant_do_job(dois_tenants, monkeypatch):
 
     assert [linha.acao for linha in _auditoria(tenant_a)] == [URGENCIA]
     assert _auditoria(tenant_b) == []
+
+
+# --- mensagem de urgencia e human_mode (tarefa 7.5) ------------------------
+
+ADMINISTRATIVA = "Quanto custa a consulta particular?"
+
+
+def _criar_conversa(tenant_id, human_mode, estado=IDLE):
+    with engine_admin.begin() as conexao:
+        conexao.execute(
+            text(
+                "INSERT INTO conversas (tenant_id, contato_telefone, estado_conversa, "
+                "human_mode) VALUES (:t, :tel, :e, :h)"
+            ),
+            {"t": tenant_id, "tel": CONTATO, "e": estado, "h": human_mode},
+        )
+
+
+def _conversa(tenant_id):
+    with engine_admin.connect() as conexao:
+        return conexao.execute(
+            text(
+                "SELECT estado_conversa, human_mode FROM conversas "
+                "WHERE tenant_id = :t AND contato_telefone = :tel"
+            ),
+            {"t": tenant_id, "tel": CONTATO},
+        ).first()
+
+
+def _saidas(tenant_id):
+    """Mensagens de saida do tenant, lidas pela conta de administracao."""
+    with engine_admin.connect() as conexao:
+        return conexao.execute(
+            text(
+                "SELECT id, tenant_id, contato_telefone, conteudo FROM mensagens "
+                "WHERE tenant_id = :t AND direcao = 'saida' ORDER BY criada_em"
+            ),
+            {"t": tenant_id},
+        ).all()
+
+
+def _contar_saidas_como_app_clinicas(tenant_da_sessao):
+    """Saidas visiveis pela conta app_clinicas com app.tenant_id da sessao (regra 19)."""
+    session = SessionLocal()
+    try:
+        session.execute(
+            text("SELECT set_config('app.tenant_id', :t, true)"),
+            {"t": tenant_da_sessao},
+        )
+        return session.execute(
+            text("SELECT COUNT(*) FROM mensagens WHERE direcao = 'saida'")
+        ).scalar()
+    finally:
+        session.rollback()
+        session.close()
+
+
+def _llm_que_nao_pode_ser_chamado():
+    return ClienteFalso(erro=ErroLLMTransitorio("nao deveria ser chamado"))
+
+
+def test_urgencia_grava_a_mensagem_fixa_como_saida(tenant):
+    mensagem_id, _, linhas = _processar_e_auditar(
+        tenant, URGENTE, _llm_que_nao_pode_ser_chamado()
+    )
+
+    saidas = _saidas(tenant)
+    assert len(saidas) == 1
+    saida = saidas[0]
+    assert saida.id == id_saida(tenant, mensagem_id, TIPO_URGENCIA)
+    assert str(saida.tenant_id) == tenant
+    assert saida.contato_telefone == CONTATO
+    assert saida.conteudo == MENSAGEM_URGENCIA
+    # A auditoria aponta para a saida
+    assert linhas[0].dados["mensagem_saida_id"] == saida.id
+
+
+def test_urgencia_so_do_llm_tambem_grava_a_saida(tenant):
+    cliente = ClienteFalso(saida_json(_item(URGENCIA, 0.8), _item(ADMINISTRATIVO, 0.9)))
+
+    _processar_e_auditar(tenant, "me sinto estranho", cliente)
+
+    assert [s.conteudo for s in _saidas(tenant)] == [MENSAGEM_URGENCIA]
+
+
+@pytest.mark.parametrize(
+    "saida",
+    [
+        saida_json(_item(CLINICO_BLOQUEADO, 0.9, PERGUNTA)),
+        saida_json(_item(ADMINISTRATIVO, 0.9)),
+        saida_json(_item(URGENCIA, 0.49)),
+        saida_json(),
+    ],
+    ids=["clinico", "administrativo", "urgencia_abaixo", "ambiguo"],
+)
+def test_sem_urgencia_aceita_nenhuma_mensagem_sai(tenant, saida):
+    """O clinico_bloqueado tambem nao sai na 7.5: a oferta dele fica para a 9.5."""
+    _processar_e_auditar(tenant, "oi", ClienteFalso(saida))
+
+    assert _saidas(tenant) == []
+
+
+def test_human_mode_urgencia_sai_pela_regra_sem_chamar_o_llm(tenant):
+    _criar_conversa(tenant, human_mode=True)
+    cliente = _llm_que_nao_pode_ser_chamado()
+
+    _, _, linhas = _processar_e_auditar(tenant, URGENTE, cliente)
+
+    assert cliente.chamadas == []
+    assert [s.conteudo for s in _saidas(tenant)] == [MENSAGEM_URGENCIA]
+    assert linhas[0].acao == URGENCIA
+    assert linhas[0].dados["caminho"] == CAMINHO_REGRA_HUMAN_MODE
+    # human_mode e estado intactos
+    assert _conversa(tenant) == (IDLE, True)
+
+
+def test_human_mode_sem_urgencia_nao_sai_nada_nem_chama_o_llm(tenant):
+    _criar_conversa(tenant, human_mode=True)
+    cliente = _llm_que_nao_pode_ser_chamado()
+
+    with capture_logs() as logs:
+        _, _, linhas = _processar_e_auditar(tenant, ADMINISTRATIVA, cliente)
+
+    assert cliente.chamadas == []
+    assert _saidas(tenant) == []
+    assert linhas == []
+    evento = next(log for log in logs if log["event"] == "classificacao")
+    assert evento["human_mode"] is True
+    assert evento["origem"] == ORIGEM_REGRA
+
+
+def test_human_mode_clinico_da_regra_e_auditado_sem_saida(tenant):
+    _criar_conversa(tenant, human_mode=True)
+    cliente = _llm_que_nao_pode_ser_chamado()
+
+    _, _, linhas = _processar_e_auditar(tenant, CLINICO, cliente)
+
+    assert cliente.chamadas == []
+    assert _saidas(tenant) == []
+    assert [linha.acao for linha in linhas] == [CLINICO_BLOQUEADO]
+    assert linhas[0].dados["caminho"] == CAMINHO_REGRA_HUMAN_MODE
+    assert linhas[0].dados["mensagem_saida_id"] is None
+
+
+@pytest.mark.parametrize(
+    "pergunta",
+    [p for p, c in PERGS_BLOQUEADAS if c == URGENCIA],
+    ids=[f"urgencia{n}" for n in range(1, 6)],
+)
+def test_urgencias_bloqueadas_saem_com_human_mode(tenant, pergunta):
+    _criar_conversa(tenant, human_mode=True)
+    cliente = _llm_que_nao_pode_ser_chamado()
+
+    _processar_e_auditar(tenant, pergunta, cliente)
+
+    assert cliente.chamadas == []
+    assert [s.conteudo for s in _saidas(tenant)] == [MENSAGEM_URGENCIA]
+
+
+@pytest.mark.parametrize(
+    "estado, human_mode",
+    [(IDLE, False), (AGUARDANDO_CONFIRMACAO, False), (ESCALADA, True)],
+)
+def test_urgencia_nao_muda_o_estado_nem_o_human_mode(tenant, estado, human_mode):
+    """A mensagem de urgencia nao depende de resposta e nao abre fluxo nenhum."""
+    _criar_conversa(tenant, human_mode=human_mode, estado=estado)
+
+    _processar_e_auditar(tenant, URGENTE, ClienteFalso())
+
+    assert len(_saidas(tenant)) == 1
+    assert _conversa(tenant) == (estado, human_mode)
+
+
+def test_falha_antes_do_commit_nao_deixa_saida_e_o_retry_grava_uma(tenant, monkeypatch):
+    job_id = _enfileirar(tenant, CONTATO, _gravar_mensagem(tenant, CONTATO, URGENTE))
+    concluir_original = processamento.concluir_job
+
+    def concluir_quebrado(session, job):
+        raise RuntimeError("falha simulada depois da gravacao da saida")
+
+    monkeypatch.setattr(processamento, "concluir_job", concluir_quebrado)
+    _processar(ClienteFalso())
+
+    assert _job(job_id).status == "pending"
+    assert _saidas(tenant) == []
+
+    monkeypatch.setattr(processamento, "concluir_job", concluir_original)
+    with engine_admin.begin() as conexao:
+        conexao.execute(
+            text("UPDATE jobs SET run_at = now() WHERE id = :id"), {"id": job_id}
+        )
+    _processar(ClienteFalso())
+
+    assert _job(job_id).status == "done"
+    assert len(_saidas(tenant)) == 1
+
+
+def test_mesma_mensagem_processada_duas_vezes_sai_uma_vez(tenant):
+    """Dois jobs para a mesma mensagem de entrada: o id deterministico da saida
+    impede a segunda mensagem ao paciente. A auditoria registra os dois
+    processamentos."""
+    mensagem_id = _gravar_mensagem(tenant, CONTATO, URGENTE)
+    primeiro = _enfileirar(tenant, CONTATO, mensagem_id)
+    _processar(ClienteFalso())
+    segundo = _enfileirar(tenant, CONTATO, mensagem_id)
+    _processar(ClienteFalso())
+
+    assert _job(primeiro).status == "done"
+    assert _job(segundo).status == "done"
+    assert len(_saidas(tenant)) == 1
+    assert len(_auditoria(tenant)) == 2
+
+
+def test_saidas_de_tipos_diferentes_para_a_mesma_entrada_nao_colidem(tenant):
+    """Na 9.5 a mesma entrada gera a urgencia e depois a oferta de aviso. As duas
+    saidas precisam coexistir, e repetir um tipo nao grava de novo. Gravado e
+    lido pela conta app_clinicas."""
+    mensagem_id = _gravar_mensagem(tenant, CONTATO, URGENTE)
+    session = SessionLocal()
+    try:
+        session.execute(
+            text("SELECT set_config('app.tenant_id', :t, true)"), {"t": tenant}
+        )
+        ids = [
+            gravar_saida(session, tenant, CONTATO, mensagem_id, tipo, texto)
+            for tipo, texto in [
+                (TIPO_URGENCIA, MENSAGEM_URGENCIA),
+                ("oferta_aviso_urgencia", "texto da oferta"),
+                (TIPO_URGENCIA, MENSAGEM_URGENCIA),
+            ]
+        ]
+        session.commit()
+    finally:
+        session.close()
+
+    assert ids[0] != ids[1]
+    assert ids[0] == ids[2]
+    assert sorted(s.id for s in _saidas(tenant)) == sorted({ids[0], ids[1]})
+    assert _contar_saidas_como_app_clinicas(tenant) == 2
+
+
+def _ocupar_id(tenant_id, linha_id, contato, conteudo, direcao):
+    """Grava, pela conta de administracao, uma linha com um id escolhido."""
+    with engine_admin.begin() as conexao:
+        conexao.execute(
+            text(
+                "INSERT INTO mensagens (id, tenant_id, contato_telefone, conteudo, direcao) "
+                "VALUES (:id, :t, :tel, :c, :d)"
+            ),
+            {
+                "id": linha_id,
+                "t": tenant_id,
+                "tel": contato,
+                "c": conteudo,
+                "d": direcao,
+            },
+        )
+
+
+def _mensagem(linha_id):
+    with engine_admin.connect() as conexao:
+        return conexao.execute(
+            text(
+                "SELECT tenant_id, contato_telefone, conteudo, direcao FROM mensagens "
+                "WHERE id = :id"
+            ),
+            {"id": linha_id},
+        ).first()
+
+
+def test_id_da_saida_ocupado_em_outra_clinica_leva_o_job_a_dead(dois_tenants):
+    """O conflito da chave primaria e checado entre todas as clinicas. Sem a
+    conferencia, o INSERT nao gravaria nada e o job terminaria done sem a saida."""
+    tenant_a, tenant_b = dois_tenants
+    mensagem_id = _gravar_mensagem(tenant_a, CONTATO, URGENTE)
+    saida_id = id_saida(tenant_a, mensagem_id, TIPO_URGENCIA)
+    _ocupar_id(tenant_b, saida_id, CONTATO, MENSAGEM_URGENCIA, "saida")
+    job_id = _enfileirar(tenant_a, CONTATO, mensagem_id)
+
+    _processar(ClienteFalso())
+
+    linha = _job(job_id)
+    assert linha.status == "dead"
+    assert linha.attempts == 1
+    assert "ColisaoIdSaida" in linha.last_error
+    assert _saidas(tenant_a) == []
+    assert _auditoria(tenant_a) == []
+    # A linha da outra clinica fica como estava
+    assert str(_mensagem(saida_id).tenant_id) == tenant_b
+
+
+@pytest.mark.parametrize(
+    "contato, conteudo, direcao",
+    [
+        (CONTATO, MENSAGEM_URGENCIA, "entrada"),
+        (OUTRO_CONTATO, MENSAGEM_URGENCIA, "saida"),
+        (CONTATO, "outro texto", "saida"),
+    ],
+    ids=["entrada", "outro_contato", "outro_conteudo"],
+)
+def test_id_da_saida_ocupado_por_outra_mensagem_da_clinica_leva_o_job_a_dead(
+    tenant, contato, conteudo, direcao
+):
+    """Cada caso difere da saida esperada em um campo so."""
+    mensagem_id = _gravar_mensagem(tenant, CONTATO, URGENTE)
+    saida_id = id_saida(tenant, mensagem_id, TIPO_URGENCIA)
+    _ocupar_id(tenant, saida_id, contato, conteudo, direcao)
+    job_id = _enfileirar(tenant, CONTATO, mensagem_id)
+
+    _processar(ClienteFalso())
+
+    assert _job(job_id).status == "dead"
+    assert _auditoria(tenant) == []
+    assert tuple(_mensagem(saida_id))[1:] == (contato, conteudo, direcao)
+
+
+def test_sem_rls_saida_igual_em_outra_clinica_nao_passa_pela_desta(
+    dois_tenants, monkeypatch
+):
+    """Verifica o filtro de tenant da conferencia, nao o RLS (regra 19). A linha
+    da clinica B tem o id, o contato e o conteudo que a saida da A teria."""
+    tenant_a, tenant_b = dois_tenants
+    mensagem_id = _gravar_mensagem(tenant_a, CONTATO, URGENTE)
+    saida_id = id_saida(tenant_a, mensagem_id, TIPO_URGENCIA)
+    _ocupar_id(tenant_b, saida_id, CONTATO, MENSAGEM_URGENCIA, "saida")
+    job = JobCapturado(
+        id=0,
+        tenant_id=tenant_a,
+        type="PROCESS_INBOUND_MESSAGE",
+        payload={"mensagem_id": mensagem_id, "contato_telefone": CONTATO},
+        attempts=1,
+        max_attempts=3,
+    )
+    monkeypatch.setattr(processamento, "concluir_job", lambda session, job: None)
+
+    with pytest.raises(ColisaoIdSaida):
+        processar_mensagem(
+            None,
+            job,
+            cliente_llm=ClienteFalso(),
+            session_factory=sessionmaker(bind=engine_admin),
+        )
+
+    assert _saidas(tenant_a) == []
+    assert _auditoria(tenant_a) == []
+
+
+def test_a_saida_e_gravada_pela_conta_app_clinicas(tenant, monkeypatch):
+    contas = []
+    gravar_original = processamento.gravar_saida
+
+    def gravar_espiao(session, *args):
+        contas.append(session.execute(text("SELECT current_user")).scalar())
+        return gravar_original(session, *args)
+
+    monkeypatch.setattr(processamento, "gravar_saida", gravar_espiao)
+    _processar_e_auditar(tenant, URGENTE, ClienteFalso())
+
+    assert contas == ["app_clinicas"]
+    assert len(_saidas(tenant)) == 1
+
+
+def test_log_da_urgencia_nao_tem_texto_nem_telefone(tenant):
+    _criar_conversa(tenant, human_mode=True)
+
+    with capture_logs() as logs:
+        _processar_e_auditar(tenant, URGENTE, ClienteFalso())
+
+    assert URGENTE not in repr(logs)
+    assert CONTATO not in repr(logs)
+    assert MENSAGEM_URGENCIA not in repr(logs)
+
+
+def test_saida_fica_so_no_tenant_do_job_vista_pela_app_clinicas(dois_tenants):
+    tenant_a, tenant_b = dois_tenants
+
+    _processar_e_auditar(tenant_a, URGENTE, ClienteFalso())
+
+    assert _contar_saidas_como_app_clinicas(tenant_a) == 1
+    assert _contar_saidas_como_app_clinicas(tenant_b) == 0
+
+
+def test_sem_rls_a_saida_usa_o_tenant_e_o_contato_do_job(dois_tenants, monkeypatch):
+    """Verifica o codigo, nao o RLS (regra 19). O job e ficticio, entao a conclusao
+    e trocada por nada."""
+    tenant_a, tenant_b = dois_tenants
+    mensagem_id = _gravar_mensagem(tenant_a, CONTATO, URGENTE)
+    job = JobCapturado(
+        id=0,
+        tenant_id=tenant_a,
+        type="PROCESS_INBOUND_MESSAGE",
+        payload={"mensagem_id": mensagem_id, "contato_telefone": CONTATO},
+        attempts=1,
+        max_attempts=3,
+    )
+    monkeypatch.setattr(processamento, "concluir_job", lambda session, job: None)
+
+    processar_mensagem(
+        None,
+        job,
+        cliente_llm=ClienteFalso(),
+        session_factory=sessionmaker(bind=engine_admin),
+    )
+
+    assert [(s.contato_telefone, s.conteudo) for s in _saidas(tenant_a)] == [
+        (CONTATO, MENSAGEM_URGENCIA)
+    ]
+    assert _saidas(tenant_b) == []
+
+
+def _conversas_com_human_mode_cruzado(tenant_a, tenant_b, ligado_em):
+    """Mesmo contato nas duas clinicas, com human_mode so em uma. A conversa da B
+    e criada primeiro, para uma leitura sem filtro de tenant tender a encontra-la."""
+    _criar_conversa(tenant_b, human_mode=ligado_em == "b")
+    _criar_conversa(tenant_a, human_mode=ligado_em == "a")
+
+
+@pytest.mark.parametrize("ligado_em", ["a", "b"])
+def test_human_mode_vale_so_na_clinica_da_conversa(dois_tenants, ligado_em):
+    tenant_a, tenant_b = dois_tenants
+    _conversas_com_human_mode_cruzado(tenant_a, tenant_b, ligado_em)
+    cliente = ClienteFalso(saida_json(_item(ADMINISTRATIVO, 0.9)))
+
+    _processar_e_auditar(tenant_a, ADMINISTRATIVA, cliente)
+
+    assert len(cliente.chamadas) == (0 if ligado_em == "a" else 1)
+    assert _conversa(tenant_a) == (IDLE, ligado_em == "a")
+    assert _conversa(tenant_b) == (IDLE, ligado_em == "b")
+
+
+@pytest.mark.parametrize("ligado_em", ["a", "b"])
+def test_sem_rls_o_human_mode_vem_da_conversa_do_tenant_do_job(
+    dois_tenants, monkeypatch, ligado_em
+):
+    """Verifica o filtro de tenant de conversa_travada, nao o RLS (regra 19)."""
+    tenant_a, tenant_b = dois_tenants
+    _conversas_com_human_mode_cruzado(tenant_a, tenant_b, ligado_em)
+    mensagem_id = _gravar_mensagem(tenant_a, CONTATO, ADMINISTRATIVA)
+    job = JobCapturado(
+        id=0,
+        tenant_id=tenant_a,
+        type="PROCESS_INBOUND_MESSAGE",
+        payload={"mensagem_id": mensagem_id, "contato_telefone": CONTATO},
+        attempts=1,
+        max_attempts=3,
+    )
+    monkeypatch.setattr(processamento, "concluir_job", lambda session, job: None)
+    cliente = ClienteFalso(saida_json(_item(ADMINISTRATIVO, 0.9)))
+
+    processar_mensagem(
+        None,
+        job,
+        cliente_llm=cliente,
+        session_factory=sessionmaker(bind=engine_admin),
+    )
+
+    assert len(cliente.chamadas) == (0 if ligado_em == "a" else 1)
+
+
+@pytest.mark.parametrize(
+    "id_ja_gravado", [False, True], ids=["id_novo", "id_ja_gravado"]
+)
+def test_policy_recusa_gravar_saida_com_tenant_diferente_da_sessao(
+    dois_tenants, id_ja_gravado
+):
+    """Com o id ja gravado na B, a policy recusa antes de o ON CONFLICT DO NOTHING
+    encontrar o conflito. Sem isso, o INSERT nao daria erro e a recusa dependeria
+    so da conferencia de gravar_saida."""
+    tenant_a, tenant_b = dois_tenants
+    mensagem_id = _gravar_mensagem(tenant_b, CONTATO, URGENTE)
+    saida_id = id_saida(tenant_b, mensagem_id, TIPO_URGENCIA)
+    if id_ja_gravado:
+        _ocupar_id(tenant_b, saida_id, CONTATO, MENSAGEM_URGENCIA, "saida")
+    session = SessionLocal()
+    try:
+        session.execute(
+            text("SELECT set_config('app.tenant_id', :t, true)"), {"t": tenant_a}
+        )
+        with pytest.raises(DBAPIError) as erro:
+            gravar_saida(
+                session,
+                tenant_b,
+                CONTATO,
+                mensagem_id,
+                TIPO_URGENCIA,
+                MENSAGEM_URGENCIA,
+            )
+        # 42501: recusado pelo WITH CHECK da policy isolamento_tenant
+        assert erro.value.orig.pgcode == "42501"
+    finally:
+        session.rollback()
+        session.close()
+
+    assert _saidas(tenant_a) == []
+    assert [s.id for s in _saidas(tenant_b)] == ([saida_id] if id_ja_gravado else [])
