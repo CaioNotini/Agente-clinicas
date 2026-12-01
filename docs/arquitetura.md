@@ -6,7 +6,7 @@ Relaciona-se com: estudo.md, etapas.md, decisions/0001-alembic.md, decisions/000
 
 # Arquitetura do MVP: agente de agendamento para clínicas via WhatsApp
 
-Novembro de 2026 · versão 2.4 · documento de referência para os sócios e para o desenvolvimento · alinhado ao plano de estudo v1.2 e às decisões do [guia de respostas](./guias_respostas/guia_respostas.md)
+Dezembro de 2026 · versão 2.5 · documento de referência para os sócios e para o desenvolvimento · alinhado ao plano de estudo v1.2 e às decisões do [guia de respostas](./guias_respostas/guia_respostas.md)
 
 ---
 
@@ -338,7 +338,7 @@ Três camadas, em ordem:
 2. **Classificação com confiança.** Antes de gerar texto livre, a mensagem é classificada. Cada categoria tem um limite de confiança, mais baixo para `urgencia` e `clinico_bloqueado`, e sem intenção acima do limite a mensagem vira `ambiguo` ([ADR 0012](./decisions/0012-saida-da-classificacao.md)). A assimetria é deliberada: na dúvida, o sistema escala em vez de responder.
 3. **Mensagens fixas.** `clinico_bloqueado` e `urgencia` respondem com texto aprovado previamente, nunca gerado pelo LLM, idealmente revisado por alguém com formação clínica antes do piloto.
 
-As mensagens fixas são quatro: a de urgência, a oferta de avisar o profissional depois da urgência, a de clínico bloqueado e a de oferta de atendimento (decisões 22, 26 e 27).
+As mensagens fixas são quatro: a de urgência, a oferta de avisar a equipe da clínica depois da urgência, a de clínico bloqueado e a de oferta de atendimento (decisões 22, 26 e 27).
 
 **Nenhum handoff sem confirmação (decisão 27).** Nenhum handoff é aberto sem a confirmação do paciente. O agente oferece o encaminhamento e o paciente escolhe. As exceções são duas: o paciente que pede para falar com uma pessoa, cujo pedido já é a confirmação, e o erro interno `ConfiguracaoInvalida`, que é um alerta de operação e não uma transferência do paciente. A orientação de emergência da urgência não é uma oferta e sai sempre.
 
@@ -350,25 +350,25 @@ As mensagens fixas são quatro: a de urgência, a oferta de avisar o profissiona
 - Sintomas odontológicos como inchaço com febre recebem a oferta de atendimento, não a mensagem de urgência, para a urgência não ser acionada em excesso. Dificuldade para respirar continua sendo urgência pela regra geral. A linha OD-02b do guia é a primeira a passar por revisão clínica, na tarefa 20.5.
 - As duas respostas gravam `log_auditoria`, porque a categoria continua `clinico_bloqueado`. A classificação separa os dois casos pelo subtipo `pergunta` ou `sintoma` ([ADR 0012](./decisions/0012-saida-da-classificacao.md)).
 
-A de `clinico_bloqueado` não cita recepção e não promete resposta imediata, porque num consultório solo pode não haver ninguém monitorando o handoff na hora. Exemplo:
+A de `clinico_bloqueado` não cita recepção e não promete resposta imediata, porque num consultório solo pode não haver ninguém monitorando o handoff na hora. Ela termina com o texto da oferta de atendimento, e assim os dois subtipos fazem a mesma oferta. Texto padrão:
 
-> "Essa é uma informação que eu não posso fornecer por aqui, {nome}. Quem pode te orientar é o(a) {profissional}. Você prefere falar com ele(a), ou quer seguir com o agendamento de uma consulta?"
+> "Não consigo responder dúvidas sobre sintomas, remédios ou tratamentos por aqui. Prefere falar com o profissional ou seguir com o agendamento?"
 
-A de `urgencia` orienta o paciente a procurar o serviço de emergência de forma incondicional e imediata, e nunca depende do handoff nem usa o texto de handoff da clínica ([ADR 0009](./decisions/0009-agendamento-handoff-etapa5.md)). Exemplo:
+A de `urgencia` orienta o paciente a procurar o serviço de emergência de forma incondicional e imediata, e nunca depende do handoff nem usa o texto de handoff da clínica ([ADR 0009](./decisions/0009-agendamento-handoff-etapa5.md)). Texto padrão:
 
-> "Se isto for uma emergência, ligue 192 (SAMU) ou procure o pronto-socorro mais próximo agora. Se você está pensando em se machucar, ligue 188 (CVV), a qualquer hora. Este canal não faz atendimento de urgência."
+> "Se for uma emergência, ligue agora para o SAMU no 192 ou vá ao pronto-socorro mais próximo. Este canal não faz atendimento de urgência. Se você estiver passando por um momento difícil e precisar conversar, o CVV atende 24h, de graça, pelo 188."
 
 Existe um único tipo de mensagem de urgência, sem subcategoria. Ela cobre todo risco imediato à vida, inclusive o pensamento de autolesão, e sempre traz o 192 ou o pronto-socorro de forma incondicional e o CVV (188). Uma subcategoria exigiria que o classificador acertasse também o subtipo, e um erro ali deixaria a pessoa sem o CVV. O texto padrão é escrito na tarefa 7.3 e revisado na etapa 20.
 
-A de oferta de atendimento cita o profissional e deixa a escolha ao paciente. Exemplo, ainda rascunho:
+A de oferta de atendimento cita o profissional e deixa a escolha ao paciente. Texto padrão:
 
-> "Entendi, {nome}. Essa questão precisa ser avaliada pelo(a) {profissional}. Você prefere falar com ele(a), ou quer seguir com o agendamento de uma consulta?"
+> "Prefere falar com o profissional ou seguir com o agendamento?"
 
-A oferta de avisar o profissional sai depois da mensagem de urgência, em mensagem separada, e nunca oferece agendamento. Ela não faz parte do conteúdo mínimo obrigatório da urgência. Exemplo, ainda rascunho:
+A oferta de avisar a equipe da clínica sai depois da mensagem de urgência, em mensagem separada, e nunca oferece agendamento. Ela não faz parte do conteúdo mínimo obrigatório da urgência. O destinatário do aviso segue as decisões 5 e 12 e depende da configuração da clínica (seção 8.4). Pode ser a recepção, o profissional da consulta ou o destinatário padrão. Por isso o texto fixo não nomeia o profissional. Texto padrão:
 
-> "Quer que eu avise o(a) {profissional} sobre a sua mensagem?"
+> "Quer que eu avise a clínica sobre a sua mensagem?"
 
-**Textos por clínica (decisão 26).** Cada clínica pode definir os textos das três mensagens fixas. Quando ela não define, vale o texto padrão do tipo, em [`fixas.py`](../app/mensagens/fixas.py). A mensagem de urgência tem um conteúdo mínimo obrigatório que a clínica não pode remover: a orientação incondicional de ligar 192 ou procurar o pronto-socorro, e o CVV (188). O texto continua fixo e nunca é gerado pelo LLM (D-10). Quem aprova e quem revisa o texto de cada clínica é a Q-25. Hoje só existem textos padrão.
+**Textos por clínica (decisão 26).** Cada clínica pode definir os textos das quatro mensagens fixas. Quando ela não define, vale o texto padrão do tipo, em [`fixas.py`](../app/mensagens/fixas.py). A mensagem de urgência tem um conteúdo mínimo obrigatório que a clínica não pode remover: a orientação incondicional de ligar 192 ou procurar o pronto-socorro, e o CVV (188). O texto continua fixo e nunca é gerado pelo LLM (D-10). Quem aprova e quem revisa o texto de cada clínica é a Q-25. Hoje só existem textos padrão. Na 7.3 as mensagens fixas não têm variáveis, como o nome do paciente ou do profissional. A personalização por clínica fica para o ADR de configuração da clínica.
 
 **Linha de corte:** se a resposta muda conforme o estado de saúde da pessoa, é fora do escopo. Se é igual para qualquer paciente, é administrativo.
 

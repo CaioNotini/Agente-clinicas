@@ -175,6 +175,31 @@ Na urgência, um falso negativo da regra é coberto pelo LLM, e um falso positiv
 - A Q-07 continua aberta para a etapa 10. A comparação entre regra e LLM pode mudar esta combinação.
 - `origem` continua com um valor só por resultado. O resultado é o da regra ou o do LLM, nunca uma mistura.
 
+## Revisão de 2026-12-01 (tarefa 7.3, exemplo do texto da oferta)
+
+### Contexto
+
+A Justificativa da revisão de 2026-11-26 (decisões 13, 22 e 27) cita como exemplo do texto do sintoma "Essa questão precisa ser avaliada pelo(a) {profissional}". Na 7.3 as mensagens fixas ficaram sem variáveis, e o texto final da oferta de atendimento é outro.
+
+### Decisão
+
+- O exemplo daquela Justificativa passa a ser o texto padrão atual da oferta de atendimento, em [`fixas.py`](../../app/mensagens/fixas.py): "Prefere falar com o profissional ou seguir com o agendamento?".
+- O raciocínio do ADR não muda. O padrão continua `sintoma` quando o subtipo é incerto, porque o texto da oferta não nega uma informação que o paciente não pediu e soa natural também para uma pergunta.
+- A mensagem de clínico bloqueado termina com o mesmo texto da oferta, e assim os dois subtipos fazem a mesma oferta.
+
+### Alternativas consideradas
+
+- Editar o exemplo dentro da revisão anterior. Descartada: as revisões ficam como registro histórico, e a troca fica nesta revisão.
+
+### Justificativa
+
+O exemplo antigo usava uma variável que não existe no texto implementado. Os textos e a decisão de não ter variáveis estão na seção 8.3 da [arquitetura](../arquitetura.md).
+
+### Consequências
+
+- Nenhuma mudança na saída, nos limites, no subtipo nem na regra de prioridade.
+- A personalização dos textos por clínica continua com o ADR de configuração da clínica.
+
 ## Status
 
-Aceita. Revista em 2026-11-26 (decisões 13, 22 e 27 do guia de respostas) e em 2026-11-26 (tarefa 7.2)
+Aceita. Revista em 2026-11-26 (decisões 13, 22 e 27 do guia de respostas), em 2026-11-26 (tarefa 7.2) e em 2026-12-01 (tarefa 7.3)

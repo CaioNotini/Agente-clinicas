@@ -5,6 +5,9 @@ texto de handoff. O texto de handoff ao paciente tem um padrao neutro, e o prazo
 so aparece quando a clinica o informa. Um teste de charset barra caracteres fora
 do alfabeto latino, porque um caractere cirilico parecido ja passou despercebido.
 """
+import pytest
+
+from app.mensagens import fixas
 from app.mensagens.fixas import (
     HANDOFF_TEXTO_PACIENTE_PADRAO,
     MENSAGEM_CLINICO_BLOQUEADO,
@@ -13,6 +16,26 @@ from app.mensagens.fixas import (
     contem_apenas_latino,
     montar_texto_handoff_paciente,
 )
+
+# As quatro mensagens fixas da secao 8.3 da arquitetura. Lidas por nome com getattr,
+# para que a falta de uma constante reprove so o teste dela, e nao a coleta do arquivo.
+QUATRO_FIXAS = [
+    "MENSAGEM_URGENCIA",
+    "MENSAGEM_OFERTA_AVISO_URGENCIA",
+    "MENSAGEM_CLINICO_BLOQUEADO",
+    "MENSAGEM_OFERTA_ATENDIMENTO",
+]
+
+OFERTAS = ["MENSAGEM_OFERTA_AVISO_URGENCIA", "MENSAGEM_OFERTA_ATENDIMENTO"]
+
+# Decisao 27: nenhum handoff sem a confirmacao do paciente. Estes textos oferecem a
+# escolha e nao podem prometer retorno nem encaminhamento ja feito.
+PROIBIDOS = ["retorn", "responsável", "recepção", "entraremos em contato"]
+
+
+def _texto(nome: str) -> str:
+    return getattr(fixas, nome)
+
 
 # --- charset ------------------------------------------------------------------
 
@@ -31,11 +54,35 @@ def test_mensagens_fixas_nao_tem_caractere_fora_do_alfabeto_latino():
         assert contem_apenas_latino(texto), f"{nome} tem caractere nao latino"
 
 
+def test_teste_de_charset_cobre_as_quatro_mensagens_fixas():
+    # O teste acima percorre MENSAGENS_FIXAS. Uma mensagem fora do dicionario
+    # escaparia dele.
+    faltando = [nome for nome in QUATRO_FIXAS if nome not in MENSAGENS_FIXAS]
+    assert not faltando, f"fora de MENSAGENS_FIXAS: {faltando}"
+
+
+# --- sem variaveis ------------------------------------------------------------
+
+
+@pytest.mark.parametrize("nome", QUATRO_FIXAS)
+def test_mensagem_fixa_nao_tem_variavel(nome):
+    # Na 7.3 os textos sao fixos. A personalizacao por clinica depende do ADR de
+    # configuracao da clinica.
+    texto = _texto(nome)
+    assert "{" not in texto and "}" not in texto, f"{nome} tem variavel"
+
+
 # --- urgencia -----------------------------------------------------------------
 
 
 def test_urgencia_orienta_servico_de_emergencia():
     assert "192" in MENSAGEM_URGENCIA
+
+
+@pytest.mark.parametrize("trecho", ["192", "188", "pronto-socorro"])
+def test_urgencia_tem_o_conteudo_minimo_obrigatorio(trecho):
+    # Conteudo minimo da secao 8.3: 192, pronto-socorro e CVV (188)
+    assert trecho in MENSAGEM_URGENCIA.lower()
 
 
 def test_urgencia_nao_depende_nem_cita_handoff():
@@ -50,6 +97,22 @@ def test_urgencia_nao_depende_nem_cita_handoff():
 
 def test_clinico_bloqueado_nao_promete_recepcao():
     assert "recep" not in MENSAGEM_CLINICO_BLOQUEADO.lower()
+
+
+@pytest.mark.parametrize("nome", ["MENSAGEM_CLINICO_BLOQUEADO", *OFERTAS])
+def test_texto_de_oferta_nao_promete_handoff(nome):
+    texto = _texto(nome).lower()
+    achados = [termo for termo in PROIBIDOS if termo in texto]
+    assert not achados, f"{nome} contem {achados}"
+
+
+# --- ofertas ------------------------------------------------------------------
+
+
+@pytest.mark.parametrize("nome", OFERTAS)
+def test_oferta_existe_e_esta_em_mensagens_fixas(nome):
+    assert isinstance(_texto(nome), str) and _texto(nome).strip()
+    assert MENSAGENS_FIXAS.get(nome) == _texto(nome)
 
 
 # --- texto de handoff ao paciente ---------------------------------------------

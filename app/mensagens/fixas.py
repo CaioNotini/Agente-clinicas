@@ -12,13 +12,20 @@ import unicodedata
 from typing import Optional
 
 MENSAGEM_URGENCIA = (
-    "Se isto for uma emergência, ligue 192 (SAMU) ou procure o pronto-socorro "
-    "mais próximo agora. Este canal não faz atendimento de urgência."
+    "Se for uma emergência, ligue agora para o SAMU no 192 ou vá ao pronto-socorro mais próximo. "
+    "Este canal não faz atendimento de urgência. "
+    "Se você estiver passando por um momento difícil e precisar conversar, o CVV atende 24h, de graça, pelo 188."
+)
+
+MENSAGEM_OFERTA_AVISO_URGENCIA = "Quer que eu avise a clínica sobre a sua mensagem?"
+
+MENSAGEM_OFERTA_ATENDIMENTO = (
+    "Prefere falar com o profissional ou seguir com o agendamento?"
 )
 
 MENSAGEM_CLINICO_BLOQUEADO = (
-    "Essa é uma pergunta que só a equipe da clínica pode responder com segurança. "
-    "Vou registrar seu contato para que o responsável pelo atendimento retorne."
+    "Não consigo responder dúvidas sobre sintomas, remédios ou tratamentos por aqui. "
+    + MENSAGEM_OFERTA_ATENDIMENTO
 )
 
 HANDOFF_TEXTO_PACIENTE_PADRAO = (
@@ -30,6 +37,8 @@ HANDOFF_TEXTO_PACIENTE_PADRAO = (
 MENSAGENS_FIXAS = {
     "MENSAGEM_URGENCIA": MENSAGEM_URGENCIA,
     "MENSAGEM_CLINICO_BLOQUEADO": MENSAGEM_CLINICO_BLOQUEADO,
+    "MENSAGEM_OFERTA_AVISO_URGENCIA": MENSAGEM_OFERTA_AVISO_URGENCIA,
+    "MENSAGEM_OFERTA_ATENDIMENTO": MENSAGEM_OFERTA_ATENDIMENTO,
     "HANDOFF_TEXTO_PACIENTE_PADRAO": HANDOFF_TEXTO_PACIENTE_PADRAO,
 }
 

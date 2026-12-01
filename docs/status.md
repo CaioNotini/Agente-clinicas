@@ -6,11 +6,13 @@ Relaciona-se com: etapas.md, estudo.md, arquitetura.md, principios.md, decisions
 
 # Status do projeto
 
-Estado verificado em 2026-11-26. O histórico detalhado de cada mudança fica no git log e nos [ADRs](./decisions/README.md).
+Estado verificado em 2026-12-01. O histórico detalhado de cada mudança fica no git log e nos [ADRs](./decisions/README.md).
 
 ## Onde estamos
 
-**Etapa ativa: 7, classificação, mensagens fixas e auditoria. Tarefas 7.1 e 7.2 concluídas. Tarefa 7.3 em andamento.** As etapas 0 a 6 estão concluídas.
+**Etapa ativa: 7, classificação, mensagens fixas e auditoria. Tarefas 7.1, 7.2 e 7.3 concluídas. Próxima tarefa: 7.4, registro em `log_auditoria`.** As etapas 0 a 6 estão concluídas.
+
+Tarefa 7.3 (concluída em 2026-12-01), resumo: os textos padrão das quatro mensagens fixas em [`app/mensagens/fixas.py`](../app/mensagens/fixas.py): urgência, oferta de aviso depois da urgência, clínico bloqueado e oferta de atendimento. A urgência traz o 192, o pronto-socorro e o CVV (188). A de clínico bloqueado termina com o texto da oferta de atendimento, e os dois subtipos fazem a mesma oferta. As mensagens não têm variáveis. Os textos foram escritos pelo desenvolvedor, e os testes pelo Claude. Nenhum código envia as mensagens ainda. O envio da urgência entra na 7.5 e as ofertas com transição de estado na 9.5. A revisão clínica dos textos fica para a tarefa 20.5.
 
 Tarefa 7.2 (concluída em 2026-11-26), resumo: classificação com LLM em [`app/classification/llm.py`](../app/classification/llm.py), com saída estruturada no `AnthropicClient`, e combinação com a regra em [`app/classification/classificador.py`](../app/classification/classificador.py). A regra roda primeiro. Com urgência na regra, o LLM não é chamado. Sem ela, vale o LLM. Erro permanente do LLM e saída inválida levam ao resultado da regra, e o erro transitório leva ao retry do job. O processamento lê a mensagem do job só no tenant e no contato do job, classifica e leva o resultado só ao log estruturado, sem mudar o estado da conversa. O worker cria o cliente no `main()`. `MAX_TOKENS_PADRAO` passou de 1024 para 4096. Decisões nas revisões de 2026-11-26 (tarefa 7.2) do [ADR 0012](./decisions/0012-saida-da-classificacao.md) e do [ADR 0010](./decisions/0010-llmclient.md). O código e os testes foram escritos pelo Claude e não constituem validação independente. O teste real da classificação foi executado pelo desenvolvedor e passou.
 
@@ -21,13 +23,14 @@ Etapa 6 (concluída), resumo: chamada ao modelo por uma interface única. `LLMCl
 | Etapa  | Estado                       |
 | ------ | ---------------------------- |
 | 0 a 6  | concluídas                   |
-| 7      | em andamento (7.1 e 7.2 concluídas, 7.3 em andamento) |
+| 7      | em andamento (7.1, 7.2 e 7.3 concluídas) |
 | 8 a 21 | não iniciadas                |
 
 ## O que está verificado
 
-Última verificação em 2026-11-26, no banco do Docker local:
+Última verificação em 2026-12-01, no banco do Docker local:
 
+- `pytest tests/ -q` = `915 passed`, 10 deselected (`llm_real`), 1 warning conhecido (TestClient do Starlette), em 2026-12-01, com o código da tarefa 7.3. Os 13 testes novos de [`test_mensagens_fixas.py`](../tests/unit/test_mensagens_fixas.py) conferem o conteúdo mínimo da urgência, a ausência de promessa de retorno ou encaminhamento no clínico bloqueado e nas duas ofertas, a ausência de variáveis e a cobertura das quatro mensagens pelo teste de alfabeto latino. Antes dos textos novos, 9 deles falharam, como esperado. O pylint da CI dá 10.00/10, e black e isort passam em `app/`. Os números são da execução com os textos finais.
 - `pytest tests/ -q` = `902 passed`, 10 deselected (`llm_real`, 4 da etapa 6 e 6 da 7.2), 1 warning conhecido (TestClient do Starlette), em 2026-11-26, com o código da tarefa 7.2. Os testes novos ([`test_classificacao_llm.py`](../tests/unit/test_classificacao_llm.py), [`test_classificador.py`](../tests/unit/test_classificador.py) e [`test_processamento_classificacao.py`](../tests/concurrency/test_processamento_classificacao.py)) somam `71 passed`. black, isort e o pylint da CI passam, e o pylint completo de `app/classification` dá 10.00/10.
 - Prova por mutação da 7.2, em 2026-11-26, por script, com o código restaurado depois de cada uma. Sem o curto-circuito caem 4 testes. Capturar qualquer exceção no lugar do erro permanente derruba 7, entre eles o retry do erro transitório. O erro permanente logado com nível info derruba 2. Sem o filtro de tenant na leitura da mensagem cai 1, o teste que roda sem RLS pela conta de administração. Com o RLS ativo, a policy barra sozinha. Sem o filtro de contato cai 1, sem o filtro de direção cai 1, e aceitar `refusal` como saída válida derruba 2.
 - Isolamento da leitura da mensagem, pela conta `app_clinicas`: um job da clínica A com o `mensagem_id` de uma mensagem da clínica B vai para `dead`, o LLM não é chamado e nem a conversa fica criada.
@@ -62,6 +65,8 @@ O que o código garante hoje, com a decisão de cada ponto:
 
 ## Decisões recentes
 
+- 2026-12-01, tarefa 7.3: as quatro mensagens fixas não têm variáveis, como o nome do paciente ou do profissional. A personalização por clínica fica para o ADR de configuração da clínica. A oferta depois da urgência é de avisar a equipe da clínica, sem nomear o profissional, porque o destinatário segue as decisões 5 e 12 e depende da configuração da clínica. Registro na seção 8.3 da [arquitetura](./arquitetura.md#83-escopo-clínico) (versão 2.5) e na revisão de 2026-12-01 do [ADR 0012](./decisions/0012-saida-da-classificacao.md), que troca o exemplo antigo com `{profissional}` sem mudar o raciocínio.
+
 - 2026-11-26, tarefa 7.2: a regra roda primeiro e, com urgência, o LLM não é chamado. A urgência é a união das duas origens. Erro permanente do LLM leva à regra na hora, com log de nível de erro. Só a mensagem atual vai ao classificador. O resultado vai só ao log estruturado. Detalhes nas revisões de 2026-11-26 (tarefa 7.2) do [ADR 0012](./decisions/0012-saida-da-classificacao.md) e do [ADR 0010](./decisions/0010-llmclient.md).
 
 - 2026-11-26: decisão 27 do [guia de respostas](./guias_respostas/guia_respostas.md). Nenhum handoff é aberto sem a confirmação do paciente, exceto no pedido de falar com uma pessoa e no erro `ConfiguracaoInvalida`. A orientação de emergência continua saindo sempre e na hora, e a oferta de avisar o profissional vem depois, em mensagem separada. Os dois subtipos de `clinico_bloqueado` fazem a oferta, com textos diferentes. A oferta e as transições entram na tarefa 9.5. Na 7.5, só a mensagem de urgência sai, sem mudar o estado. Detalhes nas seções 8.1, 8.3 e 8.4 da [arquitetura](./arquitetura.md) (versão 2.4) e nas revisões de 2026-11-26 dos ADRs [0003](./decisions/0003-grafo-de-transicoes.md), [0009](./decisions/0009-agendamento-handoff-etapa5.md) e [0012](./decisions/0012-saida-da-classificacao.md). Nada disso está implementado ainda.
@@ -80,7 +85,6 @@ O que o código garante hoje, com a decisão de cada ponto:
 
 - 9: decidir se as respostas curtas ("sim", "terça") precisam de contexto no classificador ou se o estado da conversa (`aguardando_confirmacao`, `coletando_info`) já resolve. Na 7.2 o classificador recebe só a mensagem atual ([ADR 0012](./decisions/0012-saida-da-classificacao.md)). Se precisar, o contexto vem das últimas N mensagens do contato, direto de `mensagens`, com a avaliação do índice `(tenant_id, contato_telefone, criada_em)`.
 - 9: C13 da [rodada 5](./diagnosticos/2026-11-25-rodada5.md), resolvido em parte na 7.2. Com erro permanente do LLM, a mensagem não vai mais para `dead` e vale a regra, com log de erro. Falta o alerta à operação e decidir se o worker pausa no primeiro 401 ou 403, junto com a conduta depois de uma mensagem morta.
-- 7.3: quatro mensagens fixas em [`fixas.py`](../app/mensagens/fixas.py): urgência com o 192 ou o pronto-socorro e o CVV (188), oferta de aviso depois da urgência, clínico bloqueado com a oferta e oferta de atendimento (seção 8.3 da [arquitetura](./arquitetura.md#83-escopo-clínico)). Hoje `MENSAGEM_URGENCIA` não cita o CVV, `MENSAGEM_CLINICO_BLOQUEADO` ainda promete o retorno do responsável e as duas ofertas não existem.
 - 9.5: o cancelamento fora da janela com política `handoff` abre o handoff direto desde a etapa 5. Pela decisão 27, ele passa a oferecer o encaminhamento, e o agendamento continua ativo se o paciente recusar (revisão de 2026-11-26 do [ADR 0009](./decisions/0009-agendamento-handoff-etapa5.md)).
 - 9.5: aresta `idle -> aguardando_confirmacao` em `app/core/estados.py`, usada pelas ofertas da decisão 27 (revisão de 2026-11-26 do [ADR 0003](./decisions/0003-grafo-de-transicoes.md)). Até lá, o grafo executável não tem a aresta.
 - 13.1: o handoff de `configuracao_invalida` é alerta de operação e não leva a conversa para `escalada` nem para `human_mode` (seção 8.4 da [arquitetura](./arquitetura.md#84-handoff-e-painel)).
