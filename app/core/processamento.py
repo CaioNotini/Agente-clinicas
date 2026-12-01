@@ -16,6 +16,11 @@ Tarefa 7.2: com a conversa travada, le a mensagem do job e a classifica (regra e
 LLM, app/classification/classificador.py). O resultado vai so ao log estruturado,
 sem conteudo nem telefone. O estado da conversa nao muda. A transicao dirigida
 pela classificacao entra nas tarefas seguintes (ADR 0003).
+
+Tarefa 7.4: com urgencia ou clinico_bloqueado aceito na decisao, grava uma linha
+em log_auditoria (app/auditoria/registro.py, ADR 0013) na sessao app_clinicas da
+conversa, na mesma transacao da conclusao do job (ADR 0008). Um retry nao duplica a
+linha, porque a tentativa que falha desfaz tudo.
 """
 import json
 import time
@@ -23,7 +28,9 @@ import time
 import structlog
 from sqlalchemy import text
 
-from app.classification.classificador import classificar
+from app.auditoria.registro import gravar_registro, montar_registro
+from app.classification.classificador import classificar_com_caminho
+from app.classification.resultado import aplicar_limites, decidir
 from app.core.conversas import conversa_travada
 from app.core.erros import ErroPermanente
 from app.db.database import SessionLocal
@@ -109,9 +116,10 @@ def processar_mensagem(conexao, job, *, cliente_llm, session_factory=SessionLoca
         # Nao ha gravacao de agendamento aqui, entao nenhum lock de agenda fica
         # esperando a rede (ADR 0011).
         inicio = time.perf_counter()
-        resultado = classificar(
+        classificacao = classificar_com_caminho(
             conteudo, cliente_llm=cliente_llm, tenant_id=job.tenant_id
         )
+        resultado = classificacao.resultado
         log_estruturado.info(
             "classificacao",
             tenant_id=job.tenant_id,
@@ -121,6 +129,15 @@ def processar_mensagem(conexao, job, *, cliente_llm, session_factory=SessionLoca
             latencia_ms=round((time.perf_counter() - inicio) * 1000),
         )
 
-        # O estado da conversa nao muda na 7.2.
+        registro = montar_registro(
+            classificacao,
+            decidir(aplicar_limites(resultado)),
+            mensagem_id=mensagem_id,
+            job_id=job.id,
+        )
+        if registro is not None:
+            gravar_registro(travada.session, job.tenant_id, registro)
+
+        # O estado da conversa nao muda na 7.2 nem na 7.4.
         # Conclusao na mesma transacao dos efeitos, antes do commit (ADR 0008)
         concluir_job(travada.session, job)

@@ -43,8 +43,10 @@ Como funciona:
    ("uma marca vermelha") nao e pedido de agendamento.
 """
 
+import hashlib
 import re
 import unicodedata
+from pathlib import Path
 
 from app.classification.resultado import (
     ADMINISTRATIVO,
@@ -325,3 +327,16 @@ def classificar_por_regra(texto: str) -> ResultadoClassificacao:
         intencoes.append(Intencao(AGENDAMENTO))
 
     return ResultadoClassificacao(tuple(intencoes), ORIGEM_REGRA)
+
+
+def impressao_digital(fonte: bytes) -> str:
+    """Hash curto do codigo-fonte, com as quebras de linha normalizadas.
+
+    A normalizacao da o mesmo valor no Windows (CRLF) e na CI (LF).
+    """
+    return hashlib.sha256(fonte.replace(b"\r\n", b"\n")).hexdigest()[:12]
+
+
+# Qualquer mudanca neste modulo muda a versao gravada na auditoria (tarefa 7.4,
+# ADR 0013), sem numero de versao mantido a mao.
+VERSAO_REGRA = impressao_digital(Path(__file__).read_bytes())

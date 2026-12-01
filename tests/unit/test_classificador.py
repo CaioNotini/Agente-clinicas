@@ -8,7 +8,14 @@ import pytest
 from anthropic import APIConnectionError, AuthenticationError, BadRequestError
 from structlog.testing import capture_logs
 
-from app.classification.classificador import classificar
+from app.classification.classificador import (
+    CAMINHO_LLM,
+    CAMINHO_REGRA_ERRO_LLM,
+    CAMINHO_REGRA_SAIDA_INVALIDA,
+    CAMINHO_REGRA_URGENCIA,
+    classificar,
+    classificar_com_caminho,
+)
 from app.classification.resultado import (
     ADMINISTRATIVO,
     AGENDAMENTO,
@@ -190,3 +197,60 @@ def test_saida_invalida_usa_a_regra_e_loga_aviso(texto_llm, motivo_parada, motiv
     assert eventos[0]["motivo"] == motivo
     assert eventos[0]["tenant_id"] == TENANT
     assert texto not in repr(logs)
+
+
+# --- caminho e modelo, para a auditoria (tarefa 7.4, ADR 0013) -------------
+
+CLINICO_DA_REGRA = "posso tomar ibuprofeno junto com o remedio da pressao?"
+
+
+def _com_caminho(texto, cliente):
+    return classificar_com_caminho(texto, cliente_llm=cliente, tenant_id=TENANT)
+
+
+def test_caminho_da_urgencia_da_regra_sem_modelo():
+    classificacao = _com_caminho("estou com dor no peito agora", ClienteFalso())
+
+    assert classificacao.caminho == CAMINHO_REGRA_URGENCIA
+    assert classificacao.resultado.origem == ORIGEM_REGRA
+    assert classificacao.modelo is None
+
+
+def test_caminho_do_llm_traz_o_modelo_que_respondeu():
+    cliente = ClienteFalso(saida_json(_item(ADMINISTRATIVO, 0.9)))
+
+    classificacao = _com_caminho("quanto custa?", cliente)
+
+    assert classificacao.caminho == CAMINHO_LLM
+    assert classificacao.resultado.origem == ORIGEM_LLM
+    assert classificacao.modelo == "modelo-teste"
+
+
+def test_caminho_do_erro_permanente_e_a_regra_sem_modelo():
+    classificacao = _com_caminho(
+        CLINICO_DA_REGRA, ClienteFalso(erro=ErroLLMPermanente("401"))
+    )
+
+    assert classificacao.caminho == CAMINHO_REGRA_ERRO_LLM
+    assert classificacao.resultado.origem == ORIGEM_REGRA
+    assert classificacao.resultado.intencoes[0].categoria == CLINICO_BLOQUEADO
+    assert classificacao.modelo is None
+
+
+def test_caminho_da_saida_invalida_e_a_regra_com_o_modelo_que_respondeu():
+    cliente = ClienteFalso("isto nao e json")
+
+    classificacao = _com_caminho(CLINICO_DA_REGRA, cliente)
+
+    assert classificacao.caminho == CAMINHO_REGRA_SAIDA_INVALIDA
+    assert classificacao.resultado.origem == ORIGEM_REGRA
+    assert classificacao.modelo == "modelo-teste"
+
+
+def test_classificar_devolve_o_mesmo_resultado_que_o_caminho():
+    cliente = ClienteFalso(saida_json(_item(CLINICO_BLOQUEADO, 0.8, SINTOMA)))
+
+    assert (
+        _classificar("estou com dor", cliente)
+        == _com_caminho("estou com dor", cliente).resultado
+    )

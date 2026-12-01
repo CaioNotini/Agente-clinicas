@@ -22,6 +22,7 @@ Este diretório registra decisões tomadas durante a implementação que ainda n
 - [0010: Contrato do LLMClient e SDK da Anthropic na versão 2026-10-21 da API](./0010-llmclient.md)
 - [0011: Lock de agenda por profissional](./0011-lock-de-agenda-por-profissional.md)
 - [0012: Saída da classificação](./0012-saida-da-classificacao.md)
+- [0013: Conteúdo da auditoria](./0013-conteudo-da-auditoria.md)
 
 ## Convenção de nomes
 

@@ -1,12 +1,12 @@
 ```
 Papel: Fonte única das decisões técnicas (D-xx), modelo de dados e questões em aberto (Q-xx).
 Entrada: docs/status.md
-Relaciona-se com: estudo.md, etapas.md, decisions/0001-alembic.md, decisions/0002-contas-de-banco.md, decisions/0012-saida-da-classificacao.md, status.md, guias_respostas/guia_respostas.md
+Relaciona-se com: estudo.md, etapas.md, decisions/0001-alembic.md, decisions/0002-contas-de-banco.md, decisions/0012-saida-da-classificacao.md, decisions/0013-conteudo-da-auditoria.md, status.md, guias_respostas/guia_respostas.md
 ```
 
 # Arquitetura do MVP: agente de agendamento para clínicas via WhatsApp
 
-Dezembro de 2026 · versão 2.5 · documento de referência para os sócios e para o desenvolvimento · alinhado ao plano de estudo v1.2 e às decisões do [guia de respostas](./guias_respostas/guia_respostas.md)
+Dezembro de 2026 · versão 2.6 · documento de referência para os sócios e para o desenvolvimento · alinhado ao plano de estudo v1.2 e às decisões do [guia de respostas](./guias_respostas/guia_respostas.md)
 
 ---
 
@@ -193,7 +193,7 @@ Um banco, `tenant_id` em toda tabela. Nomes idênticos entre estudo e MVP.
 | `agendamentos`                                                            | 5                    | `profissional_id`, `servico_id`, `contato_telefone`, `inicio`, `fim`, `status`, `cancelado_fora_da_janela` (marca de cancelamento tardio, Q-22) |
 | `handoffs`                                                                | 2 (schema) e 5 (uso) | Conversa, motivo, destino previsto do aviso (`notificado_para`, `notificado_canal`) e envio confirmado (`notificado_em`, Q-24), texto informado ao paciente (`texto_paciente`), limite de resposta (`responder_ate`), agendamento e mensagem de origem (`agendamento_id`, `mensagem_id`), quem assumiu, início e devolução ao bot ([ADR 0009](./decisions/0009-agendamento-handoff-etapa5.md)) |
 | `conhecimento_clinica`                                                    | 8                    | Chunks com embedding, `categoria` (permitido/bloqueado) e modelo de embedding                  |
-| `log_auditoria`                                                           | 2 (schema) e 7 (uso) | Toda mensagem `clinico_bloqueado` ou `urgencia`, com categoria e texto original                |
+| `log_auditoria`                                                           | 2 (schema) e 7 (uso) | Toda mensagem tratada como `clinico_bloqueado` ou `urgencia`: `acao` (a categoria), `descricao` e `dados` (`mensagem_id`, origem, caminho, intenções, decisão e versão), sem o texto nem o telefone ([ADR 0013](./decisions/0013-conteudo-da-auditoria.md)) |
 | `lembretes`                                                               | 11                   | `enviar_em`, `status`, resposta do paciente                                                    |
 | `consents`                                                                | 2                    | Contato, tipo, data, versão do texto, canal. **Vazia até o piloto**                            |
 | `privacy_requests`                                                        | 2                    | Contato, tipo de pedido, status, datas. **Vazia até o piloto**                                 |

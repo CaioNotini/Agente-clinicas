@@ -12,8 +12,13 @@ pendencia da etapa 9. O texto do paciente vai na mensagem user e o prompt o trat
 como dado, nunca como instrucao.
 
 O modelo vem da ConfigLLM do cliente (LLM_MODEL). Nenhum nome de modelo aqui.
+
+VERSAO_PROMPT e a impressao digital do prompt e do esquema, gravada na auditoria
+(tarefa 7.4, ADR 0013). Ela muda sozinha quando o texto muda, sem numero de versao
+mantido a mao.
 """
 
+import hashlib
 import json
 
 from app.classification.resultado import (
@@ -28,6 +33,7 @@ from app.classification.resultado import (
     IntencaoInvalida,
     ResultadoClassificacao,
 )
+from app.llm.base import RespostaLLM
 
 PROMPT_CLASSIFICACAO = f"""\
 Você classifica mensagens que pacientes enviam pelo WhatsApp a uma clínica de saúde.
@@ -90,6 +96,12 @@ ESQUEMA_CLASSIFICACAO = {
     "additionalProperties": False,
 }
 
+VERSAO_PROMPT = hashlib.sha256(
+    (PROMPT_CLASSIFICACAO + json.dumps(ESQUEMA_CLASSIFICACAO, sort_keys=True)).encode(
+        "utf-8"
+    )
+).hexdigest()[:12]
+
 # Motivos da saida invalida. Codigos fixos, para o log nunca repetir o que o modelo
 # escreveu (que pode ecoar a mensagem do paciente).
 MOTIVO_PARADA = "motivo_parada"
@@ -113,12 +125,23 @@ def classificar_por_llm(
     Erros do cliente (ErroLLMTransitorio, ErroLLMPermanente) sobem sem tratamento.
     Saida invalida levanta SaidaInvalida.
     """
-    resposta = cliente_llm.completar(
+    return interpretar_resposta(
+        pedir_classificacao(texto, cliente_llm=cliente_llm, tenant_id=tenant_id)
+    )
+
+
+def pedir_classificacao(texto: str, *, cliente_llm, tenant_id) -> RespostaLLM:
+    """Chama o LLM com o prompt de classificacao. Erros do cliente sobem."""
+    return cliente_llm.completar(
         tenant_id=tenant_id,
         system=PROMPT_CLASSIFICACAO,
         mensagens=[{"role": "user", "content": texto}],
         esquema_saida=ESQUEMA_CLASSIFICACAO,
     )
+
+
+def interpretar_resposta(resposta: RespostaLLM) -> ResultadoClassificacao:
+    """Converte a resposta do LLM no resultado do ADR 0012, ou levanta SaidaInvalida."""
     # refusal ou max_tokens: o JSON pode estar incompleto ou fora do esquema
     if resposta.motivo_parada != "end_turn":
         raise SaidaInvalida(MOTIVO_PARADA)

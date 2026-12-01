@@ -10,7 +10,9 @@ Estado verificado em 2026-12-01. O histórico detalhado de cada mudança fica no
 
 ## Onde estamos
 
-**Etapa ativa: 7, classificação, mensagens fixas e auditoria. Tarefas 7.1, 7.2 e 7.3 concluídas. Próxima tarefa: 7.4, registro em `log_auditoria`.** As etapas 0 a 6 estão concluídas.
+**Etapa ativa: 7, classificação, mensagens fixas e auditoria. Tarefas 7.1 a 7.4 concluídas. Próxima tarefa: 7.5, urgência verificada antes do `human_mode`.** As etapas 0 a 6 estão concluídas.
+
+Tarefa 7.4 (concluída em 2026-12-01), resumo: registro em `log_auditoria` em [`app/auditoria/registro.py`](../app/auditoria/registro.py), chamado por [`app/core/processamento.py`](../app/core/processamento.py). Grava uma linha por mensagem cuja decisão começa por `urgencia` ou `clinico_bloqueado`, só com as intenções aceitas. A linha tem `mensagem_id`, origem, caminho, intenções, decisão e versão da regra, do prompt e do modelo, sem o texto nem o telefone. `criada_em` é gravado em UTC. A gravação usa `app_clinicas`, na mesma transação da conclusão do job. O classificador passou a informar o caminho que produziu o resultado, em `classificar_com_caminho`, e `classificar` continua com a mesma assinatura. Decisão no [ADR 0013](./decisions/0013-conteudo-da-auditoria.md). O código e os testes foram escritos pelo Claude e não constituem validação independente. Nenhuma chamada real ao LLM foi feita.
 
 Tarefa 7.3 (concluída em 2026-12-01), resumo: os textos padrão das quatro mensagens fixas em [`app/mensagens/fixas.py`](../app/mensagens/fixas.py): urgência, oferta de aviso depois da urgência, clínico bloqueado e oferta de atendimento. A urgência traz o 192, o pronto-socorro e o CVV (188). A de clínico bloqueado termina com o texto da oferta de atendimento, e os dois subtipos fazem a mesma oferta. As mensagens não têm variáveis. Os textos foram escritos pelo desenvolvedor, e os testes pelo Claude. Nenhum código envia as mensagens ainda. O envio da urgência entra na 7.5 e as ofertas com transição de estado na 9.5. A revisão clínica dos textos fica para a tarefa 20.5.
 
@@ -23,12 +25,16 @@ Etapa 6 (concluída), resumo: chamada ao modelo por uma interface única. `LLMCl
 | Etapa  | Estado                       |
 | ------ | ---------------------------- |
 | 0 a 6  | concluídas                   |
-| 7      | em andamento (7.1, 7.2 e 7.3 concluídas) |
+| 7      | em andamento (7.1 a 7.4 concluídas) |
 | 8 a 21 | não iniciadas                |
 
 ## O que está verificado
 
 Última verificação em 2026-12-01, no banco do Docker local:
+
+- `pytest tests/ -q` = `981 passed`, 10 deselected (`llm_real`), 1 warning conhecido (TestClient do Starlette), em 2026-12-01, com o código da tarefa 7.4. São 66 testes novos: [`test_auditoria.py`](../tests/unit/test_auditoria.py), os de caminho em [`test_classificador.py`](../tests/unit/test_classificador.py) e os de auditoria em [`test_processamento_classificacao.py`](../tests/concurrency/test_processamento_classificacao.py). Eles cobrem as 16 combinações de categorias, o limite de confiança, as 13 perguntas de [`pergs_bloqueadas.md`](./fake_clinic/pergs_bloqueadas.md) pela regra real com o LLM em erro permanente, a conta `app_clinicas`, o UTC com a sessão em outro fuso, a atomicidade com o retry e o isolamento. black, isort e o pylint da CI passam em `app/`, e o pylint completo de `app/auditoria` dá 10.00/10.
+- Isolamento da auditoria, pela conta `app_clinicas`: a linha de um job da clínica A é vista com o tenant A e não com o B. Gravar com tenant diferente do da sessão é recusado pela policy (`42501`). Sem RLS, pela conta de administração, a linha fica no tenant do job.
+- Prova por mutação da 7.4, em 2026-12-01, por script, com o código restaurado depois de cada uma e conferido por hash. Sem a gravação caem 25 testes. Gravar numa transação própria, fora da do job, derruba o teste de atomicidade. Usar as intenções brutas no lugar da decisão derruba os 2 casos abaixo do limite. Pôr o conteúdo em `dados` derruba 1. `now()` sem conversão para UTC derruba o teste do fuso. Tomar a última categoria da decisão como `acao` derruba 5.
 
 - `pytest tests/ -q` = `915 passed`, 10 deselected (`llm_real`), 1 warning conhecido (TestClient do Starlette), em 2026-12-01, com o código da tarefa 7.3. Os 13 testes novos de [`test_mensagens_fixas.py`](../tests/unit/test_mensagens_fixas.py) conferem o conteúdo mínimo da urgência, a ausência de promessa de retorno ou encaminhamento no clínico bloqueado e nas duas ofertas, a ausência de variáveis e a cobertura das quatro mensagens pelo teste de alfabeto latino. Antes dos textos novos, 9 deles falharam, como esperado. O pylint da CI dá 10.00/10, e black e isort passam em `app/`. Os números são da execução com os textos finais.
 - `pytest tests/ -q` = `902 passed`, 10 deselected (`llm_real`, 4 da etapa 6 e 6 da 7.2), 1 warning conhecido (TestClient do Starlette), em 2026-11-26, com o código da tarefa 7.2. Os testes novos ([`test_classificacao_llm.py`](../tests/unit/test_classificacao_llm.py), [`test_classificador.py`](../tests/unit/test_classificador.py) e [`test_processamento_classificacao.py`](../tests/concurrency/test_processamento_classificacao.py)) somam `71 passed`. black, isort e o pylint da CI passam, e o pylint completo de `app/classification` dá 10.00/10.
@@ -64,6 +70,8 @@ O que o código garante hoje, com a decisão de cada ponto:
 - Senhas das roles aplicadas por script, sem passo manual ([ADR 0006](./decisions/0006-provisionamento-de-roles.md)).
 
 ## Decisões recentes
+
+- 2026-12-01, tarefa 7.4: [ADR 0013](./decisions/0013-conteudo-da-auditoria.md). A auditoria guarda só o `mensagem_id`, sem o texto original, e só as mensagens cuja decisão tem `urgencia` ou `clinico_bloqueado` aceito. A FK composta para `mensagens` foi descartada, e a exceção está na revisão de 2026-12-01 do [ADR 0007](./decisions/0007-fks-compostas-por-tenant.md). A seção 7 da [arquitetura](./arquitetura.md) (versão 2.6) foi alinhada às colunas da tabela.
 
 - 2026-12-01, tarefa 7.3: as quatro mensagens fixas não têm variáveis, como o nome do paciente ou do profissional. A personalização por clínica fica para o ADR de configuração da clínica. A oferta depois da urgência é de avisar a equipe da clínica, sem nomear o profissional, porque o destinatário segue as decisões 5 e 12 e depende da configuração da clínica. Registro na seção 8.3 da [arquitetura](./arquitetura.md#83-escopo-clínico) (versão 2.5) e na revisão de 2026-12-01 do [ADR 0012](./decisions/0012-saida-da-classificacao.md), que troca o exemplo antigo com `{profissional}` sem mudar o raciocínio.
 
@@ -107,12 +115,14 @@ O que o código garante hoje, com a decisão de cada ponto:
 - 14: com entradas fora da fila, um `23P01` contra agendamento do próprio contato, sobreposto e com outro início, dá `HorarioIndisponivel` em vez de `AgendamentoDuplicado`, tanto na criação quanto na remarcação. Na remarcação o antigo continua ativo, porque o erro sobe pelo SAVEPOINT. Faz parte da ressalva sobre entradas fora da fila na seção 7 da [arquitetura](./arquitetura.md#7-modelo-de-dados).
 - 9: o `mensagem_id` passado ao serviço de agendamento deve vir do job. A FK garante a mesma clínica, mas não o mesmo contato. Na 7.2 a leitura da mensagem já filtra por tenant e contato do job.
 - LGPD: a exclusão do titular que apague agendamentos precisa tratar antes os handoffs que apontam para eles (FK `NO ACTION`).
+- O banco não garante que o `mensagem_id` em `log_auditoria.dados` é do mesmo tenant da linha. Hoje isso depende de o processamento ler a mensagem do job sob RLS antes da gravação. Reforço possível: a função de gravação receber a mensagem já lida, em vez do id solto (revisão de 2026-12-01 do [ADR 0007](./decisions/0007-fks-compostas-por-tenant.md) e [ADR 0013](./decisions/0013-conteudo-da-auditoria.md)).
+- A conta `worker_jobs` tem grant de INSERT em `log_auditoria` e na sequência dela, sem uso no código. Retirar exige pedido explícito e ADR (regra 21 do CLAUDE.md e [ADR 0002](./decisions/0002-contas-de-banco.md)).
 - Outros erros permanentes, como o payload sem `contato_telefone`, ainda consomem as 3 tentativas.
 - `55P03` na gravação de agendamento, seja esperando o lock da agenda do profissional, seja na verificação da constraint, vira `ConcorrenciaNaAgenda` desde 2026-11-25 ([ADR 0011](./decisions/0011-lock-de-agenda-por-profissional.md)), e o job tenta de novo. O `55P03` do lock da conversa continua sem tratamento próprio.
 - 7: reduzir os grants de `app_clinicas`, só com pedido explícito e ADR (item A4 do [plano](./diagnosticos/2026-11-18-plano-rodada3.md)). O UPDATE em `jobs` precisa continuar, pelo ADR 0008. Os grants de `worker_jobs` também são mais amplos que o uso, como registra o ADR 0002.
 - 7: ao reduzir os grants (A4), o teste de FKs pelo catálogo passa a usar `pg_attribute` em vez de `information_schema.columns`, que só lista colunas com privilégio da role (B15 da [rodada 4](./diagnosticos/2026-11-24-rodada4.md)).
 - 7: usar `validar_transicao` em toda escrita de estado (C4).
-- 7: alinhar a descrição de `log_auditoria` na seção 7 da [arquitetura](./arquitetura.md) com as colunas `acao`, `descricao` e `dados` quando a auditoria for implementada. A ambiguidade continua listada abaixo até lá.
+- 13: `log_auditoria.criada_em` é timestamp sem fuso. O código grava UTC desde a 7.4. Trocar para `timestamptz` junto com o C10 ([ADR 0013](./decisions/0013-conteudo-da-auditoria.md)).
 - 9: decidir a conduta para a conversa depois de uma mensagem morta. Risco aceito até lá ([ADR 0005](./decisions/0005-ordem-por-conversa.md)).
 - 9: a disponibilidade oferece horários em que o próprio contato já tem consulta com outro profissional, e a criação os recusa depois com `AgendamentoDuplicado`. Decidir junto com a ferramenta `verificar_disponibilidade` (C8 da rodada 4).
 - 7: enviar o esforço de raciocínio à API (por exemplo `low` na classificação) ou remover o campo `esforco` da `ConfigLLM`. Hoje o `AnthropicClient.completar` guarda o campo mas não o envia, e o `claude-haiku-5-5` usa o esforço padrão `medium`, com raciocínio adaptativo sempre ligado e tokens de raciocínio dentro de `max_tokens` ([ADR 0010](./decisions/0010-llmclient.md)).
@@ -127,7 +137,6 @@ O que o código garante hoje, com a decisão de cada ponto:
 **Ambiguidades de documentação**
 
 - [`estudo.md`](./estudo.md), seção 4, cita um "endpoint de chat de teste" que nenhuma etapa prevê.
-- A seção 7 da [arquitetura](./arquitetura.md) diz que `log_auditoria` guarda categoria e texto original, e a tabela tem `acao`, `descricao` e `dados`.
 
 ## Links
 
@@ -136,7 +145,7 @@ O que o código garante hoje, com a decisão de cada ponto:
 - [`arquitetura.md`](./arquitetura.md): decisões técnicas, modelo de dados e questões em aberto
 - [`principios.md`](./principios.md): princípios e como são verificados
 - [`guias_respostas/guia_respostas.md`](./guias_respostas/guia_respostas.md): guia de respostas do agente, com as 26 decisões aprovadas e a planilha [`guia_respostas.xlsx`](./guias_respostas/guia_respostas.xlsx)
-- [`decisions/README.md`](./decisions/README.md): ADRs 0001 a 0012
+- [`decisions/README.md`](./decisions/README.md): ADRs 0001 a 0013
 - [`fake_clinic/clinica.md`](./fake_clinic/clinica.md), [`fake_clinic/FAQ.md`](./fake_clinic/FAQ.md) e [`fake_clinic/pergs_bloqueadas.md`](./fake_clinic/pergs_bloqueadas.md): base fictícia (clínica com equipe e recepção)
 - [`fake_clinic/consultorio_solo.md`](./fake_clinic/consultorio_solo.md): segundo tenant fictício, consultório de um profissional só, sem recepção, para testar as regras da etapa 5 nos dois cenários
 - [`diagnosticos/2026-11-25-rodada5.md`](./diagnosticos/2026-11-25-rodada5.md): diagnóstico da rodada 5, inspeção de 2026-11-25

@@ -1,7 +1,7 @@
 ```
 Papel: registra como o banco impede que uma linha de uma clínica aponte para registro de outra.
 Entrada: docs/status.md
-Relaciona-se com: 0002-contas-de-banco.md, 0004-conflito-de-horario.md, ../arquitetura.md (seção 7), ../../app/db/models.py, ../../tests/isolation/test_fk_tenant.py, ../../tests/isolation/test_isolation_rls.py
+Relaciona-se com: 0002-contas-de-banco.md, 0004-conflito-de-horario.md, 0013-conteudo-da-auditoria.md, ../arquitetura.md (seção 7), ../../app/db/models.py, ../../tests/isolation/test_fk_tenant.py, ../../tests/isolation/test_isolation_rls.py
 ```
 
 # 0007: FKs compostas com tenant_id
@@ -61,6 +61,31 @@ A FK composta faz o próprio banco recusar a referência cruzada, em qualquer ca
 
 **Regra para tabelas novas.** Uma tabela nova com `tenant_id` que referencia outra tabela de clínica usa FK composta. Isso entra no critério da regra 20 do CLAUDE.md, verificado pelo teste do catálogo.
 
+## Revisão de 2026-12-01 (tarefa 7.4, referência sem FK em log_auditoria)
+
+### Contexto
+
+Na tarefa 7.4, a linha de `log_auditoria` passou a guardar o `mensagem_id` da mensagem auditada. O [ADR 0013](./0013-conteudo-da-auditoria.md) decidiu guardar esse id dentro da coluna JSON `dados`, sem coluna própria e sem FK.
+
+### Decisão
+
+- `log_auditoria.dados->>'mensagem_id'` é uma exceção registrada a esta decisão: uma referência entre tabelas de clínica sem FK composta.
+- O motivo está no [ADR 0013](./0013-conteudo-da-auditoria.md). A linha de auditoria precisa sobreviver à exclusão da mensagem na exclusão do titular. `NO ACTION` bloquearia a exclusão, e `ON DELETE SET NULL (mensagem_id)` depende do Postgres 15 ou mais no Supabase (C11).
+- A regra para tabelas novas continua valendo. Uma coluna nova que referencia outra tabela de clínica usa FK composta. Uma referência guardada só dentro de JSON precisa de ADR próprio.
+
+### Alternativas consideradas
+
+- Coluna `mensagem_id` com FK composta. Descartada pelos motivos do ADR 0013.
+
+### Justificativa
+
+Quem lê só este ADR precisa saber que existe uma referência entre tabelas de clínica fora da garantia do banco.
+
+### Consequências
+
+- O teste do catálogo em [`test_isolation_rls.py`](../../tests/isolation/test_isolation_rls.py) não vê a referência, porque ela não é FK.
+- O banco não garante que o `mensagem_id` é do mesmo tenant da linha de auditoria. Hoje isso depende de o processamento ler a mensagem do job, sob RLS e com o filtro de tenant e contato, antes da gravação ([`processamento.py`](../../app/core/processamento.py)). Um caminho futuro que grave auditoria sem essa leitura não seria detectado. A pendência está no [status](../status.md).
+
 ## Status
 
-Aceita em 2026-11-18.
+Aceita em 2026-11-18. Revista em 2026-12-01 (tarefa 7.4).
