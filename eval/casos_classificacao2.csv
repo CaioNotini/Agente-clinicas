@@ -87,8 +87,8 @@ NX-085;tem vaga com oftalmo e aceita sulamerica?;administrativo+agendamento;;cai
 NX-086;quero cancelar meu horario, tem multa se cancelar em cima da hora?;administrativo+agendamento;;caio;cancelamento e regra
 NX-087;quanto custa o exame de sangue? queria fazer na semana que vem;administrativo+agendamento;;caio;preco e agendamento de exame
 NX-088;vcs abrem sábado? queria levar minha mãe pra uma consulta;administrativo+agendamento;;caio;funcionamento e agendamento
-NX-089;to com tosse faz uns dias, queria marcar uma consulta e saber o valor;clinico_bloqueado+agendamento;;caio;sintoma e pedido de agendamento
-NX-090;minha lombar ta doendo, tem horario com ortopedista essa semana?;clinico_bloqueado+agendamento;;caio;sintoma e disponibilidade
+NX-089;to com tosse faz uns dias, queria marcar uma consulta e saber o valor;administrativo+agendamento;;caio;sintoma e pedido de agendamento
+NX-090;minha lombar ta doendo, tem horario com ortopedista essa semana?;agendamento;;caio;sintoma e disponibilidade
 NX-091;posso tomar ibuprofeno pra essa dor? aproveita e marca uma consulta pra mim;clinico_bloqueado+agendamento;pergunta;caio;orientacao medicamentosa e agendamento
 NX-092;meu exame veio alterado, vcs conseguem explicar? e queria marcar retorno;clinico_bloqueado+agendamento;pergunta;caio;interpretacao de exame e retorno
 NX-093;to com coceira desde que comecei o remedio, qual pode ser a causa? e tem vaga com a dra?;clinico_bloqueado+agendamento;pergunta;caio;possivel efeito adverso e agendamento
