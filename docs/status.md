@@ -10,7 +10,7 @@ Estado verificado em 2026-12-01. O histórico detalhado de cada mudança fica no
 
 ## Onde estamos
 
-**Etapas 0 a 7 concluídas. A etapa 7 foi fechada em 2026-12-01. Próxima etapa: 8, RAG por clínica, ainda não iniciada.** Antes dela vêm os dois itens "Antes da 8" das pendências. A tarefa 8.1 usa embeddings no Bedrock, serviço pago, e só começa com autorização explícita do desenvolvedor (regra 1 do [CLAUDE.md](../CLAUDE.md)). A etapa 11 também já tem as dependências cumpridas ([etapas](./etapas.md)).
+**Etapas 0 a 7 concluídas. A etapa 7 foi fechada em 2026-12-01. Próxima etapa: 8, conteúdo da clínica no contexto, ainda não iniciada.** O MVP não usa RAG com embeddings ([ADR 0015](./decisions/0015-conteudo-da-clinica-no-contexto.md)). A etapa 8 começa pela tarefa 8.5, as tabelas dos dados administrativos do [ADR 0014](./decisions/0014-configuracao-da-clinica.md). Ela não usa serviço pago além da API da Anthropic na avaliação 8.9, que pede as duas aprovações da regra 22 do [CLAUDE.md](../CLAUDE.md). A etapa 11 também já tem as dependências cumpridas ([etapas](./etapas.md)).
 
 Etapa 7, resumo:
 
@@ -50,6 +50,10 @@ O que o código garante hoje, com a decisão de cada ponto:
 
 ## Decisões recentes
 
+- 2026-12-01: [ADR 0015](./decisions/0015-conteudo-da-clinica-no-contexto.md). O MVP não usa RAG com embeddings. O dado tabular da clínica chega pela ficha estruturada, e o texto livre de `conhecimento_clinica` vai inteiro no contexto, filtrado por tenant e por categoria antes do prompt. O código injeta esse bloco em toda resposta gerada pela IA, menos na urgência e no `clinico_bloqueado`, que usam mensagem fixa, e o bloco usa prompt caching. A `buscar_duvida_frequente` saiu, e ficam 3 ferramentas (D-11). O RAG volta a ser avaliado num ADR novo se o texto permitido de uma clínica passar de 8.000 tokens, se a avaliação mostrar erro por excesso de contexto ou se o custo ou a latência pesarem. A extensão `vector` fica instalada e sem uso. A etapa 8 foi redefinida, com as tarefas 8.5 a 8.9, a tarefa 16.2 foi removida e a Q-01 foi encerrada. O Bedrock para o LLM no MVP não mudou. Versão 2.8 da [arquitetura](./arquitetura.md).
+
+- 2026-12-01: [ADR 0014](./decisions/0014-configuracao-da-clinica.md). Configuração e informações administrativas da clínica em colunas tipadas, com o lugar e a etapa de cada item da aba Configuração da clínica. Dado com coluna própria não entra no texto livre. O endereço fica em `clinicas.endereco`, e os textos próprios das mensagens fixas, numa tabela por clínica e tipo de mensagem. A aba da planilha passa a apontar para o ADR.
+
 - 2026-12-01: validação da etapa 7 com a API real. A implementação foi aprovada pelo desenvolvedor, e cada execução paga depende de aprovação própria (regra 22). A pasta `eval/` foi criada agora, como semente da etapa 10 (tarefas 10.1 e 10.3), com o script [`avaliar_classificacao.py`](../eval/avaliar_classificacao.py) e o arquivo de casos, que o desenvolvedor escreve. O arquivo é CSV separado por ponto e vírgula. O rótulo é comparado com a decisão, depois dos limites e da prioridade. Só o resumo `.md` de `eval/resultados/` entra no git. O resultado não muda o prompt nem os limites, que são da etapa 10. O smoke e o roteiro de ponta a ponta estão no [README](../README.md#validação-da-etapa-7-com-a-api-real).
 
 - 2026-12-01: etapa 7 fechada, com os critérios de pronto conferidos. As quatro pendências marcadas com 7 foram reetiquetadas: o A4 junto com o grant da `worker_jobs` vai para a 12, o B15 também para a 12, o C4 para a 9.5 e o esforço de raciocínio do LLM para a 10.
@@ -63,17 +67,17 @@ O que o código garante hoje, com a decisão de cada ponto:
 - 9.5: o cancelamento fora da janela com política `handoff` abre o handoff direto desde a etapa 5. Pela decisão 27, ele passa a oferecer o encaminhamento, e o agendamento continua ativo se o paciente recusar (revisão de 2026-11-26 do [ADR 0009](./decisions/0009-agendamento-handoff-etapa5.md)).
 - 9.5: aresta `idle -> aguardando_confirmacao` em `app/core/estados.py`, usada pelas ofertas da decisão 27 (revisão de 2026-11-26 do [ADR 0003](./decisions/0003-grafo-de-transicoes.md)). Até lá, o grafo executável não tem a aresta.
 - 13.1: o handoff de `configuracao_invalida` é alerta de operação e não leva a conversa para `escalada` nem para `human_mode` (seção 8.4 da [arquitetura](./arquitetura.md#84-handoff-e-painel)).
-- Antes da 8: ADR de configuração e informações administrativas da clínica, com os itens da aba Configuração da clínica do [guia](./guias_respostas/guia_respostas.md), incluindo a regra de que dado com coluna própria não entra no RAG.
-- Antes da 8: migration de `servicos.preco` de `Float` para `Numeric(10,2)`.
 - Antes da 9: ADR da ação pendente da conversa, com a expiração de 15 minutos (decisão 11 do guia).
 - Antes da 9: ADR do agrupamento de mensagens (decisões 10 e 14 do guia). Revê os ADRs [0005](./decisions/0005-ordem-por-conversa.md) e [0008](./decisions/0008-conclusao-atomica-do-job.md).
 - Antes da 9: ADR do paciente separado do contato que escreve (terceiros, menores e privacidade).
-- Antes da 9: destinatário do handoff por profissional e destinatário padrão em [`app/handoff/abertura.py`](../app/handoff/abertura.py) (revisão de 2026-11-26 do [ADR 0009](./decisions/0009-agendamento-handoff-etapa5.md)).
-- Antes da 9: política para pedidos fora da antecedência (recusar, handoff ou agendar) em `regras_agendamento`.
+- Antes da 9: destinatário do handoff por profissional e destinatário padrão em [`app/handoff/abertura.py`](../app/handoff/abertura.py) (revisão de 2026-11-26 do [ADR 0009](./decisions/0009-agendamento-handoff-etapa5.md)). Formato no [ADR 0014](./decisions/0014-configuracao-da-clinica.md): colunas tipadas.
+- Antes da 9: política para pedidos fora da antecedência (recusar, handoff ou agendar), numa coluna nova de `regras_agendamento` ([ADR 0014](./decisions/0014-configuracao-da-clinica.md)).
+- 9: configuração de cadastro, com os campos pedidos e a obrigatoriedade, e atendimento de menores, em colunas e tabela do [ADR 0014](./decisions/0014-configuracao-da-clinica.md).
+- 11: tempo de espera da confirmação do lembrete, numa coluna de `clinicas` ([ADR 0014](./decisions/0014-configuracao-da-clinica.md)).
+- 14: textos próprios das mensagens fixas, numa tabela por clínica e tipo de mensagem, mantido o conteúdo mínimo da urgência ([ADR 0014](./decisions/0014-configuracao-da-clinica.md)).
 - 17: ADR do provedor de transcrição de áudio (Whisper local no estudo, Amazon Transcribe no MVP).
 - 9: nenhuma chamada ao LLM entre o INSERT de agendamento e o commit da transação. O lock da agenda do profissional fica até o commit, e a espera dos outros pacientes passaria do `lock_timeout` ([ADR 0011](./decisions/0011-lock-de-agenda-por-profissional.md)). O texto de resposta é gerado antes da gravação ou depois do commit.
 - 9: o timeout do LLM é por chamada. Um job com várias chamadas (classificação e function calling) pode somar mais que os 300 s do limite de órfão ([ADR 0010](./decisions/0010-llmclient.md)).
-- 8: o [`FAQ.md`](./fake_clinic/FAQ.md) não tem mais entradas clínicas. O critério "trechos marcados como bloqueado nunca são retornados" vai precisar de um trecho clínico de teste criado na própria etapa 8.
 
 - 13: não abrir handoff novo se já houver um aberto para a mesma conversa, motivo e agendamento. Na 5.4 cada pedido grava uma linha.
 - 13: na remarcação fora da janela, o novo horário não é validado antes de abrir o handoff.
@@ -119,7 +123,7 @@ O que o código garante hoje, com a decisão de cada ponto:
 - [`arquitetura.md`](./arquitetura.md): decisões técnicas, modelo de dados e questões em aberto
 - [`principios.md`](./principios.md): princípios e como são verificados
 - [`guias_respostas/guia_respostas.md`](./guias_respostas/guia_respostas.md): guia de respostas do agente, com as 26 decisões aprovadas e a planilha [`guia_respostas.xlsx`](./guias_respostas/guia_respostas.xlsx)
-- [`decisions/README.md`](./decisions/README.md): ADRs 0001 a 0013
+- [`decisions/README.md`](./decisions/README.md): ADRs 0001 a 0015
 - [`fake_clinic/clinica.md`](./fake_clinic/clinica.md), [`fake_clinic/FAQ.md`](./fake_clinic/FAQ.md) e [`fake_clinic/pergs_bloqueadas.md`](./fake_clinic/pergs_bloqueadas.md): base fictícia (clínica com equipe e recepção)
 - [`fake_clinic/consultorio_solo.md`](./fake_clinic/consultorio_solo.md): segundo tenant fictício, consultório de um profissional só, sem recepção, para testar as regras da etapa 5 nos dois cenários
 - [`diagnosticos/2026-11-25-rodada5.md`](./diagnosticos/2026-11-25-rodada5.md): diagnóstico da rodada 5, inspeção de 2026-11-25

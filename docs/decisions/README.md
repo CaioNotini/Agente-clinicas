@@ -23,6 +23,8 @@ Este diretório registra decisões tomadas durante a implementação que ainda n
 - [0011: Lock de agenda por profissional](./0011-lock-de-agenda-por-profissional.md)
 - [0012: Saída da classificação](./0012-saida-da-classificacao.md)
 - [0013: Conteúdo da auditoria](./0013-conteudo-da-auditoria.md)
+- [0014: Configuração e informações administrativas da clínica](./0014-configuracao-da-clinica.md)
+- [0015: Conteúdo da clínica no contexto, sem embeddings](./0015-conteudo-da-clinica-no-contexto.md)
 
 ## Convenção de nomes
 

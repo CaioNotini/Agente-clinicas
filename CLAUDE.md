@@ -37,7 +37,7 @@ Para cada tarefa, nesta ordem:
 4. Regras de negócio ficam em código determinístico, nunca só no prompt. Regras de domínio ficam nos documentos canônicos e não são copiadas aqui.
 5. Toda operação sobre dados pertencentes a uma clínica deve respeitar o tenant_id autorizado para aquela operação. Não confiar em um identificador de clínica fornecido pelo cliente sem validar a autorização correspondente.
 6. Testar o isolamento entre clínicas, incluindo leituras, criações, atualizações, exclusões, relacionamentos e tarefas assíncronas quando aplicáveis.
-7. Utilizar as interfaces aprovadas na arquitetura, como Channel, LLMClient, EmbeddingClient, AgendaProvider e ReminderService, quando forem pertinentes. Não criar abstrações ou dependências indiretas sem justificativa.
+7. Utilizar as interfaces aprovadas na arquitetura, como Channel, LLMClient, AgendaProvider e ReminderService, quando forem pertinentes. Não criar abstrações ou dependências indiretas sem justificativa.
 8. Não criar abstrações, pastas ou arquivos para possibilidades hipotéticas. Não criar pastas vazias.
 9. Mudanças de regras, decisões ou estado do projeto devem atualizar os documentos canônicos pertinentes. Atualizar docs/status.md quando o estado real mudar.
 10. Decisões arquiteturais relevantes devem ser registradas em ADRs em docs/decisions/, usando o template do diretório.

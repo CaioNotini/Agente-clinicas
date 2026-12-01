@@ -1,12 +1,12 @@
 ```
 Papel: Fonte única das decisões técnicas (D-xx), modelo de dados e questões em aberto (Q-xx).
 Entrada: docs/status.md
-Relaciona-se com: estudo.md, etapas.md, decisions/0001-alembic.md, decisions/0002-contas-de-banco.md, decisions/0012-saida-da-classificacao.md, decisions/0013-conteudo-da-auditoria.md, status.md, guias_respostas/guia_respostas.md
+Relaciona-se com: estudo.md, etapas.md, decisions/0001-alembic.md, decisions/0002-contas-de-banco.md, decisions/0012-saida-da-classificacao.md, decisions/0013-conteudo-da-auditoria.md, decisions/0014-configuracao-da-clinica.md, decisions/0015-conteudo-da-clinica-no-contexto.md, status.md, guias_respostas/guia_respostas.md
 ```
 
 # Arquitetura do MVP: agente de agendamento para clínicas via WhatsApp
 
-Dezembro de 2026 · versão 2.7 · documento de referência para os sócios e para o desenvolvimento · alinhado ao plano de estudo v1.2 e às decisões do [guia de respostas](./guias_respostas/guia_respostas.md)
+Dezembro de 2026 · versão 2.8 · documento de referência para os sócios e para o desenvolvimento · alinhado ao plano de estudo v1.2 e às decisões do [guia de respostas](./guias_respostas/guia_respostas.md)
 
 ---
 
@@ -40,7 +40,7 @@ Decisões com status **Travada** não são revisitadas sem nova versão deste do
 | ID   | Decisão                                                                                                                                                                                                                                                         | Status                                        | Alternativa descartada e motivo                                                                                                                                                                                |
 | ---- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | D-01 | Backend em Python + FastAPI                                                                                                                                                                                                                                     | Travada                                       | Node/TypeScript: o time domina Python, e o estudo é em Python                                                                                                                                                  |
-| D-02 | PostgreSQL com pgvector como único banco. Docker no estudo, Supabase no MVP                                                                                                                                                                                     | Travada                                       | Banco de vetor separado: mais um serviço para operar                                                                                                                                                           |
+| D-02 | PostgreSQL como único banco. Docker no estudo, Supabase no MVP. A extensão pgvector fica instalada e sem uso no MVP ([ADR 0015](./decisions/0015-conteudo-da-clinica-no-contexto.md))                                                                                                                                                                                     | Travada                                       | Banco de vetor separado: mais um serviço para operar                                                                                                                                                           |
 | D-03 | Banco único multi-tenant, com `tenant_id` em toda tabela desde o primeiro dia                                                                                                                                                                                   | Travada                                       | Banco ou schema por cliente: custo e operação incompatíveis com o orçamento. Revisável se um contrato exigir                                                                                                   |
 | D-04 | Row Level Security ativo desde o início, no estudo e no MVP, com teste de isolamento obrigatório                                                                                                                                                                | Travada                                       | Confiar só na aplicação: um bug de filtro vazaria dado entre clínicas                                                                                                                                          |
 | D-05 | Role de worker com BYPASSRLS, usada só pelo processo de jobs e pela varredura de lembretes. Nunca em código que atende requisição                                                                                                                               | Travada (validação no Supabase, Q-02)         | Worker com a role da aplicação: não enxerga jobs de todas as clínicas                                                                                                                                          |
@@ -49,10 +49,10 @@ Decisões com status **Travada** não são revisitadas sem nova versão deste do
 | D-08 | Estado explícito em `conversas.estado_conversa`, com 5 estados                                                                                                                                                                                                  | Travada                                       | Estado inferido pelo LLM a cada mensagem: custo de tokens e ambiguidade                                                                                                                                        |
 | D-09 | Classificação em categoria fechada + score de confiança na origem LLM. Dois limites: 0,5 para `urgencia` e `clinico_bloqueado` e 0,7 para as demais. Sem intenção acima do limite vira `ambiguo` ([ADR 0012](./decisions/0012-saida-da-classificacao.md)) | Travada (revista na versão 2.3, limites a calibrar, Q-06) | Só rótulo sem confiança: não trata casos de fronteira                                                                                                                                                          |
 | D-10 | `clinico_bloqueado` e `urgencia` respondem com mensagem fixa aprovada, nunca gerada                                                                                                                                                                             | Travada                                       | Resposta gerada pelo LLM: risco de recusa parcialmente clínica e de variação não auditável                                                                                                                     |
-| D-11 | Ferramentas determinísticas. A lista de ferramentas é a barreira de escopo                                                                                                                                                                                      | Travada                                       | Modelo livre com regras no prompt: não é verificável                                                                                                                                                           |
+| D-11 | Ferramentas determinísticas. A lista de ferramentas é a barreira de escopo. São 3: `verificar_disponibilidade`, `criar_agendamento` e `cancelar` ([ADR 0015](./decisions/0015-conteudo-da-clinica-no-contexto.md))                                                                                                                                                                                      | Travada                                       | Modelo livre com regras no prompt: não é verificável                                                                                                                                                           |
 | D-12 | Orquestração própria sobre a API do modelo, sem LangChain                                                                                                                                                                                                       | Travada                                       | LangChain/LangGraph: abstrações difíceis de depurar, dependências pesadas e quebras entre versões                                                                                                              |
 | D-13 | Claude Haiku. No estudo via API direta da Anthropic. No MVP via AWS Bedrock, com retenção zero travada por conta/projeto. Modelo configurável por `LLM_MODEL` ([ADR 0010](./decisions/0010-llmclient.md))                                                                                                                                        | Travada                                       | API direta no MVP: retenção depende de contrato empresarial. Modelos da linha Mythos/Fable exigem compartilhamento de dados no Bedrock, portanto não são usados. Sonnet só para comparação pontual na etapa 10 |
-| D-14 | Embeddings: Cohere Embed Multilingual v3 via AWS Bedrock, nos dois ambientes, dimensão 1024                                                                                                                                                                     | Travada (validações na etapa 8, Q-01)         | Modelo local via Ollama: indisponível no Bedrock, o que obrigaria reindexação na migração. Titan Text Embeddings V2: alternativa se a validação falhar                                                         |
+| D-14 | Sem embeddings no MVP. O dado tabular da clínica chega pela ficha estruturada, e o texto livre vai inteiro no contexto, filtrado por tenant e categoria. Reavaliação pelo gatilho do [ADR 0015](./decisions/0015-conteudo-da-clinica-no-contexto.md). Antes: Cohere Embed Multilingual v3 via AWS Bedrock                                                                                                                                                                     | Revista em 2026-12-01 (ADR 0015) | RAG com Cohere via Bedrock: serviço pago e validações sem ganho para o tamanho do conteúdo. RAG com modelo local via Ollama: indisponível no Bedrock, o que obrigaria reindexação na migração                                                         |
 | D-15 | WhatsApp Cloud API direto pela Meta, sem BSP                                                                                                                                                                                                                    | Travada                                       | BSP (Twilio, 360dialog, Zenvia): mensalidade de plataforma                                                                                                                                                     |
 | D-16 | Canal CLI no estudo, atrás da interface `Channel`                                                                                                                                                                                                               | Travada                                       | não se aplica                                                                                                                                                                                                              |
 | D-17 | Agendamento atrás de `AgendaProvider`. `AgendaPropria` é o padrão. Adaptadores externos só sob demanda de cliente real                                                                                                                                          | Travada                                       | Integração com Google Calendar, iClinic ou Feegow desde o início: esforço alto sem cliente pedindo                                                                                                             |
@@ -76,10 +76,10 @@ Decisões com status **Travada** não são revisitadas sem nova versão deste do
 | Camada                 | MVP                                                     | Projeto de estudo                                  | Ponto de troca                              |
 | ---------------------- | ------------------------------------------------------- | -------------------------------------------------- | ------------------------------------------- |
 | Backend                | Python + FastAPI                                        | Python + FastAPI                                   | não se aplica                                           |
-| Banco                  | PostgreSQL + pgvector no Supabase, RLS ativo            | PostgreSQL + pgvector em Docker Compose, RLS ativo | String de conexão, migrations               |
+| Banco                  | PostgreSQL no Supabase, RLS ativo, pgvector sem uso     | PostgreSQL em Docker Compose, RLS ativo, pgvector sem uso | String de conexão, migrations               |
 | Fila                   | Tabela `jobs` + worker com `SKIP LOCKED`                | Igual                                              | não se aplica                                           |
 | IA                     | Claude Haiku via AWS Bedrock                            | Claude Haiku via API direta da Anthropic           | `BedrockClient` substitui `AnthropicClient` |
-| Embeddings             | Cohere Embed Multilingual v3 via Bedrock                | Igual                                              | não se aplica                                           |
+| Embeddings             | Não usa ([ADR 0015](./decisions/0015-conteudo-da-clinica-no-contexto.md))                                         | Igual                                              | não se aplica                                           |
 | Canal                  | WhatsApp Cloud API                                      | CLI                                                | `WhatsAppClient` substitui `CliChannel`     |
 | Painel                 | Aplicação web para a clínica (Q-17 define a tecnologia) | Painel mínimo na etapa 14, mesma tecnologia        | não se aplica                                           |
 | Autenticação do painel | A definir (Q-17), com tabela `usuarios_painel`          | Igual                                              | não se aplica                                           |
@@ -111,8 +111,8 @@ Decisões com status **Travada** não são revisitadas sem nova versão deste do
             ▼                    ▼              ▼                        ▼
 ┌────────────────────────┐ ┌──────────────┐ ┌──────────────────┐ ┌────────────────────┐
 │ Supabase (PostgreSQL)  │ │ AWS Bedrock  │ │ AWS Secrets Mgr  │ │ Usuários da clínica│
-│ - tenant_id + RLS      │ │ Haiku +      │ │ tokens Meta      │ │ (login no painel)  │
-│ - pgvector (RAG)       │ │ Cohere Embed │ └──────────────────┘ └────────────────────┘
+│ - tenant_id + RLS      │ │ Haiku        │ │ tokens Meta      │ │ (login no painel)  │
+│ - conteúdo da clínica  │ │              │ └──────────────────┘ └────────────────────┘
 │ - jobs, conversas,     │ │ retenção zero│
 │   agenda, handoffs,    │ └──────────────┘
 │   log_auditoria        │
@@ -133,7 +133,7 @@ O worker usa `worker_jobs` só para a fila de jobs. Escritas específicas de cl�
 
 ## 6. Estrutura do código
 
-A estrutura é a mesma do plano de estudo. Os módulos de núcleo (`core`, `classification`, `jobs`, `tools`, `rag`, `reminders`, `auditoria`) não importam implementação concreta de canal, LLM, embedding ou agenda. Dependem só das interfaces.
+A estrutura é a mesma do plano de estudo. Os módulos de núcleo (`core`, `classification`, `jobs`, `tools`, `conhecimento`, `reminders`, `auditoria`) não importam implementação concreta de canal, LLM ou agenda. Dependem só das interfaces.
 
 ```
 agente-clinica/
@@ -141,12 +141,11 @@ agente-clinica/
 │   ├── core/            # estados, transições, orquestração da mensagem
 │   ├── channels/        # base.py (Channel), cli.py (estudo), whatsapp.py (MVP)
 │   ├── llm/             # base.py (LLMClient), anthropic_client.py (estudo), bedrock_client.py (MVP)
-│   ├── embeddings/      # base.py (EmbeddingClient), bedrock_client.py (estudo e MVP)
 │   ├── agenda/          # base.py (AgendaProvider), agenda_propria.py
 │   ├── jobs/            # fila, worker, retries, status
 │   ├── classification/  # baseline por regra + classificador com LLM
-│   ├── rag/             # chunking, indexação, busca filtrada por tenant e categoria
-│   ├── tools/           # as 4 ferramentas expostas ao modelo
+│   ├── conhecimento/    # ficha da clínica e texto permitido, montados para o contexto (ADR 0015)
+│   ├── tools/           # as 3 ferramentas expostas ao modelo
 │   ├── reminders/       # ReminderService e varredura
 │   ├── handoff/         # abertura de handoff, notificação, takeover (human_mode)
 │   ├── auditoria/       # escrita em log_auditoria, handoffs e consents
@@ -169,7 +168,6 @@ agente-clinica/
 | ----------------- | -------------------------------------------------------------------------- | ------------------------ | ------------------------ | ------ |
 | `Channel`         | Receber e enviar mensagem. Enviar template fora da janela de 24h           | `CliChannel`             | `WhatsAppClient`         | 3 e 17 |
 | `LLMClient`       | Completar com ferramentas e saída estruturada. Registrar tokens e latência | `AnthropicClient`        | `BedrockClient`          | 6 e 16 |
-| `EmbeddingClient` | Gerar embeddings e registrar o modelo usado                                | `BedrockEmbeddingClient` | `BedrockEmbeddingClient` | 8      |
 | `AgendaProvider`  | Disponibilidade por expediente e ocupação, criar, cancelar, ler e listar   | `AgendaPropria`          | `AgendaPropria`          | 5      |
 | `ReminderService` | Enviar lembrete e registrar resposta                                       | Igual                    | Igual                    | 11     |
 
@@ -179,20 +177,22 @@ O `AgendaProvider` é a porta de persistência da agenda e não aplica regras de
 
 ## 7. Modelo de dados
 
-Um banco, `tenant_id` em toda tabela. Nomes idênticos entre estudo e MVP.
+Um banco, `tenant_id` em toda tabela. Nomes idênticos entre estudo e MVP. Onde fica cada item de configuração da clínica, e a etapa que o cria, está no [ADR 0014](./decisions/0014-configuracao-da-clinica.md).
 
 | Tabela                                                                    | Etapa                | Conteúdo                                                                                       |
 | ------------------------------------------------------------------------- | -------------------- | ---------------------------------------------------------------------------------------------- |
-| `clinicas`                                                                | 2 (base) e 5 (config de fuso e handoff) | Tenant e configuração como dado (tom de voz, regras, horário, telefone de plantão, `fuso` IANA, `handoff_prazo_resposta_minutos`, `handoff_texto_paciente`). O telefone de plantão é do responsável pelo atendimento humano configurado pela clínica, recepção ou o próprio profissional ([ADR 0009](./decisions/0009-agendamento-handoff-etapa5.md)) |
-| `profissionais`, `servicos`, `profissional_servicos`, `horarios_trabalho` | 2 (base) e 5 (`profissional_servicos.duracao_minutos`) | Base da agenda. `servicos.duracao_minutos` é a duração padrão, e `profissional_servicos.duracao_minutos` é o override opcional por profissional (Q-21) |
+| `clinicas`                                                                | 2 (base), 5 (config de fuso e handoff) e 8 (`endereco`) | Tenant e configuração como dado (tom de voz, regras, `endereco`, telefone de plantão, `fuso` IANA, `handoff_prazo_resposta_minutos`, `handoff_texto_paciente`). O telefone de plantão é do responsável pelo atendimento humano configurado pela clínica, recepção ou o próprio profissional ([ADR 0009](./decisions/0009-agendamento-handoff-etapa5.md)) |
+| `profissionais`, `servicos`, `profissional_servicos`, `horarios_trabalho` | 2 (base), 5 (`profissional_servicos.duracao_minutos`) e 8 (`servicos.preco` em `Numeric(10,2)`) | Base da agenda. `servicos.duracao_minutos` é a duração padrão, e `profissional_servicos.duracao_minutos` é o override opcional por profissional (Q-21) |
 | `regras_agendamento`                                                      | 2 (base) e 5 (política de cancelamento) | Antecedência mínima e máxima, janela de cancelamento, `politica_cancelamento_fora_janela` (`handoff` ou `aceitar_e_marcar`, Q-22) |
+| `horarios_funcionamento`                                                  | 8                    | Horário de funcionamento da clínica, em faixas por dia da semana. Informa o paciente. A disponibilidade continua vindo de `horarios_trabalho` ([ADR 0014](./decisions/0014-configuracao-da-clinica.md)) |
+| `convenios`                                                               | 8                    | Convênios aceitos pela clínica ([ADR 0014](./decisions/0014-configuracao-da-clinica.md)) |
 | `pacientes_contatos`                                                      | 2                    | Nome e telefone, sem prontuário                                                                |
 | `conversas`                                                               | 2                    | `estado_conversa`, `human_mode`, `contato_telefone`                                            |
 | `mensagens`                                                               | 2                    | `mensagens.id` como chave primária                                                             |
 | `jobs`                                                                    | 2 (schema) e 3 (uso) | `type`, `payload`, `contato_telefone`, `status`, `run_at`, `attempts`, `locked_at`, `locked_by`, `last_error`. Ordem por conversa no [ADR 0005](./decisions/0005-ordem-por-conversa.md) |
 | `agendamentos`                                                            | 5                    | `profissional_id`, `servico_id`, `contato_telefone`, `inicio`, `fim`, `status`, `cancelado_fora_da_janela` (marca de cancelamento tardio, Q-22) |
 | `handoffs`                                                                | 2 (schema) e 5 (uso) | Conversa, motivo, destino previsto do aviso (`notificado_para`, `notificado_canal`) e envio confirmado (`notificado_em`, Q-24), texto informado ao paciente (`texto_paciente`), limite de resposta (`responder_ate`), agendamento e mensagem de origem (`agendamento_id`, `mensagem_id`), quem assumiu, início e devolução ao bot ([ADR 0009](./decisions/0009-agendamento-handoff-etapa5.md)) |
-| `conhecimento_clinica`                                                    | 8                    | Chunks com embedding, `categoria` (permitido/bloqueado) e modelo de embedding                  |
+| `conhecimento_clinica`                                                    | 8                    | Texto livre da clínica, uma linha por entrada: título, conteúdo e `categoria` (`permitido` ou `bloqueado`). Vai inteiro no contexto, sem embedding no MVP ([ADR 0015](./decisions/0015-conteudo-da-clinica-no-contexto.md)) |
 | `log_auditoria`                                                           | 2 (schema) e 7 (uso) | Toda mensagem tratada como `clinico_bloqueado` ou `urgencia`: `acao` (a categoria), `descricao` e `dados` (`mensagem_id`, `mensagem_saida_id`, origem, caminho, intenções, decisão e versão), sem o texto nem o telefone ([ADR 0013](./decisions/0013-conteudo-da-auditoria.md)) |
 | `lembretes`                                                               | 11                   | `enviar_em`, `status`, resposta do paciente                                                    |
 | `consents`                                                                | 2                    | Contato, tipo, data, versão do texto, canal. **Vazia até o piloto**                            |
@@ -231,7 +231,7 @@ Valores fixos, iguais no estudo e no MVP:
 - **Status de agendamento:** `agendado` e `cancelado`.
 - **Tipos de job:** `PROCESS_INBOUND_MESSAGE`, `SEND_WHATSAPP`, `SEND_REMINDER`, `NOTIFY_HANDOFF`.
 - **Categorias de intenção:** `administrativo`, `agendamento`, `clinico_bloqueado`, `urgencia`, `ambiguo`.
-- **Ferramentas expostas ao modelo:** `verificar_disponibilidade`, `criar_agendamento`, `cancelar`, `buscar_duvida_frequente`.
+- **Ferramentas expostas ao modelo:** `verificar_disponibilidade`, `criar_agendamento` e `cancelar`. A `buscar_duvida_frequente` saiu com o [ADR 0015](./decisions/0015-conteudo-da-clinica-no-contexto.md).
 
 ## 8. Fluxos principais
 
@@ -266,7 +266,7 @@ Se human_mode = true → não responde. A mensagem aparece no painel
 Há clinico_bloqueado na lista? → tratado primeiro, com uma das duas respostas da seção 8.3. As demais intenções vêm depois
  ↓
 Demais intenções
- ├─ administrativo / agendamento  → RAG / function calling. Sem informação na base → oferece handoff ou seguir no automático (decisão 2)
+ ├─ administrativo / agendamento  → resposta com o conteúdo da clínica no contexto e function calling. Sem a informação → oferece handoff ou seguir no automático (decisão 2)
  └─ ambiguo (nenhuma intenção acima do limite) → 1 esclarecimento → oferta de handoff se persistir
  ↓
 Channel.send_text(...)
@@ -322,7 +322,7 @@ Sem resposta ao segundo envio → nenhum lembrete novo e nenhum handoff
 
 Regras complementares:
 
-- **Sem resposta (decisão 18).** Só o último lembrete enviado, o T-1, ganha um segundo envio, depois do tempo de espera da confirmação. Uma consulta recebe no máximo 3 mensagens: T-7, T-1 e o segundo envio do T-1. Isso substitui a regra anterior, que abria handoff quando não havia resposta ao T-1. O tempo de espera é configurado pela clínica e entra no ADR de configuração da clínica, antes da etapa 8.
+- **Sem resposta (decisão 18).** Só o último lembrete enviado, o T-1, ganha um segundo envio, depois do tempo de espera da confirmação. Uma consulta recebe no máximo 3 mensagens: T-7, T-1 e o segundo envio do T-1. Isso substitui a regra anterior, que abria handoff quando não havia resposta ao T-1. O tempo de espera é configurado pela clínica, numa coluna de `clinicas` criada na etapa 11 ([ADR 0014](./decisions/0014-configuracao-da-clinica.md)).
 
 - **Consultas marcadas entre 1 e 7 dias de antecedência** recebem só o T-1, porque o T-7 já passou no momento do agendamento.
 - **Remarcação:** os lembretes pendentes da consulta anterior são cancelados, e a regra é aplicada de novo à nova data.
@@ -370,13 +370,13 @@ A oferta de avisar a equipe da clínica sai depois da mensagem de urgência, em 
 
 > "Quer que eu avise a clínica sobre a sua mensagem?"
 
-**Textos por clínica (decisão 26).** Cada clínica pode definir os textos das quatro mensagens fixas. Quando ela não define, vale o texto padrão do tipo, em [`fixas.py`](../app/mensagens/fixas.py). A mensagem de urgência tem um conteúdo mínimo obrigatório que a clínica não pode remover: a orientação incondicional de ligar 192 ou procurar o pronto-socorro, e o CVV (188). O texto continua fixo e nunca é gerado pelo LLM (D-10). Quem aprova e quem revisa o texto de cada clínica é a Q-25. Hoje só existem textos padrão. Na 7.3 as mensagens fixas não têm variáveis, como o nome do paciente ou do profissional. A personalização por clínica fica para o ADR de configuração da clínica.
+**Textos por clínica (decisão 26).** Cada clínica pode definir os textos das quatro mensagens fixas. Quando ela não define, vale o texto padrão do tipo, em [`fixas.py`](../app/mensagens/fixas.py). Os textos próprios ficam numa tabela por clínica e tipo de mensagem, criada na etapa 14 ([ADR 0014](./decisions/0014-configuracao-da-clinica.md)). A mensagem de urgência tem um conteúdo mínimo obrigatório que a clínica não pode remover: a orientação incondicional de ligar 192 ou procurar o pronto-socorro, e o CVV (188). O texto continua fixo e nunca é gerado pelo LLM (D-10). Quem aprova e quem revisa o texto de cada clínica é a Q-25. Hoje só existem textos padrão. Na 7.3 as mensagens fixas não têm variáveis, como o nome do paciente ou do profissional. A personalização por clínica fica para o ADR de configuração da clínica.
 
 **Linha de corte:** se a resposta muda conforme o estado de saúde da pessoa, é fora do escopo. Se é igual para qualquer paciente, é administrativo.
 
-**Perguntas administrativas.** Perguntas administrativas e informativas, como valor da consulta particular, reembolso, convênios aceitos, horários, endereço e documentos necessários, são da categoria `administrativo` e nunca `clinico_bloqueado`. O agente responde quando a clínica fornece a informação na configuração ou na base de conhecimento. Quando a informação não existe, o agente não inventa resposta. Ele diz que não tem a informação e oferece ao paciente a escolha entre falar com o responsável pelo atendimento (handoff) ou seguir no atendimento automático (decisão 2). Os casos de teste estão no [FAQ](./fake_clinic/FAQ.md).
+**Perguntas administrativas.** Perguntas administrativas e informativas, como valor da consulta particular, reembolso, convênios aceitos, horários, endereço e documentos necessários, são da categoria `administrativo` e nunca `clinico_bloqueado`. O agente responde quando a clínica fornece a informação, na ficha estruturada das tabelas ou no texto livre dela. Quando a informação não existe, o agente não inventa resposta. Ele diz que não tem a informação e oferece ao paciente a escolha entre falar com o responsável pelo atendimento (handoff) ou seguir no atendimento automático (decisão 2). Os casos de teste estão no [FAQ](./fake_clinic/FAQ.md).
 
-**Conteúdo de RAG.** Cada chunk de `conhecimento_clinica` tem `categoria`. A busca filtra por `tenant_id` e por categoria permitida antes da similaridade, para que um FAQ mal escrito pela clínica não vire fonte de resposta clínica.
+**Conteúdo da clínica no contexto.** O dado tabular, como preço, horário, convênios, profissionais e regras, chega pela ficha estruturada, montada pelo código a partir das tabelas. O texto livre de `conhecimento_clinica` vai inteiro, filtrado por `tenant_id` e por categoria `permitido` na consulta, antes de entrar no prompt, para que um texto mal escrito pela clínica e marcado como bloqueado não vire fonte de resposta clínica. O código injeta esse bloco em toda resposta gerada pela IA, sem depender da classificação. A urgência e o `clinico_bloqueado` não recebem o bloco, porque usam mensagem fixa. O bloco usa prompt caching. Não há embeddings nem busca por similaridade no MVP. O RAG volta a ser avaliado num ADR novo se o texto permitido de uma clínica passar de 8.000 tokens, se a avaliação mostrar erro por excesso de contexto ou se o custo ou a latência pesarem ([ADR 0014](./decisions/0014-configuracao-da-clinica.md) e [ADR 0015](./decisions/0015-conteudo-da-clinica-no-contexto.md)).
 
 ### 8.4 Handoff e painel
 
@@ -417,15 +417,15 @@ Pontos que precisam ficar claros:
 
 ### 9.1 Ambientes
 
-| Ambiente              | Banco                                    | Canal                           | IA e embeddings                            | Hospedagem    | Dado                               |
+| Ambiente              | Banco                                    | Canal                           | IA                                         | Hospedagem    | Dado                               |
 | --------------------- | ---------------------------------------- | ------------------------------- | ------------------------------------------ | ------------- | ---------------------------------- |
-| Desenvolvimento local | Postgres + pgvector em Docker, RLS ativo | CLI                             | LLM via API direta. Embeddings via Bedrock | Máquina local | Fictício                           |
+| Desenvolvimento local | Postgres + pgvector em Docker, RLS ativo | CLI                             | LLM via API direta                         | Máquina local | Fictício                           |
 | Demo (vídeo)          | Supabase Free                            | Número de teste da Meta         | Bedrock                                    | Lightsail     | Fictício                           |
 | Piloto                | Supabase Pro                             | Número real via Embedded Signup | Bedrock                                    | Lightsail     | Real, com controles de LGPD ativos |
 
 A troca entre ambientes é feita por configuração, sem mudança de código, porque as implementações são trocadas atrás das interfaces.
 
-O ambiente local precisa de credencial IAM de permissão mínima, com acesso ao modelo de embeddings e ao Haiku no Bedrock. Essa credencial não é a do usuário root.
+O ambiente local só precisa de credencial AWS a partir da etapa 16, para o Haiku no Bedrock. Ela é de permissão mínima e não é a do usuário root.
 
 ### 9.2 Deploy
 
@@ -455,14 +455,14 @@ O ambiente local precisa de credencial IAM de permissão mínima, com acesso ao 
 | Atendimento via WhatsApp com agente de IA                              | Adaptadores de Google Calendar, iClinic e Feegow                                                                |
 | Agendamento, remarcação e cancelamento                                 | Celery e Redis                                                                                                  |
 | Lembretes T-7 e T-1 com regras de borda                                | Multi-AZ e VPC privada                                                                                          |
-| RAG por clínica com filtro de categoria                                | Conversa transferida para o WhatsApp pessoal do responsável                                                     |
+| Conteúdo administrativo por clínica no contexto, com filtro de categoria | Conversa transferida para o WhatsApp pessoal do responsável                                                     |
 | Handoff com notificação e takeover pelo painel                         | Deploy em containers gerenciados e autoscaling                                                                  |
 | **Painel de monitoramento** com agenda, conversas, handoffs e métricas | Observabilidade dedicada (Langfuse etc.)                                                                        |
 | Login do painel, com acesso restrito à própria clínica                 | Fluxo self-service de conexão de WhatsApp                                                                       |
 | Resumo diário pelo WhatsApp do responsável                             | Tela de consentimento, wording jurídico e atendimento automatizado de pedidos de privacidade (depois do piloto) |
 | Configuração por clínica como dado                                     | Valores comerciais (definidos depois do desenvolvimento)                                                        |
-| Schema de consentimento e direitos do titular, ainda vazio             | MCP e prompt caching como requisitos (são opcionais)                                                            |
-| Teste de isolamento entre clínicas                                     |                                                                                                                 |
+| Schema de consentimento e direitos do titular, ainda vazio             | MCP como requisito (é opcional). O prompt caching é usado no bloco da clínica (ADR 0015)                        |
+| Teste de isolamento entre clínicas                                     | RAG com embeddings, até o gatilho do ADR 0015                                                                   |
 
 ## 11. Plano de construção
 
@@ -489,11 +489,11 @@ Qualquer decisão técnica (D-xx) ou questão em aberto (Q-xx) citada nas entreg
 
 ## 13. Questões em aberto
 
-As questões Q-01 a Q-19 não bloqueiam as etapas 0 a 5. As questões Q-20 a Q-24 eram da especificação da etapa 5 e estão resolvidas: Q-20 pela tarefa 5.5 e Q-21 a Q-24 pelo [ADR 0009](./decisions/0009-agendamento-handoff-etapa5.md). A Q-25 vem da decisão 26 do guia de respostas. A coluna "Responder até" indica a etapa em que precisam de resposta.
+As questões Q-01 a Q-19 não bloqueiam as etapas 0 a 5. A Q-01 foi encerrada pelo ADR 0015. As questões Q-20 a Q-24 eram da especificação da etapa 5 e estão resolvidas: Q-20 pela tarefa 5.5 e Q-21 a Q-24 pelo [ADR 0009](./decisions/0009-agendamento-handoff-etapa5.md). A Q-25 vem da decisão 26 do guia de respostas. A coluna "Responder até" indica a etapa em que precisam de resposta.
 
 | #    | Questão                                                                                                                                                                                                                                                                                                                                         | Responder até                           |
 | ---- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------- |
-| Q-01 | Validações do Cohere Embed Multilingual v3: (a) disponibilidade na região e preço atual por token, (b) retenção zero também para embeddings, já que a pergunta do paciente passa por eles, (c) teste de recuperação com 20 a 30 perguntas reais contra o FAQ fictício. Se (c) falhar, alternativa é o Titan Text Embeddings V2                  | Etapa 8                                 |
+| Q-01 | **Embeddings.** Encerrada pelo [ADR 0015](./decisions/0015-conteudo-da-clinica-no-contexto.md): o MVP não usa embeddings. A disponibilidade na região, o preço, a retenção zero e o teste de recuperação voltam num ADR novo se o gatilho de reavaliação disparar | Encerrada                               |
 | Q-02 | Permissão de BYPASSRLS para a role de worker no Supabase, ou alternativa com conexão de serviço separada                                                                                                                                                                                                                                        | Etapa 15                                |
 | Q-03 | Compatibilidade do pooler do Supabase (modo transação) com `SELECT ... FOR UPDATE` e `SKIP LOCKED`                                                                                                                                                                                                                                              | Etapa 15 (migração para o Supabase)     |
 | Q-04 | Disponibilidade da restrição de IP de origem no plano Pro                                                                                                                                                                                                                                                                                       | Etapa 15                                |

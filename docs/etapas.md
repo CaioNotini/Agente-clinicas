@@ -1,7 +1,7 @@
 ```
 Papel: define as etapas do projeto, o que cada uma entrega, de onde vem sua base e quando é considerada concluída.
 Entrada: docs/status.md
-Relaciona-se com: status.md, estudo.md, arquitetura.md, principios.md, decisions/README.md, guias_respostas/guia_respostas.md
+Relaciona-se com: status.md, estudo.md, arquitetura.md, principios.md, decisions/README.md, decisions/0014-configuracao-da-clinica.md, decisions/0015-conteudo-da-clinica-no-contexto.md, guias_respostas/guia_respostas.md
 ```
 
 # Etapas do projeto
@@ -42,7 +42,7 @@ Os marcos agrupam etapas por objetivo. Eles substituem as fases A a D do plano a
 | 5     | Agendamento e handoff determinísticos      | A     | 4           |
 | 6     | LLMClient com API direta                   | B     | 4           |
 | 7     | Classificação, mensagens fixas e auditoria | B     | 5 e 6       |
-| 8     | RAG por clínica                            | B     | 2 e 6       |
+| 8     | Conteúdo da clínica no contexto            | B     | 2 e 6       |
 | 9     | Function calling sobre o motor de estados  | B     | 5, 7 e 8    |
 | 10    | Suíte de avaliação                         | B     | 7, 8 e 9    |
 | 11    | Lembretes T-7 e T-1                        | B     | 5           |
@@ -65,7 +65,7 @@ Os marcos agrupam etapas por objetivo. Eles substituem as fases A a D do plano a
 
 - **Depende de:** nenhuma.
 - **Base:** D-25, D-27, Q-08 e Q-13.
-- **Objetivo:** criar a clínica fictícia, as perguntas frequentes e a lista de perguntas que o agente nunca responde. Esse conteúdo é usado como corpus do RAG e como casos de teste.
+- **Objetivo:** criar a clínica fictícia, as perguntas frequentes e a lista de perguntas que o agente nunca responde. Esse conteúdo é usado como conteúdo da clínica no contexto e como casos de teste.
 - **Tarefas:**
   - 0.1 `clinica.md`, com profissionais, horários, convênios e regras de agendamento.
   - 0.2 `FAQ.md`, com cada pergunta marcada como `permitido` ou `sem_informacao`.
@@ -201,22 +201,26 @@ Os marcos agrupam etapas por objetivo. Eles substituem as fases A a D do plano a
   - a mensagem de urgência não depende de nenhuma resposta do paciente e não muda o estado da conversa nesta etapa, verificado por teste.
 - **Fora do escopo:** revisão clínica das mensagens fixas, que acontece na etapa 20.
 
-### Etapa 8: RAG por clínica
+### Etapa 8: conteúdo da clínica no contexto
 
 - **Depende de:** etapas 2 e 6.
-- **Base:** D-14, seção 8.3 da arquitetura e Q-01.
-- **Objetivo:** responder dúvidas administrativas com base no conteúdo da própria clínica.
+- **Base:** [ADR 0014](./decisions/0014-configuracao-da-clinica.md), [ADR 0015](./decisions/0015-conteudo-da-clinica-no-contexto.md), seção 8.3 da arquitetura e as decisões 2 e 20 do [guia de respostas](./guias_respostas/guia_respostas.md).
+- **Objetivo:** responder dúvidas administrativas com os dados e o texto da própria clínica, sem embeddings, com a qualidade medida por casos de avaliação.
 - **Tarefas:**
-  - 8.1 `BedrockEmbeddingClient` com Cohere Embed Multilingual v3.
-  - 8.2 chunking e tabela `conhecimento_clinica`, com `categoria`.
-  - 8.3 busca filtrada por `tenant_id` e por categoria permitida.
-  - 8.4 teste de recuperação com 20 a 30 perguntas reais.
-- **Código:** `app/embeddings/`, `app/rag/`, `tests/isolation/`.
+  - 8.1 a 8.4 removidas pelo [ADR 0015](./decisions/0015-conteudo-da-clinica-no-contexto.md): cliente de embeddings, divisão em trechos, busca por similaridade e teste de recuperação.
+  - 8.5 tabelas dos dados administrativos do [ADR 0014](./decisions/0014-configuracao-da-clinica.md): `horarios_funcionamento`, `convenios` e `clinicas.endereco`, e `servicos.preco` em `Numeric(10,2)`. As tabelas novas recebem a policy `isolamento_tenant`, entram em `TABELAS_TENANT` e têm testes de isolamento.
+  - 8.6 tabela `conhecimento_clinica`, com uma linha por entrada de texto livre (título, conteúdo e `categoria` permitido ou bloqueado), pronta para receber uma coluna de embedding sem reestruturar. Carga da clínica fictícia a partir do [FAQ](./fake_clinic/FAQ.md), só com as entradas de texto livre, e uma entrada bloqueada de teste.
+  - 8.7 montagem do bloco da clínica: a ficha estruturada, gerada pelo código a partir das tabelas, e o texto permitido inteiro, filtrados por `tenant_id` e por categoria na consulta, antes do prompt. O tamanho em tokens é medido, com aviso acima do limite do [ADR 0015](./decisions/0015-conteudo-da-clinica-no-contexto.md).
+  - 8.8 resposta administrativa pelo LLM, com o bloco injetado pelo código e com prompt caching. Sem a informação, o agente diz que não tem e oferece as duas opções da decisão 2, sem inventar. A ligação ao worker e a oferta com ação pendente ficam na etapa 9.
+  - 8.9 avaliação das dúvidas administrativas com casos: as perguntas do FAQ, variações e perguntas sem informação, com a conferência determinística do que a resposta deve e não deve conter. Execução paga, com as duas aprovações da regra 22 do [CLAUDE.md](../CLAUDE.md).
+- **Código:** `app/conhecimento/`, `eval/`, `tests/isolation/`, `tests/unit/`.
 - **Critério de pronto:**
-  - a busca nunca retorna trecho de outro tenant, verificado pelo teste de isolamento.
-  - trechos marcados como bloqueado nunca são retornados.
-  - a taxa de recuperação do teste de 20 a 30 perguntas é registrada.
-- **Fora do escopo:** o downgrade da extensão `vector` precisa ser revisto nesta etapa, porque a tabela com coluna `vector` impede o `DROP EXTENSION`.
+  - o bloco da clínica nunca traz texto de outro tenant, verificado pela conta `app_clinicas`.
+  - texto com categoria bloqueado nunca entra no contexto, verificado por teste com um marcador, sem chamar a API.
+  - dado com tabela própria não aparece no texto livre da clínica fictícia.
+  - o tamanho do texto permitido da clínica fictícia é medido e fica abaixo do limite do [ADR 0015](./decisions/0015-conteudo-da-clinica-no-contexto.md).
+  - a avaliação das dúvidas administrativas é registrada, com o acerto, a ausência de invenção nas perguntas sem informação, os tokens e o custo.
+- **Fora do escopo:** embeddings e busca por similaridade ([ADR 0015](./decisions/0015-conteudo-da-clinica-no-contexto.md)), o envio da resposta pelo worker e a oferta com ação pendente (etapa 9) e a edição do conteúdo pela clínica (etapa 14).
 
 ### Etapa 9: function calling sobre o motor de estados
 
@@ -225,7 +229,7 @@ Os marcos agrupam etapas por objetivo. Eles substituem as fases A a D do plano a
 - **Objetivo:** permitir que o modelo execute ações apenas por meio das quatro ferramentas aprovadas.
 - **Tarefas:**
   - 9.4 clínicas fictícias dos perfis P2, P3 e P4 da aba Perfis de clínica do guia, em [fake_clinic/](./fake_clinic/). Executada antes da 9.1, porque a pergunta de profissional e especialidade (decisão 3) e o destinatário do handoff por profissional precisam desses cenários. O [consultório solo](./fake_clinic/consultorio_solo.md) continua como tenant das regras da etapa 5.
-  - 9.1 definição das ferramentas `verificar_disponibilidade`, `criar_agendamento`, `cancelar` e `buscar_duvida_frequente`.
+  - 9.1 definição das ferramentas `verificar_disponibilidade`, `criar_agendamento` e `cancelar`. A `buscar_duvida_frequente` saiu com o [ADR 0015](./decisions/0015-conteudo-da-clinica-no-contexto.md): o conteúdo da clínica é injetado pelo código (etapa 8).
   - 9.2 ligação das ferramentas ao motor de estados.
   - 9.3 prompt reduzido nos estados `coletando_info` e `aguardando_confirmacao`.
   - 9.5 ação pendente da conversa (agendar, cancelar, remarcar ou abrir handoff), com expiração de 15 minutos. Depois disso, o agente pede a confirmação de novo. Inclui as ofertas de handoff da decisão 27 (depois da urgência, no `clinico_bloqueado`, no `ambiguo` que persiste, na pergunta administrativa sem informação e no cancelamento fora da janela com política `handoff`), com a aresta `idle -> aguardando_confirmacao` do [ADR 0003](./decisions/0003-grafo-de-transicoes.md) em `app/core/estados.py`. Uma urgência descarta a ação pendente anterior e passa a aguardar a resposta à oferta de aviso: aceite leva a `escalada`, recusa ou expiração levam a `idle`. Com `human_mode` ativo ou em `escalada`, não há oferta.
@@ -333,11 +337,11 @@ Os marcos agrupam etapas por objetivo. Eles substituem as fases A a D do plano a
 ### Etapa 16: migração para Bedrock
 
 - **Depende de:** etapas 10 e 15.
-- **Base:** D-13, D-14 e Q-01.
+- **Base:** D-13.
 - **Objetivo:** trocar o provedor do modelo para o Bedrock, mantendo a mesma suíte de avaliação.
 - **Tarefas:**
   - 16.1 `BedrockClient` com o identificador exato do modelo.
-  - 16.2 validação de retenção zero também para embeddings (Q-01, item b).
+  - 16.2 removida: a validação de retenção zero para embeddings saiu com o [ADR 0015](./decisions/0015-conteudo-da-clinica-no-contexto.md).
   - 16.3 reexecução da suíte de avaliação.
   - 16.4 comparação com o resultado do estudo.
 - **Código:** `app/llm/bedrock_client.py`.

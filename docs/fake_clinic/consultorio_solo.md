@@ -8,7 +8,7 @@ Relaciona-se com: ../etapas.md (etapa 5), ./clinica.md (cenário com equipe e re
 **Última revisão:** novembro de 2026
 **Papel no projeto:** representar o público-alvo de consultórios sem secretária nem recepção, em que o próprio profissional recebe os handoffs.
 
-Este documento é dado fictício de teste. Ele não traz FAQ nem corpus de RAG, porque serve para exercitar as regras determinísticas da etapa 5, não a recuperação de dúvidas. O corpus completo fica na [clínica com equipe](./clinica.md).
+Este documento é dado fictício de teste. Ele não traz FAQ nem texto livre para o contexto, porque serve para exercitar as regras determinísticas da etapa 5, não as respostas a dúvidas. O conteúdo completo de uma clínica fica na [clínica com equipe](./clinica.md).
 
 ---
 

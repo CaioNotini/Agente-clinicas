@@ -1,7 +1,7 @@
 ```
 Papel: Escopo, premissas e orçamento do projeto de estudo.
 Entrada: docs/status.md
-Relaciona-se com: arquitetura.md, etapas.md, decisions/0001-alembic.md, status.md
+Relaciona-se com: arquitetura.md, etapas.md, decisions/0001-alembic.md, decisions/0015-conteudo-da-clinica-no-contexto.md, status.md
 ```
 
 # Motor do agente de agendamento: projeto de estudo
@@ -27,7 +27,7 @@ Outubro de 2026 · rascunho pessoal · v1.2 · alinhado à arquitetura do MVP v2
 
 ## 1. Visão geral
 
-O objetivo é um projeto de estudo que vai servir como base para o núcleo do agente de agendamento. Esse núcleo é o mesmo que vai para produção: estados, fila, classificação, RAG, ferramentas, auditoria, handoff e painel.
+O objetivo é um projeto de estudo que vai servir como base para o núcleo do agente de agendamento. Esse núcleo é o mesmo que vai para produção: estados, fila, classificação, conteúdo da clínica no contexto, ferramentas, auditoria, handoff e painel.
 
 A diferença entre estudo e MVP está em três pontos: canal (CLI no estudo, WhatsApp no MVP), infraestrutura (Docker local no estudo, Supabase e Lightsail no MVP) e provedor de IA (API direta no estudo, Bedrock no MVP). As interfaces que separam esses pontos são as mesmas nos dois ambientes.
 
@@ -45,7 +45,7 @@ A diferença entre estudo e MVP está em três pontos: canal (CLI no estudo, Wha
 ## 2. Princípios para a migração ser simples
 
 1. **Mesmo vocabulário do MVP.** Tabelas, campos, estados, tipos de job, categorias de intenção e ferramentas têm os mesmos nomes. Renomear depois é a migração mais chata e menos útil.
-2. **Tudo que muda entre estudo e MVP fica atrás de uma interface.** Canal, LLM, embeddings, agenda, lembretes e notificação. A migração troca implementações, não o miolo.
+2. **Tudo que muda entre estudo e MVP fica atrás de uma interface.** Canal, LLM, agenda, lembretes e notificação. A migração troca implementações, não o miolo.
 3. **Regra de negócio em Python comum e testado.** Conflito de horário, janela de cancelamento e agendamento duplicado nunca vivem no prompt. A IA interpreta e redige. O código decide.
 4. **Estado explícito no banco, não no prompt.**
 5. **`tenant_id` e RLS desde o primeiro dia**, mesmo com uma clínica só. É o que permite passar para multicliente sem mexer no schema.
@@ -59,8 +59,8 @@ A diferença entre estudo e MVP está em três pontos: canal (CLI no estudo, Wha
 | Máquina de estados reduzida e lock por conversa                     | 8.1                       | Etapa 4                                                   | não se aplica                                 |
 | Fila de jobs com `SKIP LOCKED` e deduplicação                       | 8.1                       | Etapa 3                                                   | não se aplica                                 |
 | RLS, `tenant_id` e teste de isolamento                              | D-04, seção 9.3           | Etapa 2 (obrigatório)                                     | Teste também no painel (etapa 14) |
-| Function calling com as 4 ferramentas                               | 7                         | Etapa 9                                                   | não se aplica                                 |
-| RAG por clínica com pgvector e Cohere via Bedrock                   | D-14                      | Etapa 8                                                   | não se aplica                                 |
+| Function calling com as 3 ferramentas                               | 7                         | Etapa 9                                                   | não se aplica                                 |
+| Conteúdo da clínica no contexto, sem embeddings ([ADR 0015](./decisions/0015-conteudo-da-clinica-no-contexto.md)) | D-14                      | Etapa 8                                                   | não se aplica                                 |
 | Agendamento atrás de `AgendaProvider`                               | D-17                      | Só `AgendaPropria`                                        | não se aplica                                 |
 | Lembretes T-7 e T-1 com regras de borda                             | 8.2                       | Etapa 11                                                  | não se aplica                                 |
 | Handoff com `human_mode` e takeover                                 | 8.4                       | Etapa 13                                                  | não se aplica                                 |
@@ -83,10 +83,10 @@ Comparação reduzida entre o estudo e o MVP. Detalhes de cada camada, incluindo
 | Camada                                             | No estudo                                                                        | No MVP                                         |
 | -------------------------------------------------- | -------------------------------------------------------------------------------- | ---------------------------------------------- |
 | [Backend](./arquitetura.md#4-stack)                | Python + FastAPI (`/health` e endpoint de chat de teste)                         | Python + FastAPI                               |
-| [Banco](./arquitetura.md#4-stack)                  | PostgreSQL + pgvector em Docker Compose, RLS ativo                               | Supabase (Postgres + pgvector + RLS)           |
+| [Banco](./arquitetura.md#4-stack)                  | PostgreSQL em Docker Compose, RLS ativo, pgvector sem uso                        | Supabase (Postgres + RLS), pgvector sem uso    |
 | [Fila](./arquitetura.md#4-stack)                   | Tabela `jobs` + worker com `SKIP LOCKED`                                         | Igual                                          |
 | [IA](./arquitetura.md#4-stack)                     | Claude Haiku via API direta da Anthropic (Sonnet só para comparação na etapa 10) | Claude Haiku via Bedrock                       |
-| [Embeddings](./arquitetura.md#4-stack)             | Cohere Embed Multilingual v3 via Bedrock                                         | Igual                                          |
+| [Embeddings](./arquitetura.md#4-stack)             | Não usa ([ADR 0015](./decisions/0015-conteudo-da-clinica-no-contexto.md))                                                                  | Igual                                          |
 | [Canal](./arquitetura.md#4-stack)                  | CLI                                                                              | WhatsApp Cloud API                             |
 | [Painel](./arquitetura.md#4-stack)                 | Painel mínimo na etapa 14, na tecnologia definida em Q-17                        | Painel de monitoramento para as clínicas       |
 | [Autenticação do painel](./arquitetura.md#4-stack) | Igual ao MVP (tabela `usuarios_painel`)                                          | A definir (Q-17)                               |
@@ -109,7 +109,6 @@ O estudo implementa estas interfaces, com a classe concreta entre parênteses.
 
 - `Channel` (`CliChannel`)
 - `LLMClient` (`AnthropicClient`)
-- `EmbeddingClient` (`BedrockEmbeddingClient`)
 - `AgendaProvider` (`AgendaPropria`)
 - `ReminderService` (igual ao MVP)
 
@@ -138,9 +137,9 @@ Estados da conversa, status de job, tipos de job, categorias de intenção e as 
 | Duas travas                    | `SKIP LOCKED` no job e `FOR UPDATE` na conversa                | 8.1           |
 | Deduplicação                   | Chave primária em `mensagens.id`                               | 8.1           |
 | Isolamento                     | `tenant_id` em toda tabela, RLS e teste de isolamento          | D-03, D-04    |
-| Filtro de conteúdo             | `categoria` em `conhecimento_clinica`, filtrado antes da busca | 8.3           |
+| Filtro de conteúdo             | `categoria` em `conhecimento_clinica`, filtrada antes do prompt | 8.3           |
 | Regras de lembrete             | T-7 e T-1, consultas com menos de 7 dias, remarcação           | 8.2           |
-| Modelo de embeddings           | Cohere Embed Multilingual v3 via Bedrock, dimensão 1024        | D-14          |
+| Conteúdo da clínica            | Ficha estruturada e texto permitido inteiro, sem embeddings    | D-14          |
 | Auditoria                      | `log_auditoria` para toda mensagem bloqueada ou de urgência    | 8.3           |
 
 ## 8. Migração: como as etapas 15 a 21 levam ao MVP
@@ -158,7 +157,7 @@ A migração não é uma reescrita. Cada etapa troca uma implementação atrás 
 
 **Cuidados na migração:**
 
-- **Embeddings.** Como o modelo é o mesmo nos dois ambientes, não há reindexação. Cada chunk continua registrando o modelo usado.
+- **Conteúdo da clínica.** Sem embeddings no MVP, não há nada a reindexar na migração. Se o gatilho do [ADR 0015](./decisions/0015-conteudo-da-clinica-no-contexto.md) disparar, a coluna de embedding entra por migration em `conhecimento_clinica`.
 - **Supabase fora da VPC.** O banco é acessado pela internet com TLS e allowlist de IP quando disponível. Isso precisa constar no contrato com as clínicas como subprocessador.
 - **Worker e RLS.** O worker usa role dedicada com BYPASSRLS, nunca usada em requisição. Validar no Supabase antes da etapa 15 (Q-02).
 - **Pooler.** Worker e API seguram transações longas por causa dos locks. Confirmar que o pooler em modo transação é compatível (Q-03).

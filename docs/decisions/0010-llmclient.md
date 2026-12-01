@@ -168,6 +168,26 @@ A tarefa 7.2 é o primeiro uso do LLM no processamento. Ela precisava da saída 
 - O C13 fica resolvido em parte. As mensagens deixam de morrer, mas o sistema passa a funcionar só com a regra até alguém ver o log de erro. O alerta à operação e a pausa do worker ficam para a etapa 9.
 - O envio do esforço de raciocínio continua pendente. O `esforco` segue sem ir à API.
 
+## Revisão de 2026-12-01 (ADR 0015, conteúdo da clínica no contexto)
+
+### Contexto
+
+A tabela de restrições da versão 2026-10-21 diz que um bloco `document` vai só em mensagens `user` e cita o RAG. O [ADR 0015](./0015-conteudo-da-clinica-no-contexto.md) tirou o RAG com embeddings do MVP. O conteúdo da clínica passa a ir inteiro no contexto, injetado pelo código.
+
+### Decisão
+
+- A restrição do bloco `document` vale para o conteúdo da clínica no contexto, no lugar do RAG. Se o conteúdo for enviado como bloco `document`, ele vai numa mensagem `user`.
+- O bloco da clínica usa prompt caching, numa posição estável do prompt, antes da conversa. A posição exata é decidida na tarefa 8.8.
+
+### Alternativas consideradas
+
+- Manter a menção ao RAG. Descartada: o RAG saiu do MVP.
+
+### Consequências
+
+- O `LLMClient` não muda nesta revisão. O suporte ao marcador de cache entra quando a tarefa 8.8 montar o prompt com o bloco da clínica.
+
+
 ## Status
 
-Aceita. Revista em 2026-11-26 (tarefa 7.2)
+Aceita. Revista em 2026-11-26 (tarefa 7.2) e em 2026-12-01 (ADR 0015)

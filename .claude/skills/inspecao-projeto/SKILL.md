@@ -118,7 +118,7 @@ O que nunca é redundante, mesmo que pareça:
 - Migrations já aplicadas. Elas são o histórico do banco e não se apagam. Uma migration com docstring errada é achado de documentação, não de remoção.
 - ADR substituído. Ele fica com o status "Substituída", conforme `docs/decisions/README.md`.
 - Diagnósticos antigos em `docs/diagnosticos/`, que são registro histórico.
-- Interfaces aprovadas na arquitetura (Channel, LLMClient, EmbeddingClient, AgendaProvider, ReminderService), mesmo com uma implementação só (regra 7).
+- Interfaces aprovadas na arquitetura (Channel, LLMClient, AgendaProvider, ReminderService), mesmo com uma implementação só (regra 7).
 - Testes de isolamento, concorrência e mutação. Na dúvida, o teste fica. Remover teste para simplificar vai contra a seção Testes do `CLAUDE.md`.
 - Algo previsto em `etapas.md` para uma etapa futura. Isso é um adiamento, não algo sem uso, e não entra neste passo.
 

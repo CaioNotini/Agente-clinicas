@@ -1,7 +1,7 @@
 ```
 Papel: índice do guia de respostas do agente, a planilha que descreve o comportamento esperado por situação, por categoria e por perfil de clínica.
 Entrada: docs/status.md
-Relaciona-se com: ./guia_respostas.xlsx, ../etapas.md (etapas 0, 7, 9, 10 e 11), ../arquitetura.md (seções 7, 8.1, 8.3 e 8.4), ../fake_clinic/clinica.md, ../fake_clinic/FAQ.md, ../fake_clinic/pergs_bloqueadas.md, ../decisions/0009-agendamento-handoff-etapa5.md
+Relaciona-se com: ./guia_respostas.xlsx, ../etapas.md (etapas 0, 7, 9, 10 e 11), ../arquitetura.md (seções 7, 8.1, 8.3 e 8.4), ../fake_clinic/clinica.md, ../fake_clinic/FAQ.md, ../fake_clinic/pergs_bloqueadas.md, ../decisions/0009-agendamento-handoff-etapa5.md, ../decisions/0014-configuracao-da-clinica.md
 ```
 
 # Guia de respostas do agente
@@ -24,7 +24,7 @@ A planilha [`guia_respostas.xlsx`](./guia_respostas.xlsx) reúne, para cada situ
 | --- | -------- |
 | Legenda | O que cada coluna significa, os prefixos de `id` e os cuidados de uso. É a referência para preencher a planilha. |
 | Perfis de clínica | Os quatro perfis (P1 a P4), a clínica fictícia de teste de cada um e o que muda no agente. |
-| Configuração da clínica | O que cada clínica decide, as opções e onde o dado fica no banco. |
+| Configuração da clínica | O que cada clínica decide, as opções e onde o dado fica no banco. Substituída pelo [ADR 0014](../decisions/0014-configuracao-da-clinica.md), que é a fonte. |
 | Guia de respostas | Uma linha por situação. É a aba principal. |
 | Mensagens fixas | Cópia de referência das mensagens de `urgencia` e `clinico_bloqueado`. |
 | Conversas | Fluxos com vários turnos. Cada turno aponta para a linha do guia que ele exercita. |
@@ -36,6 +36,7 @@ A planilha [`guia_respostas.xlsx`](./guia_respostas.xlsx) reúne, para cada situ
 - A coluna `fonte` aponta para onde o dado fica no produto. No estudo, os dados da clínica P1 vêm de [`clinica.md`](../fake_clinic/clinica.md).
 - O perfil de uma clínica não é um campo no banco. Ele resulta dos dados dela: quantas especialidades tem, quantos profissionais fazem cada serviço e quem recebe o handoff.
 - Quando as abas Perfis e Configuração forem registradas em ADR, o ADR passa a ser a fonte, e a planilha passa a apontar para ele.
+- A aba Configuração da clínica foi registrada no [ADR 0014](../decisions/0014-configuracao-da-clinica.md), que passa a ser a fonte. A aba traz no topo uma linha que aponta para o ADR. A aba Perfis continua sendo a fonte dos perfis.
 - Hoje a planilha é a fonte das situações e respostas esperadas. Quando a suíte da etapa 10 passar a lê-la, cada aba será exportada para CSV nesta pasta, e será decidido se a fonte passa a ser o CSV ou se o CSV é gerado a partir da planilha. As duas cópias não ficam editáveis ao mesmo tempo.
 
 ## Decisões aprovadas registradas na planilha
@@ -77,4 +78,4 @@ Decididas pelo desenvolvedor em novembro de 2026. As que mudam o código ainda n
 
 ## O que a planilha mostra que ainda não existe no schema
 
-A coluna `fonte` marca esses itens com "(a criar)". Filtrar a coluna por esse texto lista todos. Os principais são a ação pendente da conversa com expiração, o horário de funcionamento da clínica, os convênios, a configuração de cadastro, a configuração de atendimento a menores, a política fora da antecedência, o telefone de handoff por profissional, o destinatário padrão do handoff, o paciente separado do contato que escreve e a transcrição de áudio.
+A coluna `fonte` marca esses itens com "(a criar)". Onde cada item de configuração fica, e a etapa que o cria, está no [ADR 0014](../decisions/0014-configuracao-da-clinica.md). Filtrar a coluna por esse texto lista todos. Os principais são a ação pendente da conversa com expiração, o horário de funcionamento da clínica, os convênios, a configuração de cadastro, a configuração de atendimento a menores, a política fora da antecedência, o telefone de handoff por profissional, o destinatário padrão do handoff, o paciente separado do contato que escreve e a transcrição de áudio.
