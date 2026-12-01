@@ -234,7 +234,7 @@ O tratamento está nos itens A6 e B1.
 
 - **Classificação:** Melhoria. Confirmado pela leitura do código.
 - **O que muda:**
-  - Remover a fixture `client` de [conftest.py:6-8](../../tests/conftest.py#L6-L8).
+  - Remover a fixture `client` de `tests/conftest.py`, linhas 6 a 8. Feito no commit `0ad4fc2`, que removeu o arquivo.
   - Separar [requirements.txt](../../requirements.txt) entre produção e dev. Remover `psycopg[binary]` e os pacotes sem uso nesta fase.
   - Remover `pytest-timeout==2.4.0 ` com espaço sobrando, ou garantir que ele esteja nas dependências usadas pela CI.
   - Remover `import sqlalchemy as sa` sem uso nas migrations. Isso altera arquivos de migrations já aplicadas, mas sem efeito no schema.

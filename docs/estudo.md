@@ -1,7 +1,7 @@
 ```
 Papel: Escopo, premissas e orçamento do projeto de estudo.
 Entrada: docs/status.md
-Relaciona-se com: arquitetura.md, etapas.md, decisions/0001-alembic.md, decisions/0015-conteudo-da-clinica-no-contexto.md, status.md
+Relaciona-se com: arquitetura.md, etapas.md, decisions/0001-alembic.md, decisions/0012-saida-da-classificacao.md, decisions/0015-conteudo-da-clinica-no-contexto.md, status.md
 ```
 
 # Motor do agente de agendamento: projeto de estudo
@@ -132,7 +132,7 @@ Estados da conversa, status de job, tipos de job, categorias de intenção e as 
 | ------------------------------ | -------------------------------------------------------------- | ------------- |
 | Nomes de tabelas e campos      | Os da seção 5                                                  | 7             |
 | `human_mode`                   | Campo em `conversas`, mesmo sem painel no estudo               | 8.4           |
-| Threshold inicial de confiança | 0,7, a calibrar na etapa 10                                    | 8.3           |
+| Limites de confiança           | 0,5 para `urgencia` e `clinico_bloqueado` e 0,7 para `administrativo` e `agendamento`, a calibrar na etapa 10 ([ADR 0012](./decisions/0012-saida-da-classificacao.md)) | 8.3           |
 | Mensagens fixas                | Para `clinico_bloqueado` e `urgencia`, nunca geradas           | 8.3           |
 | Duas travas                    | `SKIP LOCKED` no job e `FOR UPDATE` na conversa                | 8.1           |
 | Deduplicação                   | Chave primária em `mensagens.id`                               | 8.1           |

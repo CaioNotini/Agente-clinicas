@@ -129,6 +129,15 @@ A arquitetura está em [`docs/arquitetura.md`](docs/arquitetura.md). As decisõe
 - [0004: Conflito de horário de agendamentos](docs/decisions/0004-conflito-de-horario.md)
 - [0005: Ordem de processamento por conversa](docs/decisions/0005-ordem-por-conversa.md)
 - [0006: Provisionamento das roles automatizadas](docs/decisions/0006-provisionamento-de-roles.md)
+- [0007: FKs compostas com tenant_id](docs/decisions/0007-fks-compostas-por-tenant.md)
+- [0008: Conclusão atômica do job](docs/decisions/0008-conclusao-atomica-do-job.md)
+- [0009: Agendamento e handoff da etapa 5 sem presumir recepção](docs/decisions/0009-agendamento-handoff-etapa5.md)
+- [0010: Contrato do LLMClient e SDK da Anthropic na versão 2026-10-21 da API](docs/decisions/0010-llmclient.md)
+- [0011: Lock de agenda por profissional](docs/decisions/0011-lock-de-agenda-por-profissional.md)
+- [0012: Saída da classificação](docs/decisions/0012-saida-da-classificacao.md)
+- [0013: Conteúdo da auditoria](docs/decisions/0013-conteudo-da-auditoria.md)
+- [0014: Configuração e informações administrativas da clínica](docs/decisions/0014-configuracao-da-clinica.md)
+- [0015: Conteúdo da clínica no contexto, sem embeddings](docs/decisions/0015-conteudo-da-clinica-no-contexto.md)
 
 ## Variáveis de ambiente
 
