@@ -55,3 +55,6 @@ logs/
 postgres_data/
 *.db
 *.sqlite
+
+# Avaliacao: so o resumo .md de eval/resultados/ entra no git
+eval/resultados/*.jsonl

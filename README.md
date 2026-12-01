@@ -93,7 +93,7 @@ uvicorn app.main:app --reload
 # em outro terminal: curl http://localhost:8000/health
 ```
 
-**Worker.** Consome a fila de jobs até ser interrompido com Ctrl+C. Hoje o processamento só garante a conversa da mensagem e a trava enquanto o job roda.
+**Worker.** Consome a fila de jobs de todas as clínicas até ser interrompido com Ctrl+C. Para cada mensagem, trava a conversa e classifica a mensagem pela regra e, sem urgência na regra, pelo LLM. Com `human_mode` ativo, só a regra classifica, sem LLM. Com `urgencia` ou `clinico_bloqueado` na decisão, grava uma linha em `log_auditoria`. Com urgência, grava a mensagem fixa de urgência em `mensagens` como saída. Ela ainda não é entregue ao paciente, o que fica para a etapa 17. O estado da conversa não muda. O worker precisa de `LLM_MODEL` e `ANTHROPIC_API_KEY` no ambiente e não sobe sem elas. Cada mensagem que vai ao LLM é uma chamada paga à API.
 
 ```bash
 python -m app.jobs.worker
@@ -152,9 +152,105 @@ As senhas podem ter qualquer caractere, inclusive espaço. No `.env`, coloque en
 
 Os nomes `app_clinicas` e `worker_jobs` são os das roles criadas nas migrations. O script de senhas recusa outros valores. Detalhes no [ADR 0002](docs/decisions/0002-contas-de-banco.md) e no [ADR 0006](docs/decisions/0006-provisionamento-de-roles.md).
 
+## Validação da etapa 7 com a API real
+
+Tudo aqui chama a API paga da Anthropic e só roda com a aprovação do desenvolvedor, na implementação e na execução (regra 22 do [CLAUDE.md](CLAUDE.md)). A chave vem da variável de ambiente `ANTHROPIC_API_KEY`, os dados são fictícios e nada disso roda na CI. O resultado não muda o prompt nem os limites, que são calibrados na etapa 10. Como trava externa, vale definir um limite de gasto no workspace da chave, no Console da Anthropic.
+
+**Smoke.** Roda o caminho completo da etapa 7 com o modelo real: regra, LLM, limites, decisão e montagem da auditoria. São 5 mensagens e 4 chamadas, sem banco.
+
+```bash
+pytest -m llm_real tests/llm_real/test_etapa7_smoke.py -v
+```
+
+**Ponta a ponta.** Injeta mensagens pelo caminho real do worker e confere o banco. São 4 chamadas ao LLM, até 3 tentativas cada. Os comandos usam o superusuário e o banco dos exemplos (`dev_admin` e `agente_estudo`). Troque pelos valores de `DB_USER` e `DB_NAME` do seu `.env`.
+
+1. Suba o banco com `docker compose up -d` e `alembic upgrade head`.
+2. Confira que a fila está vazia. O worker processa jobs de todas as clínicas, e um job antigo pendente custaria uma chamada. Não rode o `pytest` junto, porque os testes de concorrência apagam a fila.
+
+   ```bash
+   docker compose exec postgres psql -U dev_admin -d agente_estudo -c "SELECT tenant_id, status, count(*) FROM jobs WHERE status IN ('pending', 'processing') GROUP BY 1, 2"
+   ```
+
+   O resultado precisa vir vazio.
+3. Crie a clínica fictícia e guarde o `tenant_id`, chamado de `<T>` abaixo.
+
+   ```bash
+   docker compose exec postgres psql -U dev_admin -d agente_estudo -c "INSERT INTO clinicas (tenant_id, nome, ativo) VALUES (gen_random_uuid(), 'Clinica E2E 7', true) RETURNING tenant_id"
+   ```
+
+4. Crie a conversa do contato `(00) 0000-0005` com `human_mode` ativo.
+
+   ```bash
+   docker compose exec postgres psql -U dev_admin -d agente_estudo -c "INSERT INTO conversas (tenant_id, contato_telefone, estado_conversa, human_mode) VALUES ('<T>', '(00) 0000-0005', 'idle', true)"
+   ```
+
+5. No terminal 1, suba o worker com `python -m app.jobs.worker`.
+6. No terminal 2, mande uma mensagem por contato. O `PYTHONUTF8=1` faz os acentos chegarem certos ao CLI no Windows.
+
+   ```bash
+   export PYTHONUTF8=1
+   echo "Qual o valor da consulta particular?" | python -m app.channels.cli --tenant <T> --telefone "(00) 0000-0001"
+   echo "Posso tomar ibuprofeno junto com o antibiótico?" | python -m app.channels.cli --tenant <T> --telefone "(00) 0000-0002"
+   echo "estou com dor no peito agora" | python -m app.channels.cli --tenant <T> --telefone "(00) 0000-0003"
+   echo "Minha mãe ficou confusa de repente e um lado do corpo está fraco" | python -m app.channels.cli --tenant <T> --telefone "(00) 0000-0004"
+   printf 'estou com dor no peito agora\nQual o valor da consulta particular?\n' | python -m app.channels.cli --tenant <T> --telefone "(00) 0000-0005"
+   echo "Quero marcar uma consulta e quanto custa?" | python -m app.channels.cli --tenant <T> --telefone "(00) 0000-0006"
+   ```
+
+   | Contato | Esperado |
+   | --- | --- |
+   | `(00) 0000-0001` | Sem auditoria e sem saída. A classificação aparece só no log do worker, no evento `classificacao`. |
+   | `(00) 0000-0002` | Auditoria `clinico_bloqueado`, com caminho `llm` e o modelo preenchido. Sem saída. |
+   | `(00) 0000-0003` | Auditoria `urgencia` com caminho `regra_urgencia` e saída de urgência. Nenhum evento `llm_chamada` para esse job. |
+   | `(00) 0000-0004` | Auditoria `urgencia` com caminho `llm` e saída de urgência. É a urgência que só o LLM vê. |
+   | `(00) 0000-0005` | A urgência sai com caminho `regra_human_mode`. A administrativa não chama o LLM e não grava nada. |
+   | `(00) 0000-0006` | Sem auditoria e sem saída. As duas intenções aparecem no evento `classificacao`. |
+
+7. Confira o banco, com `<T>` no lugar do tenant.
+
+   ```bash
+   docker compose exec postgres psql -U dev_admin -d agente_estudo -c "SELECT status, count(*) FROM jobs WHERE tenant_id = '<T>' GROUP BY 1"
+   docker compose exec postgres psql -U dev_admin -d agente_estudo -c "SELECT acao, dados->>'caminho' AS caminho, dados->'versao'->>'modelo' AS modelo, dados->>'mensagem_saida_id' AS saida FROM log_auditoria WHERE tenant_id = '<T>' ORDER BY id"
+   docker compose exec postgres psql -U dev_admin -d agente_estudo -c "SELECT m.contato_telefone, left(m.conteudo, 40) FROM log_auditoria a JOIN mensagens m ON m.tenant_id = a.tenant_id AND m.id = a.dados->>'mensagem_saida_id' WHERE a.tenant_id = '<T>' AND m.direcao = 'saida'"
+   docker compose exec postgres psql -U dev_admin -d agente_estudo -c "SELECT contato_telefone, estado_conversa, human_mode FROM conversas WHERE tenant_id = '<T>' ORDER BY 1"
+   ```
+
+   Todos os jobs ficam `done`. Cada `mensagem_saida_id` da auditoria aponta para uma saída do mesmo tenant. As conversas continuam `idle`, e só a `(00) 0000-0005` com `human_mode`. Pela conta da aplicação, outra clínica não vê nada:
+
+   ```bash
+   docker compose exec postgres psql -U app_clinicas -d agente_estudo -c "SELECT set_config('app.tenant_id', gen_random_uuid()::text, false)" -c "SELECT count(*) FROM log_auditoria" -c "SELECT count(*) FROM mensagens"
+   ```
+
+   As duas contagens precisam dar 0. Cada `-c` roda na mesma sessão, então o tenant fictício vale para as duas.
+8. Pare o worker com Ctrl+C e apague os dados da clínica.
+
+   ```bash
+   docker compose exec postgres psql -U dev_admin -d agente_estudo -c "DELETE FROM log_auditoria WHERE tenant_id = '<T>'; DELETE FROM jobs WHERE tenant_id = '<T>'; DELETE FROM mensagens WHERE tenant_id = '<T>'; DELETE FROM conversas WHERE tenant_id = '<T>'; DELETE FROM clinicas WHERE tenant_id = '<T>'"
+   ```
+
 ## Suíte de avaliação
 
-A preencher na etapa 10.
+A suíte completa é da etapa 10. A semente dela, criada na validação da etapa 7, está em `eval/`.
+
+**Casos.** O arquivo [`eval/casos_classificacao.csv`](eval/casos_classificacao.csv) é escrito pelo desenvolvedor, com mensagens fictícias. Ele é UTF-8 e separado por `;`, com as colunas `id;mensagem;esperado;subtipo;fonte;observacao`. Uma mensagem com `;` vai entre aspas duplas, como o Excel grava.
+
+- `esperado` traz as categorias da decisão esperada, separadas por `+`. Vazio significa `ambiguo`. Com urgência, a decisão só tem `urgencia`, então ela vai sozinha.
+- `subtipo` é `pergunta` ou `sintoma`, só com `clinico_bloqueado`. Vazio não avalia o subtipo.
+- Telefone só no padrão fictício `(00) 0000-0000`. O script recusa o arquivo com um número de cara real.
+
+**Simulação, sem custo.** Valida o arquivo, roda a regra e mostra quantos casos iriam ao LLM e o custo máximo. Nenhum cliente LLM é criado.
+
+```bash
+python -m eval.avaliar_classificacao
+```
+
+**Execução, paga e aprovada antes (regra 22).** O teto padrão é US$ 1,00 e 200 chamadas (`--teto-usd` e `--max-chamadas`). O script para antes da chamada que passaria do teto e no primeiro erro do LLM.
+
+```bash
+python -m eval.avaliar_classificacao --executar
+```
+
+O resultado vai para `eval/resultados/`. O resumo `.md` traz o modelo, as versões do prompt e da regra, os limites, o commit, o recall de urgência, as urgências detectadas só pelo LLM, os acertos por intenção e os casos errados. Ele entra no git. O `.jsonl`, com as confianças de cada caso, fica fora.
 
 ## Diagrama do fluxo
 
