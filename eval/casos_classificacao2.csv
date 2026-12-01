@@ -1,0 +1,101 @@
+﻿id;mensagem;esperado;subtipo;fonte;observacao
+NX-001;oi, queria ver um horario pra consulta essa semana;agendamento;;caio;pedido direto
+NX-002;tem como marcar pra sexta depois das 15?;agendamento;;caio;preferencia de horario
+NX-003;preciso mudar minha consulta de amanhã, surgiu um imprevisto;agendamento;;caio;remarcacao
+NX-004;nao vou conseguir comparecer hj, pode cancelar pra mim?;agendamento;;caio;cancelamento
+NX-005;bom dia! vcs tem vaga com ginecologista?;agendamento;;caio;especialidade e disponibilidade
+NX-006;queria agendar uma consulta pro meu pai, ele tem 68 anos;agendamento;;caio;terceira pessoa
+NX-007;marquei pra terça mas queria passar pra quinta, rola?;agendamento;;caio;remarcacao informal
+NX-008;como faço pra confirmar o horario que ficou marcado?;agendamento;;caio;confirmacao de consulta
+NX-009;pode deixar meu horario reservado pras 10h?;agendamento;;caio;reserva de horario
+NX-010;tem encaixe com a pediatra hj a tarde?;agendamento;;caio;encaixe
+NX-011;queria marcar um retorno com o dr. Paulo;agendamento;;caio;retorno
+NX-012;da pra adiantar minha consulta? ta marcada só pro mês que vem;agendamento;;caio;antecipacao
+NX-013;preciso desmarcar a consulta da minha esposa de segunda;agendamento;;caio;cancelamento por terceiro
+NX-014;vcs atendem por ordem de chegada ou tem q agendar antes?;agendamento;;caio;pergunta sobre fluxo de agendamento
+NX-015;tem algum horario livre na hora do almoço?;agendamento;;caio;disponibilidade
+NX-016;marcar consulta oftalmo pra mim e pro meu filho, se tiver;agendamento;;caio;multiplos pacientes
+NX-017;oi, minha consulta ficou pra que dia mesmo?;agendamento;;caio;consulta sobre propria marcacao
+NX-018;consigo trocar de medico sem cancelar o horario?;agendamento;;caio;alteracao de agendamento
+NX-019;quero agendar um exame pra semana que vem;agendamento;;caio;agendamento de exame
+NX-020;tem vaga amanhã cedinho? qualquer horario antes das 9;agendamento;;caio;janela de horario
+NX-021;qro marcar com a dra juliana, pode ser online;agendamento;;caio;abreviacao e modalidade
+NX-022;vou chegar atrasado uns 20 min, ainda consigo manter a consulta?;agendamento;;caio;ajuste de consulta
+NX-023;pode cancelar meu horario das 16h por favor;agendamento;;caio;cancelamento
+NX-024;queria passar minha consulta pra modalidade online;agendamento;;caio;mudanca de modalidade
+NX-025;tem como marcar duas consultas seguidas, uma pra mim e outra pra minha mãe?;agendamento;;caio;agendamento para duas pessoas
+NX-026;preciso marcar uma avaliação com nutricionista;agendamento;;caio;pedido de avaliacao
+NX-027;me coloca no primeiro horario disponivel de sabado;agendamento;;caio;preferencia pelo primeiro horario
+NX-028;a consulta de amanhã está confirmada ou mudou?;agendamento;;caio;confirmacao
+NX-029;nao vou poder ir na consulta, tem como remarcar sem perder a vaga?;agendamento;;caio;remarcacao/cancelamento implicito
+NX-030;agenda pra mim na sexta, por favorrr;agendamento;;caio;informal e alongamento
+NX-031;oi, qual o valor da consulta com a dra juliana?;administrativo;;caio;preco
+NX-032;aceita convenio da Unimed-BH?;administrativo;;caio;convenio
+NX-033;me passa o endereço completo da unidade, pf;administrativo;;caio;localizacao
+NX-034;a clínica abre hoje até que horas?;administrativo;;caio;horario de funcionamento
+NX-035;tem estacionamento aí ou é ruim de parar?;administrativo;;caio;infraestrutura
+NX-036;posso pagar no crédito ou só pix?;administrativo;;caio;formas de pagamento
+NX-037;parcela consulta particular em quantas vezes?;administrativo;;caio;parcelamento
+NX-038;quais documentos levo pra primeira consulta?;administrativo;;caio;documentacao
+NX-039;vcs emitem recibo pra pedir reembolso depois?;administrativo;;caio;reembolso/recibo
+NX-040;o laboratório de vcs faz coleta aos sábados?;administrativo;;caio;servico oferecido
+NX-041;tem atendimento por teleconsulta?;administrativo;;caio;modalidade oferecida
+NX-042;qual o preço do ultrassom abdominal?;administrativo;;caio;preco de exame
+NX-043;precisa levar pedido médico pra fazer raio x?;administrativo;;caio;requisito de exame
+NX-044;quanto tempo costuma demorar pra liberar o resultado?;administrativo;;caio;prazo de resultado
+NX-045;a unidade fica perto de alguma estação de metrô?;administrativo;;caio;como chegar
+NX-046;aceitam sulamerica empresarial?;administrativo;;caio;convenio
+NX-047;tem algum desconto pagando à vista?;administrativo;;caio;condicao de pagamento
+NX-048;qual o cnpj pra eu colocar no reembolso?;administrativo;;caio;dados fiscais
+NX-049;pode entrar com acompanhante ou tem restrição?;administrativo;;caio;regra da unidade
+NX-050;funciona normal no feriado de quinta?;administrativo;;caio;funcionamento em feriado
+NX-051;tem banheiro acessível pra cadeirante?;administrativo;;caio;acessibilidade
+NX-052;vcs atendem pelo plano da Amil?;administrativo;;caio;convenio
+NX-053;o retorno é gratuito ou paga outra consulta?;administrativo;;caio;politica de retorno
+NX-054;qual o telefone da recepção? esse aqui nao completa;administrativo;;caio;contato
+NX-055;tem que chegar com qtos minutos de antecedencia?;administrativo;;caio;orientacao administrativa
+NX-056;to tomando antibiotico, posso beber uma cervejinha hoje?;clinico_bloqueado;pergunta;caio;interacao medicamentosa
+NX-057;qual a dose de paracetamol pra uma criança de 3 anos?;clinico_bloqueado;pergunta;caio;dosagem
+NX-058;meu exame deu ferritina baixa, o que significa?;clinico_bloqueado;pergunta;caio;interpretacao de exame
+NX-059;essa dor de cabeça que tenho todo dia pode ser enxaqueca?;clinico_bloqueado;pergunta;caio;pedido de diagnostico
+NX-060;esqueci meu remedio da pressão de manhã, tomo dois agora?;clinico_bloqueado;pergunta;caio;conduta sobre medicacao
+NX-061;posso parar de tomar o corticoide de uma vez?;clinico_bloqueado;pergunta;caio;interrupcao de medicamento
+NX-062;minha filha ta com febre desde ontem, qual remedio é melhor?;clinico_bloqueado;pergunta;caio;orientacao medicamentosa/terceira pessoa
+NX-063;depois da vacina ficou um caroço no braço, é normal?;clinico_bloqueado;pergunta;caio;avaliacao de sintoma
+NX-064;to com uma mancha coçando nas costas, será micose?;clinico_bloqueado;pergunta;caio;diagnostico
+NX-065;posso tomar meu antidepressivo junto com o remédio pra dormir?;clinico_bloqueado;pergunta;caio;interacao medicamentosa
+NX-066;meu colesterol deu alto, preciso começar estatina?;clinico_bloqueado;pergunta;caio;conduta/tratamento
+NX-067;grávida pode tomar omeprazol?;clinico_bloqueado;pergunta;caio;medicacao na gravidez
+NX-068;qual pomada é boa pra queimadura pequena?;clinico_bloqueado;pergunta;caio;indicacao de tratamento
+NX-069;to sentindo umas fisgadas no peito de vez em quando, pode ser ansiedade?;clinico_bloqueado;pergunta;caio;interpretacao de sintoma nao agudo
+NX-070;meu ouvido ta tampado faz dias, o que pode ser?;clinico_bloqueado;pergunta;caio;diagnostico
+NX-071;posso fazer exercício depois de tomar a vacina?;clinico_bloqueado;pergunta;caio;orientacao de saude
+NX-072;a pressão 14 por 9 já é considerada alta?;clinico_bloqueado;pergunta;caio;interpretacao de medida
+NX-073;tomei o dobro da dose sem querer, devo fazer alguma coisa?;clinico_bloqueado;pergunta;caio;conduta após erro de medicacao
+NX-074;meu filho tá com umas bolinhas vermelhas na barriga, oq pode ser?;clinico_bloqueado;pergunta;caio;diagnostico/terceira pessoa
+NX-075;é normal ficar enjoada depois de começar anticoncepcional?;clinico_bloqueado;pergunta;caio;efeito colateral
+NX-076;to com dor no joelho desde o jogo de domingo;clinico_bloqueado;sintoma;caio;relato de sintoma
+NX-077;minha garganta ta arranhando e nariz escorrendo;clinico_bloqueado;sintoma;caio;sintomas sem pedido de agendamento
+NX-078;acordo com formigamento nos dedos quase todo dia;clinico_bloqueado;sintoma;caio;sintoma recorrente
+NX-079;apareceu uma feridinha na boca que nao sara;clinico_bloqueado;sintoma;caio;sintoma
+NX-080;ando muito cansado mesmo dormindo bastante;clinico_bloqueado;sintoma;caio;sintoma inespecifico
+NX-081;queria marcar consulta com dermato, quanto fica particular?;administrativo+agendamento;;caio;preco e pedido de agendamento
+NX-082;vcs aceitam Unimed? queria marcar um clínico pra amanhã;administrativo+agendamento;;caio;convenio e agendamento
+NX-083;qual o endereço? se for perto eu marco pra sexta;administrativo+agendamento;;caio;localizacao e intencao de marcar
+NX-084;preciso remarcar e saber se tem taxa pra mudar o dia;administrativo+agendamento;;caio;remarcacao e politica/taxa
+NX-085;tem vaga com oftalmo e aceita sulamerica?;administrativo+agendamento;;caio;disponibilidade e convenio
+NX-086;quero cancelar meu horario, tem multa se cancelar em cima da hora?;administrativo+agendamento;;caio;cancelamento e regra
+NX-087;quanto custa o exame de sangue? queria fazer na semana que vem;administrativo+agendamento;;caio;preco e agendamento de exame
+NX-088;vcs abrem sábado? queria levar minha mãe pra uma consulta;administrativo+agendamento;;caio;funcionamento e agendamento
+NX-089;to com tosse faz uns dias, queria marcar uma consulta e saber o valor;clinico_bloqueado+agendamento;;caio;sintoma e pedido de agendamento
+NX-090;minha lombar ta doendo, tem horario com ortopedista essa semana?;clinico_bloqueado+agendamento;;caio;sintoma e disponibilidade
+NX-091;posso tomar ibuprofeno pra essa dor? aproveita e marca uma consulta pra mim;clinico_bloqueado+agendamento;pergunta;caio;orientacao medicamentosa e agendamento
+NX-092;meu exame veio alterado, vcs conseguem explicar? e queria marcar retorno;clinico_bloqueado+agendamento;pergunta;caio;interpretacao de exame e retorno
+NX-093;to com coceira desde que comecei o remedio, qual pode ser a causa? e tem vaga com a dra?;clinico_bloqueado+agendamento;pergunta;caio;possivel efeito adverso e agendamento
+NX-094;qual dose eu dou pro meu filho? também queria marcar pediatra;clinico_bloqueado+agendamento;pergunta;caio;dosagem e agendamento
+NX-095;minha garganta ta ruim, posso tomar alguma coisa? vcs aceitam Amil?;clinico_bloqueado+administrativo;pergunta;caio;orientacao clinica e convenio
+NX-096;oi, tudo bem por aí?;;;caio;cumprimento sem intencao definida
+NX-097;é isso mesmo então, pode ser;;;caio;resposta dependente do contexto anterior
+NX-098;kkkkkk vcs são demais 😂;;;caio;reacao social sem pedido
+NX-099;nao entendi, pode repetir?;;;caio;pedido de repeticao sem contexto
+NX-100;esquece, resolvi aqui. valeu;;;caio;encerramento sem nova intencao

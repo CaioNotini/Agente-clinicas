@@ -1084,7 +1084,13 @@ def test_human_mode_vale_so_na_clinica_da_conversa(dois_tenants, ligado_em):
 def test_sem_rls_o_human_mode_vem_da_conversa_do_tenant_do_job(
     dois_tenants, monkeypatch, ligado_em
 ):
-    """Verifica o filtro de tenant de conversa_travada, nao o RLS (regra 19)."""
+    """Verifica o filtro de tenant de conversa_travada, nao o RLS (regra 19).
+
+    Limitacao: sem o filtro, o SELECT devolve a conversa que o Postgres encontrar
+    primeiro, sem ordem garantida. A mutacao so e pega quando vem a da clinica B,
+    criada antes. Tornar o teste deterministico exigiria mudar conversa_travada. Os
+    testes pela app_clinicas nao dependem da ordem.
+    """
     tenant_a, tenant_b = dois_tenants
     _conversas_com_human_mode_cruzado(tenant_a, tenant_b, ligado_em)
     mensagem_id = _gravar_mensagem(tenant_a, CONTATO, ADMINISTRATIVA)
