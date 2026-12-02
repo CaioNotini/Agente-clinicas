@@ -154,8 +154,12 @@ class HorarioFuncionamento(Base):
     criada_em = Column(DateTime, server_default=func.now())
 
     __table_args__ = (
-        CheckConstraint("dia_semana BETWEEN 0 AND 6", name="ck_horarios_funcionamento_dia"),
-        CheckConstraint("hora_fim > hora_inicio", name="ck_horarios_funcionamento_intervalo"),
+        CheckConstraint(
+            "dia_semana BETWEEN 0 AND 6", name="ck_horarios_funcionamento_dia"
+        ),
+        CheckConstraint(
+            "hora_fim > hora_inicio", name="ck_horarios_funcionamento_intervalo"
+        ),
         # Faixas ativas da mesma clinica no mesmo dia nao se sobrepoem. Semiaberto,
         # entao faixas encostadas passam. faixa_horaria e o range de time criado na
         # migration e3b7a1c9d402.
