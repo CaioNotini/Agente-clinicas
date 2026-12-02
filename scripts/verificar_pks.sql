@@ -1,7 +1,7 @@
 -- Falha se alguma tabela do schema public nao tiver chave primaria.
 -- Roda na CI depois do ciclo de migrations, com psql -v ON_ERROR_STOP=1.
 -- Motivo: a perda da PK de mensagens passou sem alerta (secao 0 de
--- docs/diagnosticos/2026-11-18-plano-rodada3.md).
+-- docs/arquivo/diagnosticos/2026-11-18-plano-rodada3.md).
 DO $$
 DECLARE
     sem_pk text;

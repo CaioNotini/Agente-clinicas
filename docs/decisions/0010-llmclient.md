@@ -41,7 +41,7 @@ Os argumentos sao keyword-only para nenhum call site trocar a ordem sem perceber
 - `system`: texto do prompt de sistema.
 - `mensagens`: lista de mensagens no formato do projeto, cada uma com papel e conteúdo.
 - `ferramentas`: definições de ferramentas, opcional.
-- `esquema_saida`: esquema JSON da saída estruturada, opcional. Desde a tarefa 7.2, quando vem preenchido (`is not None`, inclusive `{}`), vai à API em `output_config.format`, com o tipo `json_schema`. Sem ele, `output_config` não é enviado. Até a 7.2 o esquema preenchido levantava `EsquemaSaidaNaoSuportado`, que foi removido (C12 da [rodada 5](../diagnosticos/2026-11-25-rodada5.md)).
+- `esquema_saida`: esquema JSON da saída estruturada, opcional. Desde a tarefa 7.2, quando vem preenchido (`is not None`, inclusive `{}`), vai à API em `output_config.format`, com o tipo `json_schema`. Sem ele, `output_config` não é enviado. Até a 7.2 o esquema preenchido levantava `EsquemaSaidaNaoSuportado`, que foi removido (C12 da [rodada 5](../arquivo/diagnosticos/2026-11-25-rodada5.md)).
 
 A resposta normalizada `RespostaLLM` tem:
 
@@ -93,7 +93,7 @@ A ligação no worker não é feita na etapa 6, porque nada no processamento usa
 
 ### Timeout e nova tentativa do SDK
 
-Decidido em 2026-11-25, antes da tarefa 7.1 (achado A8 da [rodada 5](../diagnosticos/2026-11-25-rodada5.md)).
+Decidido em 2026-11-25, antes da tarefa 7.1 (achado A8 da [rodada 5](../arquivo/diagnosticos/2026-11-25-rodada5.md)).
 
 - **`max_retries=0`.** A nova tentativa fica numa camada só, a do job, contada em `attempts` e com backoff. O retry do SDK aconteceria dentro do lock da conversa e fora de `attempts`.
 - **Timeout de 60 s, com 5 s para a conexão.** O timeout precisa ser menor que `LIMITE_LOCK_SEGUNDOS` (300 s, em [`worker.py`](../../app/jobs/worker.py)). Assim, uma chamada travada termina antes de o job virar órfão. Sem isso, outro worker recapturaria o job e faria uma segunda chamada paga. O ADR 0008 evita o efeito duplicado no banco, mas não o custo. O padrão do SDK 2.14.0 é de 600 s.
@@ -149,7 +149,7 @@ A versão 2.x põe o cliente na versão atual da API desde a primeira linha de c
 
 ### Contexto
 
-A tarefa 7.2 é o primeiro uso do LLM no processamento. Ela precisava da saída estruturada, da ligação do cliente no worker e de uma conduta para o erro permanente na classificação. Com a conduta da etapa 6, uma chave revogada levaria cada mensagem de todas as clínicas a `dead`, uma por uma (C13 da [rodada 5](../diagnosticos/2026-11-25-rodada5.md)).
+A tarefa 7.2 é o primeiro uso do LLM no processamento. Ela precisava da saída estruturada, da ligação do cliente no worker e de uma conduta para o erro permanente na classificação. Com a conduta da etapa 6, uma chave revogada levaria cada mensagem de todas as clínicas a `dead`, uma por uma (C13 da [rodada 5](../arquivo/diagnosticos/2026-11-25-rodada5.md)).
 
 ### Decisão
 

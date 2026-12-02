@@ -8,7 +8,7 @@ Relaciona-se com: 0002-contas-de-banco.md, ../../scripts/definir_senhas.py, ../.
 
 ## Contexto
 
-As migrations criam `app_clinicas` e `worker_jobs` sem senha, conforme o [ADR 0002](./0002-contas-de-banco.md). Até 2026-11-18 a senha era aplicada só pela CI, com dois passos `psql` em [`ci.yml`](../../.github/workflows/ci.yml). Num banco local novo era preciso rodar `ALTER ROLE ... PASSWORD` à mão, sem instrução no README. O item 1 do bloco 1 do [plano de 2026-11-18](../diagnosticos/2026-11-18-plano-rodada3.md) pede que um banco novo fique utilizável sem esse passo manual.
+As migrations criam `app_clinicas` e `worker_jobs` sem senha, conforme o [ADR 0002](./0002-contas-de-banco.md). Até 2026-11-18 a senha era aplicada só pela CI, com dois passos `psql` em [`ci.yml`](../../.github/workflows/ci.yml). Num banco local novo era preciso rodar `ALTER ROLE ... PASSWORD` à mão, sem instrução no README. O item 1 do bloco 1 do [plano de 2026-11-18](../arquivo/diagnosticos/2026-11-18-plano-rodada3.md) pede que um banco novo fique utilizável sem esse passo manual.
 
 ## Alternativas consideradas
 

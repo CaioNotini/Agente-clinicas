@@ -1,7 +1,7 @@
 ```
 Papel: Índice de entrada único da documentação, com a etapa ativa, a próxima tarefa e o mapa dos documentos.
 Entrada: docs/status.md
-Relaciona-se com: pendencias.md, verificacao.md, etapas.md, estudo.md, arquitetura.md, principios.md, decisions/README.md, guias_respostas/guia_respostas.md
+Relaciona-se com: pendencias.md, verificacao.md, etapas.md, estudo.md, arquitetura.md, principios.md, decisions/README.md, guias_respostas/guia_respostas.md, arquivo/README.md
 ```
 
 # Status do projeto
@@ -47,4 +47,4 @@ As pendências de cada etapa estão em [pendencias.md](./pendencias.md). As que 
 - [`decisions/README.md`](./decisions/README.md): ADRs 0001 a 0015. Abrir o ADR citado pela tarefa.
 - [`fake_clinic/clinica.md`](./fake_clinic/clinica.md), [`fake_clinic/FAQ.md`](./fake_clinic/FAQ.md) e [`fake_clinic/pergs_bloqueadas.md`](./fake_clinic/pergs_bloqueadas.md): base fictícia (clínica com equipe e recepção)
 - [`fake_clinic/consultorio_solo.md`](./fake_clinic/consultorio_solo.md): segundo tenant fictício, consultório de um profissional só, sem recepção, para testar as regras da etapa 5 nos dois cenários
-- Diagnósticos, registro histórico: [rodada 5](./diagnosticos/2026-11-25-rodada5.md), [instabilidade da concorrência](./diagnosticos/2026-11-25-instabilidade-concorrencia.md), [rodada 4](./diagnosticos/2026-11-24-rodada4.md), [plano da rodada 3](./diagnosticos/2026-11-18-plano-rodada3.md), [rodada 2](./diagnosticos/2026-10-27-rodada2.md) e [rodada 1](./diagnosticos/2026-10-13-rodada1.md).
+- [`arquivo/README.md`](./arquivo/README.md): registro histórico, com os diagnósticos já convertidos em P-NNN. Não abrir sem uma tarefa que cite um deles.

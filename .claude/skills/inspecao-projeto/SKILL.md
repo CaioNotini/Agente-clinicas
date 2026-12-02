@@ -5,7 +5,7 @@ description: Inspeção somente de leitura do repositório Agente Clínicas. Lê
 
 # Inspeção do projeto
 
-Tarefa somente de leitura. Nenhum arquivo é alterado e o `git status` termina igual ao início. Gravar o relatório em `docs/diagnosticos/` e linkar em `docs/status.md` é um passo separado, que só acontece com aprovação (seção Aprovações do `CLAUDE.md`).
+Tarefa somente de leitura. Nenhum arquivo é alterado e o `git status` termina igual ao início. Gravar o relatório em `docs/arquivo/diagnosticos/`, listá-lo em `docs/arquivo/README.md` e registrar os itens adiados em `docs/pendencias.md` é um passo separado, que só acontece com aprovação (seção Aprovações do `CLAUDE.md`).
 
 Termos usados aqui: **achado** é qualquer item do relatório. Um achado é um **bug** (comportamento errado), uma **divergência** (código e documentação discordam) ou uma **lacuna** (falta teste, falta doc, critério não coberto).
 
@@ -34,7 +34,7 @@ Essas afirmações são hipóteses a conferir, não fatos. Um `status.md` desatu
 
 ## 2. Mudanças desde a última rodada
 
-Abrir o diagnóstico mais recente em `docs/diagnosticos/` e rodar `git log` desde a data dele. Os arquivos alterados nesse intervalo recebem leitura mais cuidadosa nos passos seguintes.
+Abrir o diagnóstico mais recente em `docs/arquivo/diagnosticos/` e rodar `git log` desde a data dele. Os arquivos alterados nesse intervalo recebem leitura mais cuidadosa nos passos seguintes.
 
 Para cada item do diagnóstico anterior, marcar: resolvido, ainda aberto ou movido para etapa futura (seção "Previstas para etapas futuras" do `status.md`). Manter os IDs originais (A1, B10, C4), porque o `status.md` cita esses IDs.
 
@@ -117,7 +117,7 @@ O que nunca é redundante, mesmo que pareça:
 
 - Migrations já aplicadas. Elas são o histórico do banco e não se apagam. Uma migration com docstring errada é achado de documentação, não de remoção.
 - ADR substituído. Ele fica com o status "Substituída", conforme `docs/decisions/README.md`.
-- Diagnósticos antigos em `docs/diagnosticos/`, que são registro histórico.
+- Diagnósticos antigos em `docs/arquivo/diagnosticos/`, que são registro histórico.
 - Interfaces aprovadas na arquitetura (Channel, LLMClient, AgendaProvider, ReminderService), mesmo com uma implementação só (regra 7).
 - Testes de isolamento, concorrência e mutação. Na dúvida, o teste fica. Remover teste para simplificar vai contra a seção Testes do `CLAUDE.md`.
 - Algo previsto em `etapas.md` para uma etapa futura. Isso é um adiamento, não algo sem uso, e não entra neste passo.
@@ -136,7 +136,7 @@ Seguir [template-diagnostico.md](template-diagnostico.md) à risca. Ele define a
 
 Ordenar a correção pelas dependências entre achados, não só pela gravidade.
 
-Entregar o relatório no chat. Depois, perguntar se deve gravá-lo como `docs/diagnosticos/AAAA-MM-DD-rodadaN.md` e acrescentar o link no `status.md`.
+Entregar o relatório no chat. Depois, perguntar se deve gravá-lo como `docs/arquivo/diagnosticos/AAAA-MM-DD-rodadaN.md`. Com aprovação, na mesma tarefa: acrescentar uma linha com data e assunto em `docs/arquivo/README.md` e registrar cada item não resolvido como P-NNN em `docs/pendencias.md`, com a linha "Origem:" apontando para o diagnóstico. Assim o diagnóstico já nasce como registro histórico e não é linkado no `status.md`.
 
 ## Regras
 

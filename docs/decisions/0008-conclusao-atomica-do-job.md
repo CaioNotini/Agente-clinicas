@@ -8,7 +8,7 @@ Relaciona-se com: 0002-contas-de-banco.md, 0005-ordem-por-conversa.md, ../arquit
 
 ## Contexto
 
-O item A3 do [plano de 2026-11-18](../diagnosticos/2026-11-18-plano-rodada3.md) aponta que o processamento de um job e a sua conclusão são transações separadas. Hoje, em [`worker.py`](../../app/jobs/worker.py), `processar_um` segue estes passos:
+O item A3 do [plano de 2026-11-18](../arquivo/diagnosticos/2026-11-18-plano-rodada3.md) aponta que o processamento de um job e a sua conclusão são transações separadas. Hoje, em [`worker.py`](../../app/jobs/worker.py), `processar_um` segue estes passos:
 
 1. Captura o job e o marca `processing`, na transação 1, com `worker_jobs`.
 2. Chama o processamento. [`processar_mensagem`](../../app/core/processamento.py) grava os efeitos de clínica numa sessão `app_clinicas` própria e faz o commit dela, na transação 2.

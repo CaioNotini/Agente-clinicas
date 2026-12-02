@@ -16,7 +16,7 @@ Por isso esta migration remove a unica PK de mensagens. O type_='unique' nao
 muda o SQL no Postgres (ALTER TABLE ... DROP CONSTRAINT pk_mensagens). A PK
 volta com a 7e9ab495716d. A cadeia ja aplicada foi mantida, e so o downgrade
 foi corrigido. Detalhes na secao 0 de
-docs/diagnosticos/2026-11-18-plano-rodada3.md.
+docs/arquivo/diagnosticos/2026-11-18-plano-rodada3.md.
 """
 from typing import Sequence, Union
 

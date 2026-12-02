@@ -30,7 +30,6 @@ LINHAS_CABECALHO = 12
 # Prefixo terminado em "/" isenta a pasta inteira.
 ISENTOS_PONTUACAO = (
     # Registro historico, nao deve ser editado. Isencao permanente.
-    "docs/diagnosticos/",
     "docs/arquivo/",
     # Texto dos principios e do desenvolvedor. Isento ate a fase 6 do plano-docs.md.
     "docs/principios.md",

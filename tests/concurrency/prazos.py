@@ -11,7 +11,7 @@ assercao, mostrando o resultado de cada thread, e a limpeza das fixtures roda.
 
 Sem isso, o pytest-timeout (metodo thread) encerra o processo inteiro no Windows:
 nada e relatado e os dados do teste ficam no banco
-(docs/diagnosticos/2026-11-25-instabilidade-concorrencia.md).
+(docs/arquivo/diagnosticos/2026-11-25-instabilidade-concorrencia.md).
 
 ESPERA_SINAL foi reduzido de 5 s para 2 s com base em medicao local: uma conexao
 nova ao banco leva cerca de 25 ms (Windows com Docker Desktop). Um

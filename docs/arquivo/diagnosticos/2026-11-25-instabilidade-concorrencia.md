@@ -18,8 +18,8 @@ Há dois problemas diferentes.
 ## Fatos de partida
 
 - `test_varios_contatos_pelo_mesmo_horario_so_um_vence` usa 4 threads, `Barrier(4)` com espera de 5 s, `join(timeout=15)` por thread e o limite global de 10 s do `pytest-timeout`.
-- O lock da conversa usa `lock_timeout` de 5 s (`LOCK_TIMEOUT_MS` em [`conversas.py`](../../app/core/conversas.py)).
-- O serviço repete a inserção no `40P01` até `TENTATIVAS_DEADLOCK = 3`, logo em seguida, sem espera ([`servico.py`](../../app/agenda/servico.py)).
+- O lock da conversa usa `lock_timeout` de 5 s (`LOCK_TIMEOUT_MS` em [`conversas.py`](../../../app/core/conversas.py)).
+- O serviço repete a inserção no `40P01` até `TENTATIVAS_DEADLOCK = 3`, logo em seguida, sem espera ([`servico.py`](../../../app/agenda/servico.py)).
 - No banco local: Postgres 15.20, `deadlock_timeout = 1s`, `lock_timeout = 0` por padrão.
 - No Windows, o estouro do `pytest-timeout` (método `thread`) encerra o processo inteiro, sem rodar as fixtures de limpeza.
 
@@ -95,7 +95,7 @@ O gatilho está ligado às conexões novas do pool, e não ao código Python "fr
 
 ### H4: dados deixados por execução interrompida. Confirmada, sem efeito nas 93 falhas
 
-- Antes de qualquer limpeza, o banco local tinha 15 clínicas de nome `C`, o nome usado por `semear()` em [`cenarios_etapa5.py`](../../tests/cenarios_etapa5.py), com profissionais, serviços e regras, e nenhum agendamento.
+- Antes de qualquer limpeza, o banco local tinha 15 clínicas de nome `C`, o nome usado por `semear()` em [`cenarios_etapa5.py`](../../../tests/cenarios_etapa5.py), com profissionais, serviços e regras, e nenhum agendamento.
 - Elas foram criadas em 5 instantes (19:35:37, 19:36:09, 19:37:04, 19:37:15 e 19:37:29), que coincidem com os 5 processos mortos pelo `pytest-timeout` nesta sessão. São 3 clínicas por `semear()`.
 - Não há agendamento porque quem venceu a corrida ainda não tinha feito o commit quando o processo morreu.
 - Isso confirma que o estouro deixa sobras, porque a fixture `cenarios` não roda `limpar()`. Não foi preciso forçar outro estouro.
@@ -114,13 +114,13 @@ LOG:  database system is ready to accept connections
 19:33  FATAL: password authentication failed for user "worker_jobs"    (25)
 ```
 
-Nas execuções normais da suíte aparecem só 1 ou 2 falhas de senha por role. Elas parecem vir dos casos negativos de [`test_senhas_roles.py`](../../tests/integration/test_senhas_roles.py). Na primeira execução foram 89, número próximo das 93 falhas.
+Nas execuções normais da suíte aparecem só 1 ou 2 falhas de senha por role. Elas parecem vir dos casos negativos de [`test_senhas_roles.py`](../../../tests/integration/test_senhas_roles.py). Na primeira execução foram 89, número próximo das 93 falhas.
 
 **Mecanismo provável.**
 
 - As roles do volume local estavam com senhas diferentes das do ambiente atual.
 - Os testes de `tests/concurrency/`, que rodam antes de `tests/integration/` em ordem alfabética, falharam na autenticação.
-- Quando `test_senhas_roles.py` rodou [`scripts/definir_senhas.py`](../../scripts/definir_senhas.py), as senhas foram reaplicadas a partir do ambiente, e as execuções seguintes passaram.
+- Quando `test_senhas_roles.py` rodou [`scripts/definir_senhas.py`](../../../scripts/definir_senhas.py), as senhas foram reaplicadas a partir do ambiente, e as execuções seguintes passaram.
 
 **Ressalvas.**
 
@@ -134,7 +134,7 @@ Nada foi aplicado. Cada item precisa da aprovação do desenvolvedor.
 
 ### P1. Deadlock com 3 ou mais gravações no mesmo horário (produto, exige ADR)
 
-O contrato do [ADR 0004](../decisions/0004-conflito-de-horario.md) é que nenhum erro cru do banco chegue ao chamador. Hoje ele falha com 3 ou mais pacientes disputando o mesmo horário ao mesmo tempo. Em produção, o `40P01` cru cairia no retry genérico do job, com backoff de 60 s, e o paciente esperaria. É raro, mas acontece de verdade.
+O contrato do [ADR 0004](../../decisions/0004-conflito-de-horario.md) é que nenhum erro cru do banco chegue ao chamador. Hoje ele falha com 3 ou mais pacientes disputando o mesmo horário ao mesmo tempo. Em produção, o `40P01` cru cairia no retry genérico do job, com backoff de 60 s, e o paciente esperaria. É raro, mas acontece de verdade.
 
 Opções:
 
@@ -162,7 +162,7 @@ Com a P1 aplicada, a cadeia de deadlocks some e os prazos podem ser bem menores.
 ### P3. Senhas das roles divergentes (procedimento e teste)
 
 - Uma fixture de sessão que confere o login de `app_clinicas` e de `worker_jobs` antes da suíte e, se falhar, interrompe com a mensagem "rode `python -m scripts.definir_senhas`", sem mostrar a senha. Isso troca 93 falhas por uma mensagem clara.
-- No [README](../../README.md), deixar explícito que `definir_senhas` deve rodar de novo depois de mudar o `.env` ou de recriar o volume.
+- No [README](../../../README.md), deixar explícito que `definir_senhas` deve rodar de novo depois de mudar o `.env` ou de recriar o volume.
 
 ### P4. Sobras de processo morto
 

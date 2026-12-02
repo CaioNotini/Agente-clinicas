@@ -29,7 +29,7 @@ Pode qualificar a classificação quando ajudar, como em "Crítico para reprodut
 ```
 Papel: Diagnóstico da rodada N, feito em AAAA-MM-DD. Não reflete o estado atual.
 Entrada: docs/status.md
-Relaciona-se com: ../status.md, ../etapas.md, ../arquitetura.md, <ADRs citados>, <diagnóstico anterior>
+Relaciona-se com: ../README.md, ../../status.md, ../../etapas.md, ../../arquitetura.md, <ADRs citados>, <diagnóstico anterior>
 ```
 
 # Diagnóstico da rodada N
@@ -51,7 +51,7 @@ Inspeção somente de leitura em AAAA-MM-DD, no commit `<hash>`. Nenhum arquivo 
 ### A1. <título curto>
 
 - **Classificação:** <Crítico | Importante | Melhoria>. <Evidência>.
-- **Onde:** [arquivo:linha](../../caminho#Lx)
+- **Onde:** [arquivo:linha](../../../caminho#Lx)
 - **O que acontece:** <o problema>
 - **Cenário que quebra:** <passo a passo concreto>
 - **Teste que prova o problema:** <teste existente que falha, ou o teste ou a prova por mutação a escrever>

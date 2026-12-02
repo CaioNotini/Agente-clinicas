@@ -54,11 +54,11 @@ Origem: seção Pendências do status.md, [ADR 0012](./decisions/0012-saida-da-c
 
 ### P-007
 
-C13 da [rodada 5](./diagnosticos/2026-11-25-rodada5.md), resolvido em parte na 7.2. Com erro permanente do LLM, a mensagem não vai mais para `dead` e vale a regra, com log de erro. Falta o alerta à operação e decidir se o worker pausa no primeiro 401 ou 403, junto com a conduta depois de uma mensagem morta.
+C13 da [rodada 5](./arquivo/diagnosticos/2026-11-25-rodada5.md), resolvido em parte na 7.2. Com erro permanente do LLM, a mensagem não vai mais para `dead` e vale a regra, com log de erro. Falta o alerta à operação e decidir se o worker pausa no primeiro 401 ou 403, junto com a conduta depois de uma mensagem morta.
 
 Decidir a conduta para a conversa depois de uma mensagem morta. Risco aceito até lá ([ADR 0005](./decisions/0005-ordem-por-conversa.md)).
 
-Origem: seção Pendências do status.md (dois itens, fundidos aqui), C13 da [rodada 5](./diagnosticos/2026-11-25-rodada5.md), [ADR 0005](./decisions/0005-ordem-por-conversa.md) (Consequências), [ADR 0009](./decisions/0009-agendamento-handoff-etapa5.md) (revisão de 2026-11-24), [ADR 0010](./decisions/0010-llmclient.md) (revisão de 2026-11-26).
+Origem: seção Pendências do status.md (dois itens, fundidos aqui), C13 da [rodada 5](./arquivo/diagnosticos/2026-11-25-rodada5.md), [ADR 0005](./decisions/0005-ordem-por-conversa.md) (Consequências), [ADR 0009](./decisions/0009-agendamento-handoff-etapa5.md) (revisão de 2026-11-24), [ADR 0010](./decisions/0010-llmclient.md) (revisão de 2026-11-26).
 
 ### P-008
 
@@ -88,7 +88,7 @@ Origem: seção Pendências do status.md, [ADR 0009](./decisions/0009-agendament
 
 A disponibilidade oferece horários em que o próprio contato já tem consulta com outro profissional, e a criação os recusa depois com `AgendamentoDuplicado`. Decidir junto com a ferramenta `verificar_disponibilidade` (C8 da rodada 4).
 
-Origem: seção Pendências do status.md, C8 da [rodada 4](./diagnosticos/2026-11-24-rodada4.md).
+Origem: seção Pendências do status.md, C8 da [rodada 4](./arquivo/diagnosticos/2026-11-24-rodada4.md).
 
 ### P-013
 
@@ -114,7 +114,7 @@ Origem: seção Pendências do status.md, [ADR 0003](./decisions/0003-grafo-de-t
 
 Usar `validar_transicao` em toda escrita de estado (C4). Hoje nenhum código muda o estado de uma conversa, só a cria no estado inicial. A primeira escrita dirigida pela classificação é a da 9.5.
 
-Origem: seção Pendências do status.md, C4 do [plano da rodada 3](./diagnosticos/2026-11-18-plano-rodada3.md).
+Origem: seção Pendências do status.md, C4 do [plano da rodada 3](./arquivo/diagnosticos/2026-11-18-plano-rodada3.md).
 
 ### P-017
 
@@ -202,27 +202,27 @@ Origem: seção Pendências do status.md, [ADR 0014](./decisions/0014-configurac
 
 ### P-030
 
-Reduzir os grants ao uso real, só com pedido explícito e ADR (regra 21 do CLAUDE.md). Inclui os grants de `app_clinicas` (item A4 do [plano](./diagnosticos/2026-11-18-plano-rodada3.md)), mantendo o UPDATE em `jobs` pelo ADR 0008, e os de `worker_jobs`, mais amplos que o uso, como o INSERT em `log_auditoria` e na sequência dela, sem uso no código ([ADR 0002](./decisions/0002-contas-de-banco.md)). Fica na 12, que endurece o isolamento, para as roles chegarem ao Supabase (etapa 15) já com o mínimo.
+Reduzir os grants ao uso real, só com pedido explícito e ADR (regra 21 do CLAUDE.md). Inclui os grants de `app_clinicas` (item A4 do [plano](./arquivo/diagnosticos/2026-11-18-plano-rodada3.md)), mantendo o UPDATE em `jobs` pelo ADR 0008, e os de `worker_jobs`, mais amplos que o uso, como o INSERT em `log_auditoria` e na sequência dela, sem uso no código ([ADR 0002](./decisions/0002-contas-de-banco.md)). Fica na 12, que endurece o isolamento, para as roles chegarem ao Supabase (etapa 15) já com o mínimo.
 
-Origem: seção Pendências do status.md, A4 do [plano da rodada 3](./diagnosticos/2026-11-18-plano-rodada3.md), [ADR 0002](./decisions/0002-contas-de-banco.md) (Consequências), [ADR 0008](./decisions/0008-conclusao-atomica-do-job.md) (Consequências).
+Origem: seção Pendências do status.md, A4 do [plano da rodada 3](./arquivo/diagnosticos/2026-11-18-plano-rodada3.md), [ADR 0002](./decisions/0002-contas-de-banco.md) (Consequências), [ADR 0008](./decisions/0008-conclusao-atomica-do-job.md) (Consequências).
 
 ### P-031
 
-Ao reduzir os grants (item acima), o teste de FKs pelo catálogo passa a usar `pg_attribute` em vez de `information_schema.columns`, que só lista colunas com privilégio da role (B15 da [rodada 4](./diagnosticos/2026-11-24-rodada4.md)).
+Ao reduzir os grants (item acima), o teste de FKs pelo catálogo passa a usar `pg_attribute` em vez de `information_schema.columns`, que só lista colunas com privilégio da role (B15 da [rodada 4](./arquivo/diagnosticos/2026-11-24-rodada4.md)).
 
-Origem: seção Pendências do status.md, B15 da [rodada 4](./diagnosticos/2026-11-24-rodada4.md). O "item acima" é a P-030.
+Origem: seção Pendências do status.md, B15 da [rodada 4](./arquivo/diagnosticos/2026-11-24-rodada4.md). O "item acima" é a P-030.
 
 ### P-032
 
 Índices das colunas filhas das FKs, índice parcial da fila e retenção de jobs (C1 e C5).
 
-Origem: seção Pendências do status.md, C1 e C5 do [plano da rodada 3](./diagnosticos/2026-11-18-plano-rodada3.md), [ADR 0007](./decisions/0007-fks-compostas-por-tenant.md) (Consequências).
+Origem: seção Pendências do status.md, C1 e C5 do [plano da rodada 3](./arquivo/diagnosticos/2026-11-18-plano-rodada3.md), [ADR 0007](./decisions/0007-fks-compostas-por-tenant.md) (Consequências).
 
 ### P-033
 
 Teste de UPDATE que move uma linha própria para outra clínica (`SET tenant_id`), recusado pelo WITH CHECK da policy (C9 da rodada 4).
 
-Origem: seção Pendências do status.md, C9 da [rodada 4](./diagnosticos/2026-11-24-rodada4.md).
+Origem: seção Pendências do status.md, C9 da [rodada 4](./arquivo/diagnosticos/2026-11-24-rodada4.md).
 
 ## Etapa 13
 
@@ -242,7 +242,7 @@ Origem: seção Pendências do status.md.
 
 `handoffs` mistura `responder_ate` (timestamptz) com `criada_em`, `notificado_em`, `assumido_em` e `devolvido_em` (timestamp sem fuso). Resolver antes de comparar o prazo com esses instantes (C10 da rodada 4).
 
-Origem: seção Pendências do status.md, C10 da [rodada 4](./diagnosticos/2026-11-24-rodada4.md).
+Origem: seção Pendências do status.md, C10 da [rodada 4](./arquivo/diagnosticos/2026-11-24-rodada4.md).
 
 ### P-037
 
@@ -314,7 +314,7 @@ Origem: seção Pendências do status.md, seção 7 da [arquitetura](./arquitetu
 
 `ON DELETE SET NULL (mensagem_id)` exige Postgres 15 ou mais. Conferir a versão do Supabase na tarefa 15.2 (C11 da rodada 4).
 
-Origem: seção Pendências do status.md, C11 da [rodada 4](./diagnosticos/2026-11-24-rodada4.md), [ADR 0007](./decisions/0007-fks-compostas-por-tenant.md) (revisão de 2026-12-01, tarefa 7.4).
+Origem: seção Pendências do status.md, C11 da [rodada 4](./arquivo/diagnosticos/2026-11-24-rodada4.md), [ADR 0007](./decisions/0007-fks-compostas-por-tenant.md) (revisão de 2026-12-01, tarefa 7.4).
 
 ## Etapa 16
 
@@ -336,7 +336,7 @@ Origem: seção Pendências do status.md, [guia de respostas](./guias_respostas/
 
 Derivar o `tenant_id` do número de destino no webhook (A7), e envio de WhatsApp como job novo, com idempotência no provedor (ADR 0008).
 
-Origem: seção Pendências do status.md, A7 do [plano da rodada 3](./diagnosticos/2026-11-18-plano-rodada3.md), [ADR 0008](./decisions/0008-conclusao-atomica-do-job.md) (Consequências).
+Origem: seção Pendências do status.md, A7 do [plano da rodada 3](./arquivo/diagnosticos/2026-11-18-plano-rodada3.md), [ADR 0008](./decisions/0008-conclusao-atomica-do-job.md) (Consequências).
 
 ### P-051
 
@@ -402,7 +402,7 @@ Origem: seção Pendências do status.md, [ADR 0011](./decisions/0011-lock-de-ag
 
 `traduzir_erro` é chamado duas vezes na falha, em `_logar_falha` e no `raise` de `anthropic_client.py`, com o mesmo cálculo para o log e para o erro. Calcular uma vez e reaproveitar.
 
-Origem: tabela "Redundância e itens sem uso" da [rodada 5](./diagnosticos/2026-11-25-rodada5.md), escrita aqui em frase a partir das colunas da tabela.
+Origem: tabela "Redundância e itens sem uso" da [rodada 5](./arquivo/diagnosticos/2026-11-25-rodada5.md), escrita aqui em frase a partir das colunas da tabela.
 
 ### P-061
 
@@ -410,7 +410,7 @@ Uma fixture de sessão que confere o login de `app_clinicas` e de `worker_jobs` 
 
 No [README](../README.md), deixar explícito que `definir_senhas` deve rodar de novo depois de mudar o `.env` ou de recriar o volume.
 
-Origem: P3 do [diagnóstico da instabilidade dos testes de concorrência](./diagnosticos/2026-11-25-instabilidade-concorrencia.md).
+Origem: P3 do [diagnóstico da instabilidade dos testes de concorrência](./arquivo/diagnosticos/2026-11-25-instabilidade-concorrencia.md).
 
 ## Resolvidas
 

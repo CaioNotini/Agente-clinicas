@@ -265,16 +265,16 @@ def test_isentos_pulam_so_a_checagem_de_pontuacao(tmp_path):
         tmp_path,
         "docs/status.md",
         "[arq](arquitetura.md) D-01 Q-01 "
-        "[d](diagnosticos/r1.md) [p](principios.md) [v](arquivo/velho.md)\n",
+        "[d](arquivo/diagnosticos/r1.md) [p](principios.md) [v](arquivo/velho.md)\n",
     )
-    escrever(tmp_path, "docs/diagnosticos/r1.md", "um — dois; [x](sumiu.md)\n")
+    escrever(tmp_path, "docs/arquivo/diagnosticos/r1.md", "um — dois; [x](sumiu.md)\n")
     escrever(tmp_path, "docs/principios.md", "regra; outra\n")
     escrever(tmp_path, "docs/arquivo/velho.md", "um — dois\n", cabecalho=False)
     verificador = vd.Verificador(tmp_path)
     problemas = verificador.executar()
     assert sorted((p.tipo, p.arquivo) for p in problemas) == [
         (vd.CABECALHO, "docs/arquivo/velho.md"),
-        (vd.LINK_QUEBRADO, "docs/diagnosticos/r1.md"),
+        (vd.LINK_QUEBRADO, "docs/arquivo/diagnosticos/r1.md"),
     ]
     assert len(verificador.isentos) == 3
     assert "Isentos da checagem de travessão e ponto e vírgula: 3" in vd.relatorio(problemas, 3)

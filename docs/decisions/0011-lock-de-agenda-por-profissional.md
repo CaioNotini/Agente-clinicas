@@ -1,7 +1,7 @@
 ```
 Papel: registra o lock de transação da agenda de cada profissional, que serializa as gravações de agendamento e evita o deadlock na constraint de exclusão.
 Entrada: docs/status.md
-Relaciona-se com: 0004-conflito-de-horario.md, 0005-ordem-por-conversa.md, 0010-llmclient.md, ../arquitetura.md (seção 7), ../diagnosticos/2026-11-25-instabilidade-concorrencia.md, ../../app/agenda/agenda_propria.py, ../../app/agenda/servico.py, ../../tests/concurrency/test_servico_concorrencia.py, ../../tests/integration/test_agenda_propria.py, ../../tests/isolation/test_isolation_rls.py, ../../tests/integration/test_servico_agendamento.py
+Relaciona-se com: 0004-conflito-de-horario.md, 0005-ordem-por-conversa.md, 0010-llmclient.md, ../arquitetura.md (seção 7), ../arquivo/diagnosticos/2026-11-25-instabilidade-concorrencia.md, ../../app/agenda/agenda_propria.py, ../../app/agenda/servico.py, ../../tests/concurrency/test_servico_concorrencia.py, ../../tests/integration/test_agenda_propria.py, ../../tests/isolation/test_isolation_rls.py, ../../tests/integration/test_servico_agendamento.py
 ```
 
 # 0011: Lock de agenda por profissional
@@ -10,7 +10,7 @@ Relaciona-se com: 0004-conflito-de-horario.md, 0005-ordem-por-conversa.md, 0010-
 
 O [ADR 0004](./0004-conflito-de-horario.md) garante o conflito de horário com uma constraint `EXCLUDE` em `agendamentos`. O lock da conversa ([ADR 0005](./0005-ordem-por-conversa.md)) não serializa contatos diferentes.
 
-O [diagnóstico de 2026-11-25](../diagnosticos/2026-11-25-instabilidade-concorrencia.md) mostrou o que acontece quando 3 ou mais contatos pedem o mesmo horário ao mesmo tempo:
+O [diagnóstico de 2026-11-25](../arquivo/diagnosticos/2026-11-25-instabilidade-concorrencia.md) mostrou o que acontece quando 3 ou mais contatos pedem o mesmo horário ao mesmo tempo:
 
 - Cada INSERT grava a linha e só depois procura conflitos. Duas gravações simultâneas esperam uma pela outra, e o Postgres aborta uma com `40P01` depois de `deadlock_timeout` (1 s).
 - A nova tentativa do serviço forma outro ciclo. Depois de 3 tentativas, o `40P01` saía do serviço como `OperationalError` cru, contra o contrato do ADR 0004.

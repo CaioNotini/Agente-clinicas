@@ -8,7 +8,7 @@ Relaciona-se com: 0002-contas-de-banco.md, 0004-conflito-de-horario.md, 0013-con
 
 ## Contexto
 
-O item A1 do [plano de 2026-11-18](../diagnosticos/2026-11-18-plano-rodada3.md) apontou que as FKs entre tabelas de clínica referenciam só o `id` do registro pai. A verificação de FK do Postgres ignora o RLS. Então uma sessão `app_clinicas` da clínica A grava uma linha que aponta para um registro da clínica B, desde que o `id` exista, mesmo invisível para A.
+O item A1 do [plano de 2026-11-18](../arquivo/diagnosticos/2026-11-18-plano-rodada3.md) apontou que as FKs entre tabelas de clínica referenciam só o `id` do registro pai. A verificação de FK do Postgres ignora o RLS. Então uma sessão `app_clinicas` da clínica A grava uma linha que aponta para um registro da clínica B, desde que o `id` exista, mesmo invisível para A.
 
 Isso foi confirmado em 2026-11-18 por [`test_fk_tenant.py`](../../tests/isolation/test_fk_tenant.py). As 6 inserções e as 6 alterações com o registro pai de outra clínica passaram, e os 6 controles com registros da própria clínica também. FKs afetadas:
 
