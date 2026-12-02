@@ -16,11 +16,11 @@ from sqlalchemy import (
     CheckConstraint,
     Column,
     DateTime,
-    Float,
     ForeignKey,
     ForeignKeyConstraint,
     Index,
     Integer,
+    Numeric,
     String,
     Time,
     UniqueConstraint,
@@ -55,6 +55,8 @@ class Clinica(Base):
     handoff_prazo_resposta_minutos = Column(Integer)
     # NULL em texto significa usar um texto padrao neutro.
     handoff_texto_paciente = Column(String(500))
+    # Endereco da clinica, mostrado pela ficha e usado nos lembretes (ADR 0014)
+    endereco = Column(String(300))
     ativo = Column(Boolean, default=True)
     criada_em = Column(DateTime, server_default=func.now())
 
@@ -86,13 +88,26 @@ class Servico(Base):
     )
     nome = Column(String(200), nullable=False)
     duracao_minutos = Column(Integer, default=30)
-    preco = Column(Float)
+    preco = Column(Numeric(10, 2))
+    # Como ler o preco (ADR 0014): 'fixo' e 'a_partir_de' exigem preco,
+    # 'sob_avaliacao' e tipo nulo exigem preco nulo. Garantido pelo CHECK.
+    tipo_preco = Column(String(20))
     ativo = Column(Boolean, default=True)
     criada_em = Column(DateTime, server_default=func.now())
 
     __table_args__ = (
         # Alvo das FKs compostas por tenant (ADR 0007)
         UniqueConstraint("tenant_id", "id", name="uq_servicos_tenant_id_id"),
+        CheckConstraint("preco >= 0", name="ck_servicos_preco_nao_negativo"),
+        CheckConstraint(
+            # CASE e nao OR: com tipo_preco nulo, "tipo_preco IN (...)" vale NULL, e um
+            # CHECK que vale NULL deixa a linha passar.
+            "CASE WHEN tipo_preco IS NULL THEN preco IS NULL "
+            "WHEN tipo_preco IN ('fixo', 'a_partir_de') THEN preco IS NOT NULL "
+            "WHEN tipo_preco = 'sob_avaliacao' THEN preco IS NULL "
+            "ELSE false END",
+            name="ck_servicos_tipo_preco",
+        ),
     )
 
 
@@ -118,6 +133,57 @@ class HorarioTrabalho(Base):
             ["profissionais.tenant_id", "profissionais.id"],
             name="fk_horarios_trabalho_profissional_id_tenant",
         ),
+    )
+
+
+# Horario de funcionamento da clinica, que informa o paciente. A disponibilidade da
+# agenda continua vindo de horarios_trabalho, do profissional (ADR 0014).
+class HorarioFuncionamento(Base):
+    __tablename__ = "horarios_funcionamento"
+
+    id = Column(Integer, primary_key=True)
+    tenant_id = Column(
+        UUID(as_uuid=True), ForeignKey("clinicas.tenant_id"), nullable=False
+    )
+    # 0 = segunda, 6 = domingo, igual a horarios_trabalho e ao weekday() do Python
+    dia_semana = Column(Integer, nullable=False)
+    hora_inicio = Column(Time, nullable=False)
+    hora_fim = Column(Time, nullable=False)
+    ativo = Column(Boolean, nullable=False, server_default=text("true"))
+    criada_em = Column(DateTime, server_default=func.now())
+
+    __table_args__ = (
+        CheckConstraint("dia_semana BETWEEN 0 AND 6", name="ck_horarios_funcionamento_dia"),
+        CheckConstraint("hora_fim > hora_inicio", name="ck_horarios_funcionamento_intervalo"),
+        # Faixas ativas da mesma clinica no mesmo dia nao se sobrepoem. Semiaberto,
+        # entao faixas encostadas passam. faixa_horaria e o range de time criado na
+        # migration e3b7a1c9d402.
+        ExcludeConstraint(
+            ("tenant_id", "="),
+            ("dia_semana", "="),
+            (text("faixa_horaria(hora_inicio, hora_fim)"), "&&"),
+            using="gist",
+            where=text("ativo"),
+            name="ex_horarios_funcionamento_sobreposicao",
+        ),
+        Index("idx_horarios_funcionamento_tenant", "tenant_id"),
+    )
+
+
+# Convenios aceitos pela clinica (ADR 0014)
+class Convenio(Base):
+    __tablename__ = "convenios"
+
+    id = Column(Integer, primary_key=True)
+    tenant_id = Column(
+        UUID(as_uuid=True), ForeignKey("clinicas.tenant_id"), nullable=False
+    )
+    nome = Column(String(200), nullable=False)
+    ativo = Column(Boolean, nullable=False, server_default=text("true"))
+    criada_em = Column(DateTime, server_default=func.now())
+
+    __table_args__ = (
+        UniqueConstraint("tenant_id", "nome", name="uq_convenios_tenant_nome"),
     )
 
 

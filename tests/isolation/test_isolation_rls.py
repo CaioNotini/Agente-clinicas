@@ -36,6 +36,8 @@ TABELAS_TENANT = [
     "agendamentos",
     "servicos",
     "profissionais",
+    "horarios_funcionamento",
+    "convenios",
     "clinicas",
 ]
 
@@ -72,6 +74,10 @@ def _colunas_minimas(tabela, tenant):
             "inicio": "2027-01-10 10:00:00+00", "fim": "2027-01-10 10:30:00+00",
             "status": "agendado",
         },
+        # Dia e horario sem sobreposicao com a faixa semeada (dia 0), para o unico
+        # erro possivel ser o RLS
+        "horarios_funcionamento": {"dia_semana": 6, "hora_inicio": "08:00", "hora_fim": "12:00"},
+        "convenios": {"nome": "Convenio Intruso"},
     }
     valores = {**base, **extras.get(tabela, {})}
     nomes = ", ".join(valores.keys())
@@ -153,6 +159,18 @@ def _semear(conexao, tenant):
     conexao.execute(
         text("INSERT INTO handoffs (tenant_id, conversa_id, motivo) VALUES (:t, :c, 'urgencia')"),
         {"t": str(tenant), "c": conversa},
+    )
+    # Dados administrativos da clinica (tarefa 8.5)
+    conexao.execute(
+        text(
+            "INSERT INTO horarios_funcionamento (tenant_id, dia_semana, hora_inicio, hora_fim) "
+            "VALUES (:t, 0, '08:00', '18:00')"
+        ),
+        {"t": str(tenant)},
+    )
+    conexao.execute(
+        text("INSERT INTO convenios (tenant_id, nome) VALUES (:t, 'Convenio Exemplo')"),
+        {"t": str(tenant)},
     )
     # Consentimento e pedido de privacidade
     conexao.execute(

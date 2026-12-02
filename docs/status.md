@@ -27,6 +27,7 @@ As pendências de cada etapa estão em [pendencias.md](./pendencias.md). As que 
 
 ## Pendências de documentação
 
+- Tarefa 8.5 (migration `e3b7a1c9d402`): `horarios_funcionamento` com o tipo `faixa_horaria` e a EXCLUDE de faixas ativas sobrepostas, `convenios`, `clinicas.endereco`, `servicos.preco` em `Numeric(10,2)` e `servicos.tipo_preco` (`fixo`, `a_partir_de`, `sob_avaliacao`), decidido em 2026-12-02. Afeta a revisão do [ADR 0014](./decisions/0014-configuracao-da-clinica.md), o [modelo de dados](./arquitetura/modelo-de-dados.md) e [verificacao.md](./verificacao.md).
 - [`estudo.md`](./estudo.md), seção 4, cita um "endpoint de chat de teste" que nenhuma etapa prevê.
 - Sobreposições entre [`estudo.md`](./estudo.md) e [`arquitetura/componentes.md`](./arquitetura/componentes.md), levantadas na fase 2 da reorganização, sem nada apagado:
   - Repetidos: tabela de stack, interfaces e classes concretas, ponto de troca na migração, rede do banco, as duas travas e a fila, segredos, embeddings e pgvector.

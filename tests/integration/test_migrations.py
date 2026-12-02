@@ -125,3 +125,68 @@ def test_downgrade_de_mensagens_volta_ao_estado_original(banco_temporario):
     resultado = _alembic(banco_temporario, "upgrade", "head")
     assert resultado.returncode == 0, resultado.stderr[-2000:]
     assert _constraints_de_mensagens(banco_temporario) == HEAD_MENSAGENS
+
+
+def _executar(banco, sql, parametros=None):
+    url = make_url(MIGRATION_DATABASE_URL).set(database=banco)
+    engine = create_engine(url, poolclass=NullPool)
+    try:
+        with engine.begin() as conexao:
+            conexao.execute(text(sql), parametros or {})
+    finally:
+        engine.dispose()
+
+
+def _precos(banco):
+    return _consultar(banco, "SELECT nome, preco FROM servicos ORDER BY nome")
+
+
+def _existe(banco, sql):
+    return _consultar(banco, sql)[0][0]
+
+
+@pytest.mark.timeout(240)
+def test_dados_administrativos_convertem_preco_e_desfazem_no_downgrade(banco_temporario):
+    """Tarefa 8.5: preco Float gravado antes vira Numeric(10,2) fixo, e o downgrade
+    devolve Float sem as tabelas, o tipo faixa_horaria e as colunas novas."""
+    resultado = _alembic(banco_temporario, "upgrade", "a5587f532a88")
+    assert resultado.returncode == 0, resultado.stderr[-2000:]
+    tenant = str(uuid.uuid4())
+    _executar(banco_temporario, "INSERT INTO clinicas (tenant_id, nome) VALUES (:t, 'C')", {"t": tenant})
+    _executar(
+        banco_temporario,
+        "INSERT INTO servicos (tenant_id, nome, preco) VALUES "
+        "(:t, 'a_com_preco', 249.999), (:t, 'b_sem_preco', NULL)",
+        {"t": tenant},
+    )
+
+    resultado = _alembic(banco_temporario, "upgrade", "e3b7a1c9d402")
+    assert resultado.returncode == 0, resultado.stderr[-2000:]
+    assert _consultar(
+        banco_temporario, "SELECT nome, preco::text, tipo_preco FROM servicos ORDER BY nome"
+    ) == [("a_com_preco", "250.00", "fixo"), ("b_sem_preco", None, None)]
+
+    resultado = _alembic(banco_temporario, "downgrade", "a5587f532a88")
+    assert resultado.returncode == 0, resultado.stderr[-2000:]
+    assert _precos(banco_temporario) == [("a_com_preco", 250.0), ("b_sem_preco", None)]
+    assert _existe(
+        banco_temporario,
+        "SELECT data_type FROM information_schema.columns "
+        "WHERE table_name = 'servicos' AND column_name = 'preco'",
+    ) == "double precision"
+    assert not _existe(
+        banco_temporario,
+        "SELECT count(*) FROM information_schema.columns WHERE "
+        "(table_name = 'servicos' AND column_name = 'tipo_preco') "
+        "OR (table_name = 'clinicas' AND column_name = 'endereco')",
+    )
+    assert _existe(
+        banco_temporario,
+        "SELECT to_regclass('horarios_funcionamento') IS NULL "
+        "AND to_regclass('convenios') IS NULL AND to_regtype('faixa_horaria') IS NULL",
+    )
+    # btree_gist fica para a EXCLUDE de agendamentos
+    assert _existe(banco_temporario, "SELECT count(*) FROM pg_extension WHERE extname = 'btree_gist'") == 1
+
+    resultado = _alembic(banco_temporario, "upgrade", "head")
+    assert resultado.returncode == 0, resultado.stderr[-2000:]
