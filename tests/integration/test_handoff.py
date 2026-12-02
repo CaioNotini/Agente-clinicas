@@ -120,7 +120,7 @@ def test_prazo_nao_positivo_e_tratado_como_nao_informado(cenarios, prazo):
 
 
 def test_handoff_nao_muda_o_estado_da_conversa(cenarios):
-    """A 5.4 so grava (etapas.md). O estado e o human_mode ficam como estavam."""
+    """A 5.4 so grava (docs/etapas/concluidas.md). O estado e o human_mode ficam como estavam."""
     tenant = cenarios["equipe"]["tenant"]
     with conversa_travada(tenant, CONTATO):
         pass  # cria a conversa

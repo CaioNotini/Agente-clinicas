@@ -38,7 +38,7 @@ O tratamento está nos itens A6 e B1.
 ## Estado das etapas
 
 - [status.md](../status.md) diz que a etapa ativa é a 4, parcial, e que a 5 não foi iniciada.
-- Esta branch já tem a 5.5 e a 5.1. [etapas.md:154](../etapas.md#L154) prevê a 5.5 antes da 5.1, mas não prevê começar a 5 antes de concluir a 4.
+- Esta branch já tem a 5.5 e a 5.1. [etapas.md:154](../etapas/concluidas.md#L101) prevê a 5.5 antes da 5.1, mas não prevê começar a 5 antes de concluir a 4.
 - Esse desvio precisa de decisão do desenvolvedor: registrar como exceção ou pausar a etapa 5. Item B10.
 
 ## Grupo A: exige decisão de schema ou arquitetura e ADR

@@ -1,7 +1,7 @@
 """Abertura de handoff da tarefa 5.4 (ADR 0009).
 
 Nesta etapa o handoff so e gravado em handoffs. O estado da conversa e o human_mode
-nao mudam (docs/etapas.md, tarefa 5.4), e o aviso ao responsavel so e enviado a
+nao mudam (docs/etapas/concluidas.md, tarefa 5.4), e o aviso ao responsavel so e enviado a
 partir da etapa 13.
 
 Destino previsto: notificado_para recebe clinicas.telefone_plantao e
