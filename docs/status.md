@@ -30,8 +30,6 @@ As pendências de cada etapa estão em [pendencias.md](./pendencias.md). As que 
 - [`estudo.md`](./estudo.md), seção 4, cita um "endpoint de chat de teste" que nenhuma etapa prevê.
 - A pergunta em aberto do [ADR 0011](./decisions/0011-lock-de-agenda-por-profissional.md), sobre por que a remarcação concorrente não sofre deadlock sem o lock, vira Q-NN na fase 2 da reorganização dos docs.
 - Na fase 2 da reorganização, `DONOS_ID` de `scripts/verificar_docs.py` passa a apontar para `arquitetura/questoes.md` e `arquitetura/decisoes.md`. Na fase 6, `principios.md` sai de `ISENTOS_PONTUACAO`. O script ainda não é citado nos documentos.
-- O CLAUDE.md proposto para a fase 7 renumera as regras. A aprovação do uso da API da Anthropic passa da regra 22 para a 13, e a regra 22 é citada no `status.md`, nos ADRs, no código e nos testes.
-
 ## Mapa
 
 - [`pendencias.md`](./pendencias.md): todas as pendências, por etapa, com P-NNN. Abrir ao planejar uma etapa ou ao resolver uma pendência.
