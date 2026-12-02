@@ -119,7 +119,7 @@ Origem: terceira execução do grupo de ajuste da tarefa 8.9, decidida pelo dese
 
 ### P-068
 
-Prioridade alta. Na 4ª rodada de ajuste da 8.9 (prompt `861f5d635f33`), o par-03 ("vcs abrem no feriado de carnaval?") recebeu `tem_informacao` verdadeiro numa resposta que diz não ter a informação. O texto do modelo foi honesto, mas o paciente recebeu esse texto em vez da mensagem fixa de sem informação. A garantia do texto fixo depende dessa marcação do modelo. Avaliar uma conferência no código, como uma segunda chamada ou uma regra sobre a resposta, antes do piloto.
+Prioridade alta. Na 4ª rodada de ajuste da 8.9 (prompt `861f5d635f33`), o par-03 ("vcs abrem no feriado de carnaval?") recebeu `tem_informacao` verdadeiro numa resposta que diz não ter a informação. O texto do modelo foi honesto, mas o paciente recebeu esse texto em vez da mensagem fixa de sem informação. A garantia do texto fixo depende dessa marcação do modelo. Avaliar uma conferência no código, como uma segunda chamada ou uma regra sobre a resposta, antes do piloto. O mesmo padrão apareceu na validação, no sem-04 (elevador e acessibilidade), que ainda acrescentou o endereço.
 
 Origem: quarta execução do grupo de ajuste da tarefa 8.9, decidida pelo desenvolvedor em 2026-12-02.
 
