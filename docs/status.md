@@ -75,6 +75,10 @@ O que o código garante hoje, com a decisão de cada ponto:
 - 9: configuração de cadastro, com os campos pedidos e a obrigatoriedade, e atendimento de menores, em colunas e tabela do [ADR 0014](./decisions/0014-configuracao-da-clinica.md).
 - 11: tempo de espera da confirmação do lembrete, numa coluna de `clinicas` ([ADR 0014](./decisions/0014-configuracao-da-clinica.md)).
 - 14: textos próprios das mensagens fixas, numa tabela por clínica e tipo de mensagem, mantido o conteúdo mínimo da urgência ([ADR 0014](./decisions/0014-configuracao-da-clinica.md)).
+- 14: preenchimento dos dados pela clínica, com revisão do nosso time antes de entrar no banco (revisão de 2026-12-01 do [ADR 0014](./decisions/0014-configuracao-da-clinica.md)). As tabelas guardam só o conteúdo aprovado, e o que a clínica envia fica num registro de revisão separado. A categoria `permitido` ou `bloqueado` do texto livre é definida pelo nosso time, nunca pela clínica, e o texto só entra no contexto depois de aprovado.
+- 14: limite de tamanho no preenchimento, por entrada e no total, alinhado ao gatilho de 8.000 tokens do [ADR 0015](./decisions/0015-conteudo-da-clinica-no-contexto.md).
+- 14: histórico das aprovações, com quem aprovou, quando, o valor anterior e o novo, para responder por uma informação errada dada pelo agente.
+- 14: feriados e outros dias sem expediente da clínica, que afetam a ficha e a disponibilidade.
 - 17: ADR do provedor de transcrição de áudio (Whisper local no estudo, Amazon Transcribe no MVP).
 - 9: nenhuma chamada ao LLM entre o INSERT de agendamento e o commit da transação. O lock da agenda do profissional fica até o commit, e a espera dos outros pacientes passaria do `lock_timeout` ([ADR 0011](./decisions/0011-lock-de-agenda-por-profissional.md)). O texto de resposta é gerado antes da gravação ou depois do commit.
 - 9: o timeout do LLM é por chamada. Um job com várias chamadas (classificação e function calling) pode somar mais que os 300 s do limite de órfão ([ADR 0010](./decisions/0010-llmclient.md)).

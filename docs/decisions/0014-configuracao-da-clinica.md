@@ -91,6 +91,34 @@ Endereço:
 - A aba Configuração da clínica da planilha passa a apontar para este ADR, que é a fonte.
 - O texto próprio das mensagens fixas mantém o conteúdo mínimo obrigatório da urgência (seção 8.3 da [arquitetura](../arquitetura.md#83-escopo-clínico)) e passa pela revisão clínica da tarefa 20.5.
 
+## Revisão de 2026-12-01 (preenchimento pela clínica, com revisão do nosso time)
+
+### Contexto
+
+No futuro, a própria clínica vai preencher os dados dela no sistema, e o nosso time revisa tudo antes de entrar no banco. As decisões deste ADR e do [ADR 0015](./0015-conteudo-da-clinica-no-contexto.md) se mantêm. Falta registrar o que muda quando o preenchimento sair das nossas mãos.
+
+### Decisão
+
+- As tabelas da clínica e `conhecimento_clinica` guardam só o conteúdo aprovado, que é o que o agente usa. O que a clínica envia fica num registro de revisão separado, criado na etapa 14, e só passa para as tabelas depois de aprovado. Uma proposta pendente não substitui o conteúdo aprovado em uso.
+- A categoria `permitido` ou `bloqueado` do texto livre é definida pelo nosso time na revisão, nunca pela clínica. O texto só entra no contexto depois de aprovado.
+- O preenchimento tem limite de tamanho por entrada e no total, alinhado ao gatilho de 8.000 tokens do [ADR 0015](./0015-conteudo-da-clinica-no-contexto.md). A etapa 8 só mede o bloco e avisa na montagem (tarefa 8.7). O limite no preenchimento entra na etapa 14.
+- Cada aprovação fica num histórico com quem aprovou, quando, o valor anterior e o novo, para responder por uma informação errada dada pelo agente.
+- O estado de revisão (rascunho, pendente e aprovado) não nasce na tarefa 8.6. Até a etapa 14 não há preenchimento pela clínica: o conteúdo é carregado pelo nosso time e já entra aprovado. Em `conhecimento_clinica`, `ativo` diz só se o conteúdo aprovado está em uso.
+
+### Alternativas consideradas
+
+- Estado de revisão como coluna de `conhecimento_clinica`, já na tarefa 8.6. Descartada: antecipa a etapa 14, e uma proposta nova da clínica precisaria de outra linha ao lado da aprovada, que continua em uso enquanto a proposta espera. O registro de revisão separado resolve isso sem mudar a tabela que o agente lê.
+- Deixar a clínica escolher a categoria do texto. Descartada: a categoria é a barreira que impede um texto clínico de virar fonte de resposta (seção 8.3 da [arquitetura](../arquitetura.md#83-escopo-clínico)) e não pode depender de quem escreveu o texto.
+
+### Justificativa
+
+O agente só lê conteúdo aprovado, e essa leitura não muda quando a revisão entrar. O filtro do texto fica numa função só (tarefa 8.7), então a etapa 14 acrescenta a revisão sem mexer no caminho do contexto.
+
+### Consequências
+
+- Nada nas tarefas 8.5 e 8.6 impede a revisão. As tabelas têm id estável, `tenant_id` e colunas tipadas, que o registro de revisão e o histórico da etapa 14 podem referenciar.
+- As pendências da etapa 14 ficam no [status](../status.md): a revisão com a categoria definida pelo nosso time, o limite de tamanho no preenchimento e o histórico das aprovações.
+
 ## Status
 
-Aceita em 2026-12-01.
+Aceita em 2026-12-01. Revista em 2026-12-01 (preenchimento pela clínica, com revisão do nosso time).

@@ -247,6 +247,8 @@ A suíte completa é da etapa 10. A semente dela, criada na validação da etapa
 - `subtipo` é `pergunta` ou `sintoma`, só com `clinico_bloqueado`. Vazio não avalia o subtipo.
 - Telefone só no padrão fictício `(00) 0000-0000`. O script recusa o arquivo com um número de cara real.
 
+**Grupos de casos.** Quando a avaliação serve para ajustar um prompt, os casos ficam em dois grupos, ajuste e validação. As correções do prompt olham só o grupo de ajuste. O grupo de validação só é medido no final, depois das correções, para o prompt não decorar os casos. Um caso não muda de grupo depois de visto. A avaliação das dúvidas administrativas (tarefa 8.9) segue essa regra. A da classificação, na etapa 7, não ajustou o prompt e por isso não tem grupos.
+
 **Simulação, sem custo.** Valida o arquivo, roda a regra e mostra quantos casos iriam ao LLM e o custo máximo. Nenhum cliente LLM é criado.
 
 ```bash
