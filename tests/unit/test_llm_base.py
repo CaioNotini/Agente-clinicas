@@ -39,3 +39,17 @@ def test_resposta_llm_carrega_a_telemetria():
     assert resposta.tokens_saida == 5
     assert resposta.latencia_ms == 12
     assert resposta.chamadas_ferramenta[0].nome == "criar"
+
+
+def test_resposta_llm_sem_cache_tem_tokens_de_cache_zerados():
+    resposta = RespostaLLM(
+        texto="oi",
+        chamadas_ferramenta=(),
+        motivo_parada="end_turn",
+        tokens_entrada=3,
+        tokens_saida=5,
+        latencia_ms=12,
+        modelo="modelo-x",
+        id_requisicao="req_1",
+    )
+    assert (resposta.tokens_cache_escrita, resposta.tokens_cache_leitura) == (0, 0)

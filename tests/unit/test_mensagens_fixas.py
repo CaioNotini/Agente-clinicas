@@ -9,11 +9,15 @@ import pytest
 
 from app.mensagens import fixas
 from app.mensagens.fixas import (
+    DESTINO_PADRAO,
     HANDOFF_TEXTO_PACIENTE_PADRAO,
     MENSAGEM_CLINICO_BLOQUEADO,
+    MENSAGEM_SEM_INFORMACAO,
+    MENSAGEM_SEM_INFORMACAO_PARCIAL,
     MENSAGEM_URGENCIA,
     MENSAGENS_FIXAS,
     contem_apenas_latino,
+    montar_sem_informacao,
     montar_texto_handoff_paciente,
 )
 
@@ -136,3 +140,45 @@ def test_handoff_informa_prazo_quando_a_clinica_define():
 def test_handoff_nao_informa_prazo_quando_nulo():
     saida = montar_texto_handoff_paciente(None, None)
     assert "prazo" not in saida.lower()
+
+
+# --- sem informacao (decisao 2, tarefa 8.8) -------------------------------------
+
+OPCOES = "1 Sim, encaminhar" + chr(10) + "2 Seguir com o atendimento"
+
+
+def test_sem_informacao_com_o_destino_padrao():
+    assert montar_sem_informacao() == (
+        "Não tenho essa informação por aqui. Quer que eu passe sua pergunta para a "
+        "equipe da clínica? Ou, se preferir, podemos seguir com seu atendimento."
+        + chr(10)
+        + OPCOES
+    )
+
+
+def test_sem_informacao_parcial_fala_do_outro_topico():
+    assert montar_sem_informacao(parcial=True) == (
+        "Em relação ao outro tópico, não tenho essa informação por aqui. Quer que eu "
+        "passe sua pergunta para a equipe da clínica? Ou, se preferir, podemos seguir "
+        "com seu atendimento." + chr(10) + OPCOES
+    )
+
+
+@pytest.mark.parametrize("parcial", [False, True])
+def test_sem_informacao_usa_o_destino_dado(parcial):
+    texto = montar_sem_informacao("o Dr. Teste", parcial=parcial)
+    assert "para o Dr. Teste?" in texto
+    assert DESTINO_PADRAO not in texto
+    assert "{" not in texto and texto.endswith(OPCOES)
+
+
+@pytest.mark.parametrize("parcial", [False, True])
+def test_sem_informacao_oferece_sem_prometer_handoff(parcial):
+    """Decisao 27: oferece a escolha, sem dizer que ja encaminhou."""
+    texto = montar_sem_informacao(parcial=parcial).lower()
+    assert not [termo for termo in PROIBIDOS if termo in texto]
+
+
+def test_sem_informacao_esta_no_teste_de_charset():
+    assert MENSAGENS_FIXAS["MENSAGEM_SEM_INFORMACAO"] == MENSAGEM_SEM_INFORMACAO
+    assert MENSAGENS_FIXAS["MENSAGEM_SEM_INFORMACAO_PARCIAL"] == MENSAGEM_SEM_INFORMACAO_PARCIAL

@@ -270,3 +270,72 @@ def test_sem_esquema_saida_chama_o_sdk_como_antes():
         "messages": [{"role": "user", "content": "oi"}],
         "tools": [],
     }
+
+
+# --- contexto_cacheado e prompt caching (tarefa 8.8) -----------------------
+
+
+def test_contexto_cacheado_vai_antes_das_mensagens_com_o_marcador_de_cache():
+    sdk = _SdkFalso(resposta=_Mensagem([_BlocoTexto("ok")]))
+    cliente = AnthropicClient(sdk, _CONFIG)
+
+    cliente.completar(
+        tenant_id="t_1",
+        system="s",
+        mensagens=[{"role": "user", "content": "qual o preco?"}],
+        contexto_cacheado="bloco da clinica",
+    )
+
+    assert sdk.chamada["system"] == "s"
+    assert sdk.chamada["messages"] == [
+        {
+            "role": "user",
+            "content": [
+                {
+                    "type": "text",
+                    "text": "bloco da clinica",
+                    "cache_control": {"type": "ephemeral"},
+                }
+            ],
+        },
+        {"role": "user", "content": "qual o preco?"},
+    ]
+
+
+def test_contexto_cacheado_nao_altera_a_lista_recebida():
+    mensagens = [{"role": "user", "content": "oi"}]
+    sdk = _SdkFalso(resposta=_Mensagem([_BlocoTexto("ok")]))
+    AnthropicClient(sdk, _CONFIG).completar(
+        tenant_id="t_1", system="s", mensagens=mensagens, contexto_cacheado="bloco"
+    )
+    assert mensagens == [{"role": "user", "content": "oi"}]
+
+
+def test_contexto_vazio_ainda_vai_ao_sdk():
+    """So None desliga o contexto. Texto vazio e erro de quem chama, e a API o recusa."""
+    sdk = _SdkFalso(resposta=_Mensagem([_BlocoTexto("ok")]))
+    AnthropicClient(sdk, _CONFIG).completar(
+        tenant_id="t_1", system="s", mensagens=[], contexto_cacheado=""
+    )
+    assert len(sdk.chamada["messages"]) == 1
+
+
+class _UsoComCache(_Uso):
+    def __init__(self, escrita, leitura):
+        super().__init__(7, 3)
+        self.cache_creation_input_tokens = escrita
+        self.cache_read_input_tokens = leitura
+
+
+@pytest.mark.parametrize(
+    "escrita, leitura, esperado",
+    [(900, 0, (900, 0)), (0, 900, (0, 900)), (None, None, (0, 0))],
+)
+def test_normaliza_tokens_de_cache(escrita, leitura, esperado):
+    mensagem = _Mensagem([_BlocoTexto("ok")])
+    mensagem.usage = _UsoComCache(escrita, leitura)
+    resp = AnthropicClient(_SdkFalso(resposta=mensagem), _CONFIG).completar(
+        tenant_id="t_1", system="s", mensagens=[]
+    )
+    assert (resp.tokens_cache_escrita, resp.tokens_cache_leitura) == esperado
+    assert (resp.tokens_entrada, resp.tokens_saida) == (7, 3)

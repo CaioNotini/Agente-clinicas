@@ -183,3 +183,22 @@ def test_falha_nao_loga_conteudo_sensivel_nem_str_do_erro():
             _chamar(_SdkFalso(erro=_erro_status(400)))
     _sem_conteudo_sensivel(logs)
     assert "corpo sensivel do sdk" not in repr(logs)
+
+
+def test_sucesso_loga_os_tokens_de_cache_sem_o_contexto():
+    """Tarefa 8.8: o log leva os tokens de cache, nunca o texto do contexto."""
+    mensagem = _Mensagem()
+    mensagem.usage.cache_creation_input_tokens = 800
+    mensagem.usage.cache_read_input_tokens = 0
+    with capture_logs() as logs:
+        AnthropicClient(_SdkFalso(resposta=mensagem), _CONFIG).completar(
+            tenant_id="t_log",
+            system=SYSTEM,
+            mensagens=_mensagens(),
+            contexto_cacheado="CONTEXTO-SECRETO",
+        )
+    evento = next(log for log in logs if log["event"] == "llm_chamada")
+    assert evento["tokens_cache_escrita"] == 800
+    assert evento["tokens_cache_leitura"] == 0
+    assert "CONTEXTO-SECRETO" not in repr(logs)
+    _sem_conteudo_sensivel(logs)

@@ -13,7 +13,16 @@ class ClienteFalso(LLMClient):
         self.erro = erro
         self.chamadas = []
 
-    def completar(self, *, tenant_id, system, mensagens, ferramentas=None, esquema_saida=None):
+    def completar(
+        self,
+        *,
+        tenant_id,
+        system,
+        mensagens,
+        ferramentas=None,
+        esquema_saida=None,
+        contexto_cacheado=None,
+    ):
         self.chamadas.append(
             {
                 "tenant_id": tenant_id,
@@ -21,6 +30,7 @@ class ClienteFalso(LLMClient):
                 "mensagens": mensagens,
                 "ferramentas": ferramentas,
                 "esquema_saida": esquema_saida,
+                "contexto_cacheado": contexto_cacheado,
             }
         )
         if self.erro is not None:

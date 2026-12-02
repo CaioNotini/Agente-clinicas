@@ -68,12 +68,13 @@ class AnthropicClient(LLMClient):
         mensagens: list,
         ferramentas=None,
         esquema_saida=None,
+        contexto_cacheado=None,
     ) -> RespostaLLM:
         parametros = {
             "model": self._config.modelo,
             "max_tokens": self._config.max_tokens,
             "system": system,
-            "messages": mensagens,
+            "messages": _com_contexto(contexto_cacheado, mensagens),
             "tools": ferramentas or [],
         }
         # Saida estruturada (tarefa 7.2). Sem esquema, output_config nem e enviado e
@@ -103,6 +104,8 @@ class AnthropicClient(LLMClient):
             latencia_ms=resultado.latencia_ms,
             motivo_parada=resultado.motivo_parada,
             id_requisicao=resultado.id_requisicao,
+            tokens_cache_escrita=resultado.tokens_cache_escrita,
+            tokens_cache_leitura=resultado.tokens_cache_leitura,
         )
         return resultado
 
@@ -121,6 +124,23 @@ class AnthropicClient(LLMClient):
             if exc.request_id:
                 campos["id_requisicao"] = exc.request_id
         log_estruturado.warning("llm_chamada_falhou", **campos)
+
+
+def _com_contexto(contexto_cacheado, mensagens: list) -> list:
+    """Poe o contexto numa mensagem user antes das demais, com o marcador de cache.
+
+    O prefixo que entra no cache e o system mais este bloco (ADR 0015). Ele fica numa
+    mensagem user, e nao no system, porque o conteudo da clinica e dado, nunca
+    instrucao. A mensagem user seguinte e somada a esta pela API, no mesmo turno.
+    """
+    if contexto_cacheado is None:
+        return mensagens
+    bloco = {
+        "type": "text",
+        "text": contexto_cacheado,
+        "cache_control": {"type": "ephemeral"},
+    }
+    return [{"role": "user", "content": [bloco]}, *mensagens]
 
 
 def _normalizar(resposta, latencia_ms: int) -> RespostaLLM:
@@ -143,4 +163,11 @@ def _normalizar(resposta, latencia_ms: int) -> RespostaLLM:
         latencia_ms=latencia_ms,
         modelo=resposta.model,
         id_requisicao=resposta._request_id,
+        # O SDK devolve None quando a chamada nao usa cache
+        tokens_cache_escrita=getattr(
+            resposta.usage, "cache_creation_input_tokens", None
+        )
+        or 0,
+        tokens_cache_leitura=getattr(resposta.usage, "cache_read_input_tokens", None)
+        or 0,
     )

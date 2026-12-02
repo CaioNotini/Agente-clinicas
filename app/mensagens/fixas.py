@@ -28,6 +28,27 @@ MENSAGEM_CLINICO_BLOQUEADO = (
     + MENSAGEM_OFERTA_ATENDIMENTO
 )
 
+# Pergunta administrativa sem resposta no conteudo da clinica (decisao 2, tarefa 8.8).
+# O agente nao inventa: diz que nao tem e oferece as duas opcoes, sem abrir handoff.
+# {destino} e quem recebe o encaminhamento. Ate a P-004 (destinatario padrao do
+# handoff, antes da etapa 9), vale DESTINO_PADRAO.
+DESTINO_PADRAO = "a equipe da clínica"
+
+_OFERTA_ENCAMINHAR = (
+    "Quer que eu passe sua pergunta para {destino}? "
+    "Ou, se preferir, podemos seguir com seu atendimento.\n"
+    "1 Sim, encaminhar\n"
+    "2 Seguir com o atendimento"
+)
+
+MENSAGEM_SEM_INFORMACAO = "Não tenho essa informação por aqui. " + _OFERTA_ENCAMINHAR
+
+# Pergunta coberta so em parte: vem depois da resposta do que a clinica informa
+MENSAGEM_SEM_INFORMACAO_PARCIAL = (
+    "Em relação ao outro tópico, não tenho essa informação por aqui. "
+    + _OFERTA_ENCAMINHAR
+)
+
 HANDOFF_TEXTO_PACIENTE_PADRAO = (
     "Vou encaminhar seu atendimento para uma pessoa da equipe. "
     "Em breve você recebe um retorno por aqui."
@@ -40,6 +61,8 @@ MENSAGENS_FIXAS = {
     "MENSAGEM_OFERTA_AVISO_URGENCIA": MENSAGEM_OFERTA_AVISO_URGENCIA,
     "MENSAGEM_OFERTA_ATENDIMENTO": MENSAGEM_OFERTA_ATENDIMENTO,
     "HANDOFF_TEXTO_PACIENTE_PADRAO": HANDOFF_TEXTO_PACIENTE_PADRAO,
+    "MENSAGEM_SEM_INFORMACAO": MENSAGEM_SEM_INFORMACAO,
+    "MENSAGEM_SEM_INFORMACAO_PARCIAL": MENSAGEM_SEM_INFORMACAO_PARCIAL,
 }
 
 
@@ -70,3 +93,11 @@ def montar_texto_handoff_paciente(
     if prazo_minutos is None:
         return base
     return f"{base} O prazo de resposta é de até {prazo_minutos} minutos."
+
+
+def montar_sem_informacao(
+    destino: str = DESTINO_PADRAO, *, parcial: bool = False
+) -> str:
+    """Mensagem de sem informacao com o destino do encaminhamento (decisao 2)."""
+    modelo = MENSAGEM_SEM_INFORMACAO_PARCIAL if parcial else MENSAGEM_SEM_INFORMACAO
+    return modelo.format(destino=destino)
