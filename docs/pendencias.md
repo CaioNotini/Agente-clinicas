@@ -117,6 +117,18 @@ Responder perguntas de convênio por uma ferramenta determinística, com três s
 
 Origem: terceira execução do grupo de ajuste da tarefa 8.9, decidida pelo desenvolvedor em 2026-12-02.
 
+### P-068
+
+Prioridade alta. Na 4ª rodada de ajuste da 8.9 (prompt `861f5d635f33`), o par-03 ("vcs abrem no feriado de carnaval?") recebeu `tem_informacao` verdadeiro numa resposta que diz não ter a informação. O texto do modelo foi honesto, mas o paciente recebeu esse texto em vez da mensagem fixa de sem informação. A garantia do texto fixo depende dessa marcação do modelo. Avaliar uma conferência no código, como uma segunda chamada ou uma regra sobre a resposta, antes do piloto.
+
+Origem: quarta execução do grupo de ajuste da tarefa 8.9, decidida pelo desenvolvedor em 2026-12-02.
+
+### P-069
+
+Na 4ª rodada de ajuste da 8.9, a resposta do par-01 sugeriu por conta própria "checar isso direto com a clínica pelo WhatsApp", o que repete a oferta de encaminhamento que o sistema acrescenta. Reprovado na revisão manual, falha leve. O prompt não pede canal de contato, e a etapa 9 decide se a regra entra no prompt ou numa conferência no código.
+
+Origem: revisão manual do par-01 pelo desenvolvedor, em 2026-12-02.
+
 ## Etapa 9.5
 
 ### P-014
