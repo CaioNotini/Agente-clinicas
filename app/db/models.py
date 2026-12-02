@@ -22,6 +22,7 @@ from sqlalchemy import (
     Integer,
     Numeric,
     String,
+    Text,
     Time,
     UniqueConstraint,
     text,
@@ -184,6 +185,33 @@ class Convenio(Base):
 
     __table_args__ = (
         UniqueConstraint("tenant_id", "nome", name="uq_convenios_tenant_nome"),
+    )
+
+
+# Texto livre da clinica, uma linha por entrada (ADR 0015). So o que tem categoria
+# 'permitido' e esta ativo vai ao contexto. A categoria e decidida pelo nosso time,
+# nunca pela clinica, e nao tem default (revisao de 2026-12-01 do ADR 0014).
+class ConhecimentoClinica(Base):
+    __tablename__ = "conhecimento_clinica"
+
+    id = Column(Integer, primary_key=True)
+    tenant_id = Column(
+        UUID(as_uuid=True), ForeignKey("clinicas.tenant_id"), nullable=False
+    )
+    titulo = Column(String(200), nullable=False)
+    conteudo = Column(Text, nullable=False)
+    categoria = Column(String(20), nullable=False)
+    ativo = Column(Boolean, nullable=False, server_default=text("true"))
+    criada_em = Column(DateTime, server_default=func.now())
+
+    __table_args__ = (
+        CheckConstraint(
+            "categoria IN ('permitido', 'bloqueado')",
+            name="ck_conhecimento_clinica_categoria",
+        ),
+        UniqueConstraint(
+            "tenant_id", "titulo", name="uq_conhecimento_clinica_tenant_titulo"
+        ),
     )
 
 

@@ -27,6 +27,7 @@ As pendências de cada etapa estão em [pendencias.md](./pendencias.md). As que 
 
 ## Pendências de documentação
 
+- Tarefa 8.6 (migration `f6c2d8a4b917`): `conhecimento_clinica` com `categoria` obrigatória e sem default e UNIQUE (`tenant_id`, `titulo`), e a carga da clínica fictícia em dois passos em `scripts/carregar_clinica_ficticia.py`, com tenant fixo. Afeta o [modelo de dados](./arquitetura/modelo-de-dados.md), [verificacao.md](./verificacao.md) e o README (como carregar a clínica fictícia).
 - Tarefa 8.5 (migration `e3b7a1c9d402`): `horarios_funcionamento` com o tipo `faixa_horaria` e a EXCLUDE de faixas ativas sobrepostas, `convenios`, `clinicas.endereco`, `servicos.preco` em `Numeric(10,2)` e `servicos.tipo_preco` (`fixo`, `a_partir_de`, `sob_avaliacao`), decidido em 2026-12-02. A conversão do preço já está nas revisões do [ADR 0014](./decisions/0014-configuracao-da-clinica.md). Falta a `faixa_horaria` no ADR 0014, o [modelo de dados](./arquitetura/modelo-de-dados.md) e [verificacao.md](./verificacao.md).
 - [`estudo.md`](./estudo.md), seção 4, cita um "endpoint de chat de teste" que nenhuma etapa prevê.
 - Sobreposições entre [`estudo.md`](./estudo.md) e [`arquitetura/componentes.md`](./arquitetura/componentes.md), levantadas na fase 2 da reorganização, sem nada apagado:

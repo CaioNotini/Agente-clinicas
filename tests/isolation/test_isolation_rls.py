@@ -38,6 +38,7 @@ TABELAS_TENANT = [
     "profissionais",
     "horarios_funcionamento",
     "convenios",
+    "conhecimento_clinica",
     "clinicas",
 ]
 
@@ -78,6 +79,7 @@ def _colunas_minimas(tabela, tenant):
         # erro possivel ser o RLS
         "horarios_funcionamento": {"dia_semana": 6, "hora_inicio": "08:00", "hora_fim": "12:00"},
         "convenios": {"nome": "Convenio Intruso"},
+        "conhecimento_clinica": {"titulo": "Titulo Intruso", "conteudo": "x", "categoria": "permitido"},
     }
     valores = {**base, **extras.get(tabela, {})}
     nomes = ", ".join(valores.keys())
@@ -170,6 +172,14 @@ def _semear(conexao, tenant):
     )
     conexao.execute(
         text("INSERT INTO convenios (tenant_id, nome) VALUES (:t, 'Convenio Exemplo')"),
+        {"t": str(tenant)},
+    )
+    # Texto livre da clinica (tarefa 8.6)
+    conexao.execute(
+        text(
+            "INSERT INTO conhecimento_clinica (tenant_id, titulo, conteudo, categoria) "
+            "VALUES (:t, 'Titulo Exemplo', 'Conteudo exemplo', 'permitido')"
+        ),
         {"t": str(tenant)},
     )
     # Consentimento e pedido de privacidade

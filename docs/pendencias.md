@@ -202,7 +202,7 @@ Origem: seção Pendências do status.md, [ADR 0014](./decisions/0014-configurac
 
 ### P-030
 
-Reduzir os grants ao uso real, só com pedido explícito e ADR (regra 21 do CLAUDE.md). Inclui os grants de `app_clinicas` (item A4 do [plano](./arquivo/diagnosticos/2026-11-18-plano-rodada3.md)), mantendo o UPDATE em `jobs` pelo ADR 0008, e os de `worker_jobs`, mais amplos que o uso, como o INSERT em `log_auditoria` e na sequência dela, sem uso no código ([ADR 0002](./decisions/0002-contas-de-banco.md)). Fica na 12, que endurece o isolamento, para as roles chegarem ao Supabase (etapa 15) já com o mínimo.
+Reduzir os grants ao uso real, só com pedido explícito e ADR (regra 21 do CLAUDE.md). Inclui os grants de `app_clinicas` (item A4 do [plano](./arquivo/diagnosticos/2026-11-18-plano-rodada3.md)), mantendo o UPDATE em `jobs` pelo ADR 0008, e os de `worker_jobs`, mais amplos que o uso, como o INSERT em `log_auditoria` e na sequência dela, sem uso no código ([ADR 0002](./decisions/0002-contas-de-banco.md)). Fica na 12, que endurece o isolamento, para as roles chegarem ao Supabase (etapa 15) já com o mínimo. Inclui revisar o INSERT de `app_clinicas` em `clinicas`: desde a tarefa 8.6, quem cria a clínica é a conta de administração (passo 1 de `scripts/carregar_clinica_ficticia.py`), e a aplicação não cria tenant.
 
 Origem: seção Pendências do status.md, A4 do [plano da rodada 3](./arquivo/diagnosticos/2026-11-18-plano-rodada3.md), [ADR 0002](./decisions/0002-contas-de-banco.md) (Consequências), [ADR 0008](./decisions/0008-conclusao-atomica-do-job.md) (Consequências).
 
@@ -414,9 +414,9 @@ Origem: P3 do [diagnóstico da instabilidade dos testes de concorrência](./arqu
 
 ### P-062
 
-`horarios_funcionamento` e `convenios` não têm `UNIQUE (tenant_id, id)`, porque nenhuma tabela aponta para elas. Se uma tarefa criar FK para uma delas, como um vínculo entre serviço e convênio, a migration e o model acrescentam a UNIQUE (`uq_convenios_tenant_id_id` ou equivalente) e a FK é composta por tenant ([ADR 0007](./decisions/0007-fks-compostas-por-tenant.md)).
+`horarios_funcionamento`, `convenios` e `conhecimento_clinica` não têm `UNIQUE (tenant_id, id)`, porque nenhuma tabela aponta para elas. Se uma tarefa criar FK para uma delas, como um vínculo entre serviço e convênio ou o registro de revisão da etapa 14, a migration e o model acrescentam a UNIQUE (`uq_convenios_tenant_id_id` ou equivalente) e a FK é composta por tenant ([ADR 0007](./decisions/0007-fks-compostas-por-tenant.md)).
 
-Origem: revisão do `rls-reviewer` da tarefa 8.5, em 2026-12-02.
+Origem: revisões do `rls-reviewer` das tarefas 8.5 e 8.6, em 2026-12-02.
 
 ## Resolvidas
 
