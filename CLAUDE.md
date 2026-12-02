@@ -80,4 +80,4 @@ A numeração é estável porque código, testes e documentos citam as regras pe
 
 Regras 18 a 21: banco, roles, RLS e policies, em [`.claude/rules/banco.md`](.claude/rules/banco.md), com os mesmos números.
 
-**Regra 22.** Testes ou ações que usem a API da Anthropic exigem aprovação do desenvolvedor na implementação e na execução. O pedido de aprovação explica o que será feito e por quê. Toda tarefa com essa regra é crítica.
+**Regra 22.** Testes ou ações que usem a API da Anthropic exigem aprovação do desenvolvedor na implementação e na execução. O pedido de aprovação explica o que será feito e por quê. Toda tarefa com essa regra é crítica. 23. Não tome decisões por si próprio , em caso de dúvida ou algo que deseja realizar fora do escopo, pare e pergunte.
