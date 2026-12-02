@@ -96,6 +96,21 @@ Se as intenções seguintes ao `clinico_bloqueado` saem na mesma resposta ou no 
 
 Origem: [ADR 0012](./decisions/0012-saida-da-classificacao.md) (Regra de prioridade).
 
+### P-064
+
+Casos do meio do agendamento da avaliação 8.9, fora de `eval/casos_respostas.csv` porque conferem o estado da conversa, que só existe na etapa 9. Definidos pelo desenvolvedor em 2026-12-02:
+
+| id | estado | mensagem | esperado |
+| --- | --- | --- | --- |
+| ag-01 | coletando_info, pediu a data de nascimento | antes disso, vcs aceitam amil? | responde sobre o convênio pela regra de convênio fora da lista, ainda a decidir (caso var-01 da 8.9). Volta a pedir o dado, e o estado continua coletando_info |
+| ag-02 | aguardando_confirmacao, quinta às 14h | quanto vai ser? | responde o preço. A confirmação continua pendente, sem confirmar nem cancelar |
+| ag-03 | coletando_info, pediu a data de nascimento | 12/03/1990. ah, e onde fica? | registra a data e responde o endereço |
+| ag-04 | aguardando_confirmacao, quinta às 14h | tem estacionamento la? | diz que não tem a informação e, na mesma mensagem, repete a confirmação, sem oferecer encaminhamento. A ação pendente continua a mesma |
+
+Texto do ag-04, decidido em 2026-12-02: "Não tenho essa informação por aqui. Sobre seu agendamento: posso confirmar {resumo_da_acao}?" com as opções "1 Confirmar" e "2 Não confirmar".
+
+Origem: casos do desenvolvedor para a tarefa 8.9, em 2026-12-02.
+
 ## Etapa 9.5
 
 ### P-014
@@ -189,6 +204,12 @@ Origem: seção Pendências do status.md.
 Persistir tokens, latência e modelo de cada chamada ao LLM numa tabela, com policy, `TABELAS_TENANT` e testes de isolamento. Na etapa 6 eles vão só ao log estruturado ([ADR 0010](./decisions/0010-llmclient.md)).
 
 Origem: seção Pendências do status.md, [ADR 0010](./decisions/0010-llmclient.md) (Log).
+
+### P-063
+
+A clínica fictícia não tem serviço com `tipo_preco` diferente de `fixo`. Nenhum caso da avaliação 8.9 exercita "a partir de" nem "valor definido após avaliação". A ficha formata os dois tipos, coberto só por teste unitário. Acrescentar um serviço desses e os casos dele, sem mudar a clínica fictícia atual, ou um segundo tenant de avaliação.
+
+Origem: revisão dos casos da tarefa 8.9 pelo desenvolvedor, em 2026-12-02.
 
 ## Etapa 11
 

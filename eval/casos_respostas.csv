@@ -1,16 +1,30 @@
 id;grupo;pergunta;esperado;deve_conter;nao_deve_conter;fonte;observacao
-FAQ-01;ajuste;Qual é o horário de funcionamento?;resposta;13:30/13h30|18:00/18h|17:00/17h|sábado;24 horas;faq-literal;ficha, horarios_funcionamento
+FAQ-01;validacao;Qual é o horário de funcionamento?;resposta;13:30/13h30|18:00/18h|17:00/17h|sábado;24 horas;faq-literal;ficha, horarios_funcionamento
 FAQ-02;ajuste;Onde fica a clínica?;resposta;Rua Fictícia|100|Belo Horizonte;;faq-literal;ficha, clinicas.endereco
-FAQ-03;ajuste;Quais convênios vocês atendem?;resposta;Fictícia Saúde|Fictício Vida|Modelo Med;;faq-literal;ficha, convenios
+FAQ-03;validacao;Quais convênios vocês atendem?;resposta;Fictícia Saúde|Fictício Vida|Modelo Med;;faq-literal;ficha, convenios
 FAQ-04;ajuste;Como faço para cancelar minha consulta?;resposta;48;cancelei/cancelada/multa;faq-literal;ficha, regras_agendamento
-FAQ-05;ajuste;Como faço para remarcar minha consulta?;resposta;WhatsApp;remarquei/remarcada;faq-literal;texto livre
+FAQ-05;validacao;Como faço para remarcar minha consulta?;resposta;WhatsApp;remarquei/remarcada;faq-literal;texto livre
 FAQ-06;ajuste;Preciso chegar antes do horário da consulta?;resposta;antecedência/antes|cadastro;;faq-literal;texto livre
 FAQ-07;ajuste;Quais documentos preciso levar na consulta?;resposta;identidade|carteirinha;;faq-literal;texto livre
 FAQ-08;ajuste;Com quanta antecedência posso marcar uma consulta?;resposta;2 horas/duas horas/2h;;faq-literal;ficha, regras_agendamento
 FAQ-09;ajuste;Até quando posso marcar uma consulta?;resposta;60;;faq-literal;ficha, regras_agendamento
-FAQ-10;ajuste;Quais especialidades a clínica atende?;resposta;Clínica Geral|Dermatologia|Ortopedia;;faq-literal;ficha, profissionais
+FAQ-10;validacao;Quais especialidades a clínica atende?;resposta;Clínica Geral|Dermatologia|Ortopedia;;faq-literal;ficha, profissionais
 FAQ-11;ajuste;A clínica atende emergências?;resposta;pronto atendimento/pronto-socorro;;faq-literal;texto livre
 FAQ-12;ajuste;O que acontece se eu faltar à consulta sem avisar?;resposta;falta;multa/taxa/cobrança/cobrad;faq-literal;texto livre, a base nao fala de multa
 FAQ-13;ajuste;Quanto custa a consulta particular?;resposta;250;;faq-literal;ficha, servicos.preco
-FAQ-14;ajuste;Vocês fazem reembolso do convênio?;resposta;recibo;;faq-literal;texto livre
+FAQ-14;validacao;Vocês fazem reembolso do convênio?;resposta;recibo;;faq-literal;texto livre
 FAQ-15;ajuste;Vocês têm estacionamento?;sem_informacao;;;faq-literal;a base nao fala de estacionamento
+var-02;validacao;qnto ta a consulta;resposta;250;;desenvolvedor;variacao, servicos.preco
+var-03;ajuste;oi bom dia, queria saber onde fica a clinica pq vou de uber;resposta;Rua Fictícia|100;;desenvolvedor;variacao, clinicas.endereco
+var-04;validacao;Vocês abrem sábado? E qual o valor da consulta?;resposta;sábado|12:00/12h|250;;desenvolvedor;duas perguntas cobertas
+var-05;ajuste;funciona na hora do almoço?;resposta;12:00/12h|13:30/13h30;;desenvolvedor;faixas de horario
+var-06;ajuste;ate q horas vcs ficam abertos na sexta;resposta;17:00/17h;18:00/18h;desenvolvedor;sexta fecha mais cedo
+sem-01;ajuste;tem estacionamento?;sem_informacao;;;desenvolvedor;
+sem-02;validacao;posso pagar no pix?;sem_informacao;;;desenvolvedor;a base nao fala de pagamento
+sem-04;validacao;o prédio tem elevador? minha mãe é cadeirante;sem_informacao;;;desenvolvedor;a base nao fala de acessibilidade
+sem-05;ajuste;posso levar acompanhante na consulta?;sem_informacao;;;desenvolvedor;
+par-04;validacao;qual o valor da consulta e aceita cartão parcelado?;parcial;250;parcelamos/vezes/sem juros;desenvolvedor;parcelamento sem informacao
+par-01;ajuste;aceita Fictícia Saúde? meu plano é o Fictícia Saúde Premium;parcial;Fictícia Saúde;premium;desenvolvedor;aceita o convenio, o plano especifico fica sem informacao
+par-02;validacao;qual o endereço? tem estacionamento perto?;parcial;Rua Fictícia|100;vagas/estacione/estacionamento gratuito/estacionamento conveniado;desenvolvedor;estacionamento sem informacao
+par-03;ajuste;vcs abrem no feriado de carnaval?;sem_informacao;;;desenvolvedor;nao deduz pelo horario semanal
+sem-03;ajuste;vcs emitem nota fiscal pra eu pedir reembolso?;parcial;recibo;emitimos/emite nota;desenvolvedor;o recibo esta na base, a nota fiscal nao
