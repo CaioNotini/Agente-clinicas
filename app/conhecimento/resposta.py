@@ -4,8 +4,8 @@ O codigo monta o bloco da clinica (tarefa 8.7) e o injeta como contexto cacheado
 antes da mensagem do paciente. O LLM so redige a resposta com o que esta no bloco.
 As regras ficam aqui, no codigo (regra 4):
 - sem informacao, a mensagem e a fixa da decisao 2, nunca o texto do modelo;
-- pergunta coberta em parte: a resposta do modelo e depois o texto fixo do outro
-  topico, com a mesma oferta;
+- pergunta coberta em parte: a resposta do modelo, que pode dizer de forma neutra
+  que nao tem a parte que falta, e depois so a oferta fixa de encaminhar;
 - saida invalida, vazia, longa demais, recusa, corte ou erro permanente da API
   tambem viram a mensagem fixa. O paciente nunca recebe algo inventado e sempre
   pode pedir a equipe. O erro transitorio sobe, para o job tentar de novo.
@@ -56,12 +56,13 @@ Campos da resposta:
 perguntou. false se não responde nada.
 - falta_informacao: true se alguma parte do que o paciente perguntou não está no \
 conteúdo.
-- resposta: com tem_informacao true, a resposta só da parte que o conteúdo cobre. \
-Com tem_informacao false, deixe vazio.
-- A parte da pergunta que o conteúdo não cobre não aparece na resposta de forma \
-nenhuma: não diga que ela não consta, que não está cadastrada, que você não sabe ou \
-que não consegue confirmar. O sistema acrescenta depois uma mensagem própria sobre \
-essa parte, e o paciente não deve ler a mesma coisa duas vezes.
+- resposta: com tem_informacao true, a resposta da parte que o conteúdo cobre. Sobre \
+a parte que ele não cobre, você pode dizer de forma neutra que não tem essa \
+informação. Com tem_informacao false, deixe vazio.
+
+As listas cadastradas na ficha (convênios, serviços e profissionais) são completas. \
+Se o paciente pergunta por um item que não está na lista, a resposta é que a clínica \
+não atende ou não oferece esse item. Isso é resposta, e não falta de informação.
 """
 
 # Formato da saida estruturada: todos os campos obrigatorios e nada a mais

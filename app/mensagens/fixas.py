@@ -43,10 +43,9 @@ _OFERTA_ENCAMINHAR = (
 
 MENSAGEM_SEM_INFORMACAO = "Não tenho essa informação por aqui. " + _OFERTA_ENCAMINHAR
 
-# Pergunta coberta so em parte: vem depois da resposta do que a clinica informa
-MENSAGEM_SEM_INFORMACAO_PARCIAL = (
-    "Sobre o restante, não tenho essa informação por aqui. " + _OFERTA_ENCAMINHAR
-)
+# Pergunta coberta so em parte: vem depois da resposta do modelo, que ja pode dizer de
+# forma neutra que nao tem a parte que falta. Por isso o texto fixo e so a oferta.
+MENSAGEM_SEM_INFORMACAO_PARCIAL = _OFERTA_ENCAMINHAR
 
 HANDOFF_TEXTO_PACIENTE_PADRAO = (
     "Vou encaminhar seu atendimento para uma pessoa da equipe. "

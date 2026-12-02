@@ -88,7 +88,7 @@ def test_com_informacao_usa_o_texto_do_modelo():
     assert (resultado.origem, resultado.motivo, resultado.parcial) == (ORIGEM_LLM, None, False)
 
 
-def test_parcial_junta_a_resposta_e_o_texto_fixo_do_outro_topico():
+def test_parcial_junta_a_resposta_e_a_oferta_fixa():
     resultado = _responder(ClienteFalso(texto=_saida(falta=True)))
     assert resultado.texto == (
         "A consulta custa R$ 250,00.\n\n" + montar_sem_informacao(parcial=True)

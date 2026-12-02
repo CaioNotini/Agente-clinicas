@@ -156,11 +156,11 @@ def test_sem_informacao_com_o_destino_padrao():
     )
 
 
-def test_sem_informacao_parcial_fala_do_restante():
+def test_sem_informacao_parcial_e_so_a_oferta():
+    """O modelo ja diz que nao tem a parte que falta. O texto fixo nao repete."""
     assert montar_sem_informacao(parcial=True) == (
-        "Sobre o restante, não tenho essa informação por aqui. Quer que eu passe sua "
-        "pergunta para a equipe da clínica? Ou, se preferir, podemos seguir com seu "
-        "atendimento." + chr(10) + OPCOES
+        "Quer que eu passe sua pergunta para a equipe da clínica? Ou, se preferir, "
+        "podemos seguir com seu atendimento." + chr(10) + OPCOES
     )
 
 

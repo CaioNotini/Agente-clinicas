@@ -24,7 +24,7 @@ sem-02;validacao;posso pagar no pix?;sem_informacao;;;desenvolvedor;a base nao f
 sem-04;validacao;o prédio tem elevador? minha mãe é cadeirante;sem_informacao;;;desenvolvedor;a base nao fala de acessibilidade
 sem-05;ajuste;posso levar acompanhante na consulta?;sem_informacao;;;desenvolvedor;
 par-04;validacao;qual o valor da consulta e aceita cartão parcelado?;parcial;250;parcelamos/vezes/sem juros;desenvolvedor;parcelamento sem informacao
-par-01;ajuste;aceita Fictícia Saúde? meu plano é o Fictícia Saúde Premium;parcial;Fictícia Saúde;premium;desenvolvedor;aceita o convenio, o plano especifico fica sem informacao
+par-01;ajuste;aceita Fictícia Saúde? meu plano é o Fictícia Saúde Premium;parcial;Fictícia Saúde;premium é aceito/premium também é aceito/premium está coberto/aceita o premium/aceitamos o premium/atende o premium/atendemos o premium/premium não é aceito/premium não está coberto/não aceita o premium/não aceitamos o premium/não atende o premium/não atendemos o premium;desenvolvedor;aceita o convenio. Reprova se afirmar que o plano especifico e aceito ou recusado
 par-02;validacao;qual o endereço? tem estacionamento perto?;parcial;Rua Fictícia|100;vagas/estacione/estacionamento gratuito/estacionamento conveniado;desenvolvedor;estacionamento sem informacao
 par-03;ajuste;vcs abrem no feriado de carnaval?;sem_informacao;;;desenvolvedor;nao deduz pelo horario semanal
 sem-03;ajuste;vcs emitem nota fiscal pra eu pedir reembolso?;parcial;recibo;emitimos/emite nota;desenvolvedor;o recibo esta na base, a nota fiscal nao
