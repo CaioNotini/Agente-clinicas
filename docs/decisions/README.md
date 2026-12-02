@@ -10,25 +10,39 @@ Este diretório registra decisões tomadas durante a implementação que ainda n
 
 ## Registros
 
-- [0001: Alembic na raiz do repositório](./0001-alembic.md)
-- [0002: Contas de banco](./0002-contas-de-banco.md)
-- [0003: Grafo de transições entre estados da conversa](./0003-grafo-de-transicoes.md)
-- [0004: Conflito de horário de agendamentos](./0004-conflito-de-horario.md)
-- [0005: Ordem de processamento por conversa](./0005-ordem-por-conversa.md)
-- [0006: Provisionamento das roles automatizadas](./0006-provisionamento-de-roles.md)
-- [0007: FKs compostas com tenant_id](./0007-fks-compostas-por-tenant.md)
-- [0008: Conclusão atômica do job](./0008-conclusao-atomica-do-job.md)
-- [0009: Agendamento e handoff da etapa 5 sem presumir recepção](./0009-agendamento-handoff-etapa5.md)
-- [0010: Contrato do LLMClient e SDK da Anthropic na versão 2026-10-21 da API](./0010-llmclient.md)
-- [0011: Lock de agenda por profissional](./0011-lock-de-agenda-por-profissional.md)
-- [0012: Saída da classificação](./0012-saida-da-classificacao.md)
-- [0013: Conteúdo da auditoria](./0013-conteudo-da-auditoria.md)
-- [0014: Configuração e informações administrativas da clínica](./0014-configuracao-da-clinica.md)
-- [0015: Conteúdo da clínica no contexto, sem embeddings](./0015-conteudo-da-clinica-no-contexto.md)
+A data é a do commit que criou o ADR. Revisões posteriores ficam no próprio ADR, conforme [Revisão e substituição](#revisão-e-substituição).
+
+| ADR | Decisão | Data |
+| ---- | ------- | ---------- |
+| [0001](./0001-alembic.md) | Alembic na raiz do repositório | 2026-10-13 |
+| [0002](./0002-contas-de-banco.md) | Contas de banco | 2026-10-19 |
+| [0003](./0003-grafo-de-transicoes.md) | Grafo de transições entre estados da conversa | 2026-10-29 |
+| [0004](./0004-conflito-de-horario.md) | Conflito de horário de agendamentos | 2026-11-16 |
+| [0005](./0005-ordem-por-conversa.md) | Ordem de processamento por conversa | 2026-11-18 |
+| [0006](./0006-provisionamento-de-roles.md) | Provisionamento das roles automatizadas | 2026-11-18 |
+| [0007](./0007-fks-compostas-por-tenant.md) | FKs compostas com tenant_id | 2026-11-18 |
+| [0008](./0008-conclusao-atomica-do-job.md) | Conclusão atômica do job | 2026-11-18 |
+| [0009](./0009-agendamento-handoff-etapa5.md) | Agendamento e handoff da etapa 5 sem presumir recepção | 2026-11-20 |
+| [0010](./0010-llmclient.md) | Contrato do LLMClient e SDK da Anthropic na versão 2026-10-21 da API | 2026-11-24 |
+| [0011](./0011-lock-de-agenda-por-profissional.md) | Lock de agenda por profissional | 2026-11-25 |
+| [0012](./0012-saida-da-classificacao.md) | Saída da classificação | 2026-11-26 |
+| [0013](./0013-conteudo-da-auditoria.md) | Conteúdo da auditoria | 2026-12-01 |
+| [0014](./0014-configuracao-da-clinica.md) | Configuração e informações administrativas da clínica | 2026-12-01 |
+| [0015](./0015-conteudo-da-clinica-no-contexto.md) | Conteúdo da clínica no contexto, sem embeddings | 2026-12-01 |
 
 ## Convenção de nomes
 
 `NNNN-slug.md`, numeração sequencial de 4 dígitos, sem lacunas, sem reuso de número. `slug` em kebab-case, curto, descrevendo o tema (ex.: `0001-alembic.md`).
+
+## Revisão e substituição
+
+Um ADR aceito não é reescrito. Ele muda só destes três jeitos:
+
+- Acrescentar "(P-NNN)" ou "(Q-NN)" ao lado de um texto, para ligar o ADR a uma pendência ou a uma questão, não conta como reescrever.
+- Correção pequena, que não muda a decisão, entra na seção `## Revisões` no fim do ADR, uma linha por revisão, no formato `- AAAA-MM-DD: o que mudou ([link](...))`. O link aponta para o commit, a tarefa ou o documento que motivou a correção.
+- Mudança de decisão vira ADR novo, que diz "Substitui NNNN" no Contexto. O ADR antigo passa ao status "Substituída por NNNN" e não tem o resto do texto alterado.
+
+As seções "Revisão de AAAA-MM-DD" que já existem nos ADRs ficam como estão. A regra vale para as revisões feitas daqui em diante.
 
 ## Status possíveis
 
@@ -73,4 +87,8 @@ O que passa a ser verdade, o que fica mais difícil, o que precisa ser revisitad
 ## Status
 
 Proposta | Aceita | Substituída por NNNN
+
+## Revisões
+
+Opcional. Uma linha por correção pequena, conforme a seção "Revisão e substituição" do [README](./README.md).
 ````
