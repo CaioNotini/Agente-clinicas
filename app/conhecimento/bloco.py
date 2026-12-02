@@ -6,9 +6,11 @@ texto chegar ao prompt: texto bloqueado ou inativo nunca sai do banco por aqui. 
 etapa 14 acrescenta a revisao sem mexer neste caminho (revisao do ADR 0014).
 
 O tamanho e medido a cada montagem. O gatilho de reavaliacao do ADR 0015 e o texto
-permitido passar de 8.000 tokens, estimado em cerca de 3 caracteres por token. Acima
-dele, a montagem continua e registra um aviso: o limite no preenchimento fica para
-a etapa 14 (P-042). O log leva so numeros, nunca o texto.
+permitido passar de 8.000 tokens. A estimativa usa 2 caracteres por token: no teste
+real da tarefa 8.8, o prefixo do prompt deu cerca de 1,9 caractere por token em
+portugues. Arredondar para cima faz o aviso sair um pouco cedo, nunca tarde. Acima
+do limite, a montagem continua e registra um aviso: o limite no preenchimento fica
+para a etapa 14 (P-042). O log leva so numeros, nunca o texto.
 """
 from dataclasses import dataclass
 
@@ -20,7 +22,7 @@ from app.conhecimento.ficha import _DO_TENANT, DadosFicha, formatar_ficha, ler_f
 log_estruturado = structlog.get_logger(__name__)
 
 LIMITE_TOKENS_TEXTO = 8000
-CARACTERES_POR_TOKEN = 3
+CARACTERES_POR_TOKEN = 2
 
 
 @dataclass(frozen=True)
