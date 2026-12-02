@@ -75,7 +75,9 @@ A numeração é estável porque código, testes e documentos citam as regras pe
 15. Escrever código claro e autoexplicativo. Adicionar comentários quando explicarem motivos, restrições ou comportamentos não óbvios. Não repetir em comentários o que o código já expressa claramente.
 16. Commits devem ser feitos a cada etapa desenvolvida, seguindo o mesmo padrão dos commits já existentes e sem adicionar co-autor.
 17. Nunca, em hipótese alguma, acessar o arquivo .env.
-18. a 21. Banco, roles, RLS e policies: ver [`.claude/rules/banco.md`](.claude/rules/banco.md).
-19. Testes ou ações que usem a API da Anthropic exigem aprovação do desenvolvedor na implementação e na execução. O pedido de aprovação explica o que será feito e por quê. Toda tarefa com essa regra é crítica.
+
+Regras 18 a 21: banco, roles, RLS e policies, em [`.claude/rules/banco.md`](.claude/rules/banco.md), com os mesmos números.
+
+**Regra 22.** Testes ou ações que usem a API da Anthropic exigem aprovação do desenvolvedor na implementação e na execução. O pedido de aprovação explica o que será feito e por quê. Toda tarefa com essa regra é crítica.
 
 ## Pendencias Documentação
