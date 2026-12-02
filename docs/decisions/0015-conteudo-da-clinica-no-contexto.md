@@ -8,7 +8,7 @@ Relaciona-se com: 0014-configuracao-da-clinica.md, 0010-llmclient.md, 0012-saida
 
 ## Contexto
 
-A D-14 da [arquitetura](../arquitetura.md#3-decisões) previa RAG com o Cohere Embed Multilingual v3 via Bedrock, e a etapa 8 previa o cliente de embeddings, a divisão em trechos e a busca por similaridade. A Q-01 pedia validar a região, o preço, a retenção zero e a taxa de recuperação.
+A D-14 da [arquitetura](../arquitetura/decisoes.md#3-decisões) previa RAG com o Cohere Embed Multilingual v3 via Bedrock, e a etapa 8 previa o cliente de embeddings, a divisão em trechos e a busca por similaridade. A Q-01 pedia validar a região, o preço, a retenção zero e a taxa de recuperação.
 
 O conteúdo de uma clínica é pequeno. Pelo [ADR 0014](./0014-configuracao-da-clinica.md), o dado tabular, como preço, horário, convênios, profissionais e regras, sai do texto livre. No FAQ fictício sobram 6 entradas de texto livre.
 

@@ -18,13 +18,13 @@ Este arquivo é o dono das pendências. Os outros documentos citam o ID P-NNN e 
 
 ADR da ação pendente da conversa, com a expiração de 15 minutos (decisão 11 do guia).
 
-Origem: seção Pendências do status.md, [guia de respostas](./guias_respostas/guia_respostas.md), seção 8.1 da [arquitetura](./arquitetura.md#81-mensagem-recebida), etapa 9 de [etapas.md](./etapas.md).
+Origem: seção Pendências do status.md, [guia de respostas](./guias_respostas/guia_respostas.md), seção 8.1 da [arquitetura](./arquitetura/fluxo-mensagem.md#81-mensagem-recebida), etapa 9 de [etapas.md](./etapas.md).
 
 ### P-002
 
 ADR do agrupamento de mensagens (decisões 10 e 14 do guia). Revê os ADRs [0005](./decisions/0005-ordem-por-conversa.md) e [0008](./decisions/0008-conclusao-atomica-do-job.md).
 
-Origem: seção Pendências do status.md, [guia de respostas](./guias_respostas/guia_respostas.md), seção 8.1 da [arquitetura](./arquitetura.md#81-mensagem-recebida), etapa 9 de [etapas.md](./etapas.md), [ADR 0012](./decisions/0012-saida-da-classificacao.md) (Relação com outras decisões).
+Origem: seção Pendências do status.md, [guia de respostas](./guias_respostas/guia_respostas.md), seção 8.1 da [arquitetura](./arquitetura/fluxo-mensagem.md#81-mensagem-recebida), etapa 9 de [etapas.md](./etapas.md), [ADR 0012](./decisions/0012-saida-da-classificacao.md) (Relação com outras decisões).
 
 ### P-003
 
@@ -260,9 +260,9 @@ Origem: [ADR 0005](./decisions/0005-ordem-por-conversa.md) (Consequências). Rel
 
 ### P-039
 
-O handoff de `configuracao_invalida` é alerta de operação e não leva a conversa para `escalada` nem para `human_mode` (seção 8.4 da [arquitetura](./arquitetura.md#84-handoff-e-painel)).
+O handoff de `configuracao_invalida` é alerta de operação e não leva a conversa para `escalada` nem para `human_mode` (seção 8.4 da [arquitetura](./arquitetura/handoff.md#84-handoff-e-painel)).
 
-Origem: seção Pendências do status.md, [ADR 0009](./decisions/0009-agendamento-handoff-etapa5.md) (revisão de 2026-11-26, decisão 27), seção 8.4 da [arquitetura](./arquitetura.md#84-handoff-e-painel).
+Origem: seção Pendências do status.md, [ADR 0009](./decisions/0009-agendamento-handoff-etapa5.md) (revisão de 2026-11-26, decisão 27), seção 8.4 da [arquitetura](./arquitetura/handoff.md#84-handoff-e-painel).
 
 ## Etapa 14
 
@@ -304,9 +304,9 @@ Origem: seção Pendências do status.md, [ADR 0009](./decisions/0009-agendament
 
 ### P-046
 
-Com entradas fora da fila, um `23P01` contra agendamento do próprio contato, sobreposto e com outro início, dá `HorarioIndisponivel` em vez de `AgendamentoDuplicado`, tanto na criação quanto na remarcação. Na remarcação o antigo continua ativo, porque o erro sobe pelo SAVEPOINT. Faz parte da ressalva sobre entradas fora da fila na seção 7 da [arquitetura](./arquitetura.md#7-modelo-de-dados).
+Com entradas fora da fila, um `23P01` contra agendamento do próprio contato, sobreposto e com outro início, dá `HorarioIndisponivel` em vez de `AgendamentoDuplicado`, tanto na criação quanto na remarcação. Na remarcação o antigo continua ativo, porque o erro sobe pelo SAVEPOINT. Faz parte da ressalva sobre entradas fora da fila na seção 7 da [arquitetura](./arquitetura/modelo-de-dados.md#7-modelo-de-dados).
 
-Origem: seção Pendências do status.md, seção 7 da [arquitetura](./arquitetura.md#7-modelo-de-dados).
+Origem: seção Pendências do status.md, seção 7 da [arquitetura](./arquitetura/modelo-de-dados.md#7-modelo-de-dados).
 
 ## Etapa 15
 
@@ -330,7 +330,7 @@ Origem: [ADR 0010](./decisions/0010-llmclient.md) (Restrições da versão 2026-
 
 ADR do provedor de transcrição de áudio (Whisper local no estudo, Amazon Transcribe no MVP).
 
-Origem: seção Pendências do status.md, [guia de respostas](./guias_respostas/guia_respostas.md), seção 8.1 da [arquitetura](./arquitetura.md#81-mensagem-recebida), tarefa 17.6 de [etapas.md](./etapas.md).
+Origem: seção Pendências do status.md, [guia de respostas](./guias_respostas/guia_respostas.md), seção 8.1 da [arquitetura](./arquitetura/fluxo-mensagem.md#81-mensagem-recebida), tarefa 17.6 de [etapas.md](./etapas.md).
 
 ### P-050
 
@@ -362,7 +362,7 @@ Origem: seção Pendências do status.md.
 
 ### P-054
 
-O texto próprio das mensagens fixas mantém o conteúdo mínimo obrigatório da urgência (seção 8.3 da [arquitetura](./arquitetura.md#83-escopo-clínico)) e passa pela revisão clínica da tarefa 20.5.
+O texto próprio das mensagens fixas mantém o conteúdo mínimo obrigatório da urgência (seção 8.3 da [arquitetura](./arquitetura/escopo-clinico.md#83-escopo-clínico)) e passa pela revisão clínica da tarefa 20.5.
 
 Origem: [ADR 0014](./decisions/0014-configuracao-da-clinica.md) (Consequências), resumo da etapa 7 no status.md ("a revisão clínica dos textos fica para a 20.5"). Relacionada à P-040.
 

@@ -89,7 +89,7 @@ Endereço:
 - Os itens marcados para antes da etapa 9, para a 9, para a 11 e para a 14 ficam como pendências no [status](../status.md), cada um com a etapa. (P-004, P-005, P-008, P-029 e P-040)
 - O FAQ fictício passa a marcar a fonte de cada resposta. As perguntas respondidas pela ficha continuam como casos de teste da avaliação das dúvidas administrativas (tarefa 8.9).
 - A aba Configuração da clínica da planilha passa a apontar para este ADR, que é a fonte.
-- O texto próprio das mensagens fixas mantém o conteúdo mínimo obrigatório da urgência (seção 8.3 da [arquitetura](../arquitetura.md#83-escopo-clínico)) e passa pela revisão clínica da tarefa 20.5. (P-054)
+- O texto próprio das mensagens fixas mantém o conteúdo mínimo obrigatório da urgência (seção 8.3 da [arquitetura](../arquitetura/escopo-clinico.md#83-escopo-clínico)) e passa pela revisão clínica da tarefa 20.5. (P-054)
 
 ## Revisão de 2026-12-01 (preenchimento pela clínica, com revisão do nosso time)
 
@@ -108,7 +108,7 @@ No futuro, a própria clínica vai preencher os dados dela no sistema, e o nosso
 ### Alternativas consideradas
 
 - Estado de revisão como coluna de `conhecimento_clinica`, já na tarefa 8.6. Descartada: antecipa a etapa 14, e uma proposta nova da clínica precisaria de outra linha ao lado da aprovada, que continua em uso enquanto a proposta espera. O registro de revisão separado resolve isso sem mudar a tabela que o agente lê.
-- Deixar a clínica escolher a categoria do texto. Descartada: a categoria é a barreira que impede um texto clínico de virar fonte de resposta (seção 8.3 da [arquitetura](../arquitetura.md#83-escopo-clínico)) e não pode depender de quem escreveu o texto.
+- Deixar a clínica escolher a categoria do texto. Descartada: a categoria é a barreira que impede um texto clínico de virar fonte de resposta (seção 8.3 da [arquitetura](../arquitetura/escopo-clinico.md#83-escopo-clínico)) e não pode depender de quem escreveu o texto.
 
 ### Justificativa
 

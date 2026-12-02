@@ -1,5 +1,18 @@
 """Verificador de docs/ (fase 0 do plano-docs.md). Cada teste monta uma pasta falsa."""
+import pytest
+
 from scripts import verificar_docs as vd
+
+
+@pytest.fixture(autouse=True)
+def donos_da_pasta_falsa(monkeypatch):
+    # A pasta falsa define D e Q em arquitetura.md. Os donos reais mudam com a
+    # reorganização dos docs, e os testes não dependem disso.
+    monkeypatch.setattr(
+        vd,
+        "DONOS_ID",
+        {"P": "docs/pendencias.md", "Q": "docs/arquitetura.md", "D": "docs/arquitetura.md"},
+    )
 
 CAB = "```\nPapel: teste\nEntrada: docs/status.md\nRelaciona-se com: nada\n```\n\n"
 

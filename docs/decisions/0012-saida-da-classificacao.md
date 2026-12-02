@@ -12,10 +12,10 @@ A etapa 7 tem duas classificações: a regra da tarefa 7.1, que serve de baselin
 
 O que já estava decidido:
 
-- Categorias fechadas `administrativo`, `agendamento`, `clinico_bloqueado`, `urgencia` e `ambiguo`, com score de confiança (D-09 e seção 7 da [arquitetura](../arquitetura.md#7-modelo-de-dados)).
+- Categorias fechadas `administrativo`, `agendamento`, `clinico_bloqueado`, `urgencia` e `ambiguo`, com score de confiança (D-09 e seção 7 da [arquitetura](../arquitetura/modelo-de-dados.md#7-modelo-de-dados)).
 - `clinico_bloqueado` e `urgencia` respondem com mensagem fixa, nunca gerada (D-10).
-- A classificação devolve uma lista de intenções. Com `urgencia` na lista, só a mensagem de urgência sai. `clinico_bloqueado` é tratado antes das demais (decisão 23 do [guia](../guias_respostas/guia_respostas.md#decisões-aprovadas-registradas-na-planilha), refinada em 2026-11-26, seção 8.1 da [arquitetura](../arquitetura.md#81-mensagem-recebida)).
-- `clinico_bloqueado` tem duas respostas, uma para a pergunta clínica e outra para o sintoma (decisões 22 e 25, seção 8.3 da [arquitetura](../arquitetura.md#83-escopo-clínico)).
+- A classificação devolve uma lista de intenções. Com `urgencia` na lista, só a mensagem de urgência sai. `clinico_bloqueado` é tratado antes das demais (decisão 23 do [guia](../guias_respostas/guia_respostas.md#decisões-aprovadas-registradas-na-planilha), refinada em 2026-11-26, seção 8.1 da [arquitetura](../arquitetura/fluxo-mensagem.md#81-mensagem-recebida)).
+- `clinico_bloqueado` tem duas respostas, uma para a pergunta clínica e outra para o sintoma (decisões 22 e 25, seção 8.3 da [arquitetura](../arquitetura/escopo-clinico.md#83-escopo-clínico)).
 - A urgência é verificada antes do `human_mode` (decisão 13). A direção registrada na 8.1 é que, com `human_mode` ativo, essa verificação use só a regra.
 
 Faltava definir o formato da saída, como os limites de confiança se aplicam a cada categoria, como a saída separa as duas respostas de `clinico_bloqueado` e como a decisão é calculada a partir da lista.
@@ -24,7 +24,7 @@ Faltava definir o formato da saída, como os limites de confiança se aplicam a 
 
 - **Uma única categoria por mensagem:** descartada pela decisão 23. A mensagem "quero marcar e quanto custa?" tem duas intenções, e as duas devem ser respondidas.
 - **O LLM decide o que fazer, além de rotular:** descartada. A decisão é regra de negócio e fica em código determinístico e testado (regra 4 do [CLAUDE.md](../../CLAUDE.md)). Uma decisão gerada pelo modelo não é verificável.
-- **Um limite único de 0,7 para todas as categorias:** descartada. Uma urgência com confiança 0,6 seria descartada e, se a lista ficasse vazia, viraria `ambiguo`, que leva a um esclarecimento antes do handoff. Isso contraria o princípio da assimetria ("na dúvida, escala"), seção 8.3 da [arquitetura](../arquitetura.md#83-escopo-clínico).
+- **Um limite único de 0,7 para todas as categorias:** descartada. Uma urgência com confiança 0,6 seria descartada e, se a lista ficasse vazia, viraria `ambiguo`, que leva a um esclarecimento antes do handoff. Isso contraria o princípio da assimetria ("na dúvida, escala"), seção 8.3 da [arquitetura](../arquitetura/escopo-clinico.md#83-escopo-clínico).
 - **Duas categorias no lugar do subtipo (por exemplo `clinico_pergunta` e `clinico_sintoma`):** descartada. A D-09 mantém as categorias fechadas, e a categoria `clinico_bloqueado` continua sendo a unidade do recall e da auditoria. O subtipo muda só a forma da resposta.
 - **Confiança 1,0 nas intenções da regra:** descartada. Daria a impressão de certeza absoluta e distorceria a comparação de calibração com o LLM.
 - **`ambiguo` como intenção que o LLM pode devolver:** descartada. `ambiguo` ao lado de outra intenção não tem significado claro, e o resultado de "não sei" já é coberto pela lista vazia.
@@ -61,7 +61,7 @@ A classificação devolve uma lista de intenções rotuladas, com a origem, e um
 - Origem `llm`: `urgencia` e `clinico_bloqueado` são aceitas com confiança a partir de 0,5. `administrativo` e `agendamento` são aceitas a partir de 0,7. Intenção abaixo do limite da categoria é descartada.
 - Origem `regra`: a intenção é aceita sem comparação com limite.
 - Lista vazia depois dos limites leva a `ambiguo`.
-- Os dois valores são iniciais e são calibrados na etapa 10 (Q-06 da [arquitetura](../arquitetura.md#13-questões-em-aberto)). (P-024)
+- Os dois valores são iniciais e são calibrados na etapa 10 (Q-06 da [arquitetura](../arquitetura/questoes.md#13-questões-em-aberto)). (P-024)
 
 ### Subtipo de `clinico_bloqueado`
 
@@ -89,11 +89,11 @@ Se as intenções seguintes ao `clinico_bloqueado` saem na mesma resposta ou no 
 
 Estes pontos ficam registrados aqui e não são implementados por este ADR:
 
-- Em conversa com `human_mode` ativo, a verificação de urgência usa só a regra, sem LLM (seção 8.1 da [arquitetura](../arquitetura.md#81-mensagem-recebida)).
+- Em conversa com `human_mode` ativo, a verificação de urgência usa só a regra, sem LLM (seção 8.1 da [arquitetura](../arquitetura/fluxo-mensagem.md#81-mensagem-recebida)).
 - A mesma regra decide se a mensagem pula a espera do agrupamento (decisão 14). (P-002)
 - Por isso a regra é uma função pura e rápida, sem banco nem rede.
 - A escolha entre classificação só por LLM, só por regra ou híbrida continua na Q-07, decidida na etapa 10. `origem` tem um valor só por resultado. Este ADR não define como combinar as duas.
-- Auditoria: o escopo continua o da seção 7 da [arquitetura](../arquitetura.md#7-modelo-de-dados), ou seja, as mensagens com `clinico_bloqueado` ou `urgencia`. Nelas, `log_auditoria` grava também a lista completa de intenções, a origem e a decisão resultante. Este ADR não decide sobre o conteúdo da mensagem na auditoria. A divergência entre "categoria e texto original" e as colunas `acao`, `descricao` e `dados` continua listada no [status](../status.md) e se resolve na tarefa 7.4.
+- Auditoria: o escopo continua o da seção 7 da [arquitetura](../arquitetura/modelo-de-dados.md#7-modelo-de-dados), ou seja, as mensagens com `clinico_bloqueado` ou `urgencia`. Nelas, `log_auditoria` grava também a lista completa de intenções, a origem e a decisão resultante. Este ADR não decide sobre o conteúdo da mensagem na auditoria. A divergência entre "categoria e texto original" e as colunas `acao`, `descricao` e `dados` continua listada no [status](../status.md) e se resolve na tarefa 7.4.
 
 ## Justificativa
 

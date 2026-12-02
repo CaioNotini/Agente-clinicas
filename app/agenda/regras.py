@@ -1,7 +1,7 @@
 """Regras deterministicas de agendamento da etapa 5 (tarefa 5.2 e ADR 0009).
 
 Funcoes puras, sem banco, aplicadas pelo servico de agendamento (5.3) antes de
-gravar. A semantica de cada regra esta na secao 7 de docs/arquitetura.md.
+gravar. A semantica de cada regra esta na secao 7, em docs/arquitetura/modelo-de-dados.md.
 
 Cada violacao levanta um erro da familia RegraViolada, que vira resposta ao
 paciente. ConfiguracaoInvalida fica fora dessa familia de proposito: e erro de
@@ -327,7 +327,7 @@ def verificar_duplicidade(
     ignorado, porque o servico devolve o existente em vez de recusar.
 
     Nao ha constraint no banco: a ordem por conversa (ADR 0005) serializa os pedidos
-    do mesmo contato que chegam pela fila. Ver a ressalva na secao 7 da arquitetura.
+    do mesmo contato que chegam pela fila. Ver a ressalva na secao 7, em docs/arquitetura/modelo-de-dados.md.
     """
     for existente in _de_um_tenant_so(agendamentos):
         repetido = (

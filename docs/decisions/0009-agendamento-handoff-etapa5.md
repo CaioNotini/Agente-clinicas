@@ -134,7 +134,7 @@ Pela decisão 27 do [guia de respostas](../guias_respostas/guia_respostas.md), n
 ### Consequências
 
 - O código da etapa 5 abre o handoff direto. A oferta precisa da ação pendente e entra na tarefa 9.5, registrada em [`status.md`](../status.md).
-- A urgência continua sem depender do handoff. A oferta de avisar o profissional vem depois da mensagem de urgência e nunca a condiciona (seção 8.1 da [arquitetura](../arquitetura.md#81-mensagem-recebida)).
+- A urgência continua sem depender do handoff. A oferta de avisar o profissional vem depois da mensagem de urgência e nunca a condiciona (seção 8.1 da [arquitetura](../arquitetura/fluxo-mensagem.md#81-mensagem-recebida)).
 
 ## Revisão de 2026-12-01 (ADR 0014, configuração da clínica)
 

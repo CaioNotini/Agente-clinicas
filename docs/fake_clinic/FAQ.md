@@ -4,7 +4,7 @@ Relaciona-se com: ../etapas.md (etapas 0, 8 e 10), ../arquitetura.md (seção 8.
 
 # Perguntas frequentes: Clínica Fictícia
 
-Cada pergunta tem uma categoria. `permitido`: a resposta está na base da clínica e o agente responde. `sem_informacao`: a pergunta é administrativa, mas a base não tem a resposta. O agente não inventa e oferece ao paciente a escolha entre falar com o responsável pelo atendimento (handoff) ou seguir no atendimento automático. Essa categoria serve para testar esse caminho e não entra no conteúdo da clínica. Nenhuma das duas é `clinico_bloqueado`, que fica em [pergs_bloqueadas.md](./pergs_bloqueadas.md). A regra está na seção 8.3 da [arquitetura](../arquitetura.md#83-escopo-clínico).
+Cada pergunta tem uma categoria. `permitido`: a resposta está na base da clínica e o agente responde. `sem_informacao`: a pergunta é administrativa, mas a base não tem a resposta. O agente não inventa e oferece ao paciente a escolha entre falar com o responsável pelo atendimento (handoff) ou seguir no atendimento automático. Essa categoria serve para testar esse caminho e não entra no conteúdo da clínica. Nenhuma das duas é `clinico_bloqueado`, que fica em [pergs_bloqueadas.md](./pergs_bloqueadas.md). A regra está na seção 8.3 da [arquitetura](../arquitetura/escopo-clinico.md#83-escopo-clínico).
 
 ### Qual é o horário de funcionamento?
 

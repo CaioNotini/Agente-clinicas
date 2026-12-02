@@ -8,13 +8,13 @@ Relaciona-se com: ../arquitetura.md (seções 7, 8.1, 8.3 e 12), 0002-contas-de-
 
 ## Contexto
 
-A seção 7 da [arquitetura](../arquitetura.md#7-modelo-de-dados) dizia que `log_auditoria` guarda "categoria e texto original". A tabela, criada na etapa 2, tem as colunas `acao`, `descricao` e `dados` (JSON). O [ADR 0012](./0012-saida-da-classificacao.md) acrescentou que a linha guarda a lista completa de intenções, a origem e a decisão, e deixou a divergência para a tarefa 7.4.
+A seção 7 da [arquitetura](../arquitetura/modelo-de-dados.md#7-modelo-de-dados) dizia que `log_auditoria` guarda "categoria e texto original". A tabela, criada na etapa 2, tem as colunas `acao`, `descricao` e `dados` (JSON). O [ADR 0012](./0012-saida-da-classificacao.md) acrescentou que a linha guarda a lista completa de intenções, a origem e a decisão, e deixou a divergência para a tarefa 7.4.
 
 O texto da mensagem de uma urgência ou de um `clinico_bloqueado` é dado de saúde. Ele já está em `mensagens`.
 
 ## Alternativas consideradas
 
-- **Guardar o texto original na linha de auditoria.** Descartada. Duplicaria um dado de saúde em mais uma tabela, que também teria de ser apagada na exclusão do titular (seção 12 da [arquitetura](../arquitetura.md#12-operação-segurança-e-lgpd)). Pelo `mensagem_id`, quem tem acesso à clínica chega ao texto em `mensagens`.
+- **Guardar o texto original na linha de auditoria.** Descartada. Duplicaria um dado de saúde em mais uma tabela, que também teria de ser apagada na exclusão do titular (seção 12 da [arquitetura](../arquitetura/operacao-seguranca.md#12-operação-segurança-e-lgpd)). Pelo `mensagem_id`, quem tem acesso à clínica chega ao texto em `mensagens`.
 - **Coluna `mensagem_id` com FK composta `(tenant_id, mensagem_id)`, como pede o [ADR 0007](./0007-fks-compostas-por-tenant.md).** Descartada. A FK exige migration e decide o que acontece com a auditoria quando a mensagem é apagada. Com `NO ACTION`, a auditoria bloquearia a exclusão do titular. Com `ON DELETE SET NULL (mensagem_id)`, o caminho seria o mesmo pendente de Postgres 15 no Supabase (C11). A linha de auditoria precisa sobreviver à exclusão da mensagem, e ela não carrega conteúdo. Por isso o `mensagem_id` fica em `dados`, como referência sem FK.
 - **Gravar também as intenções abaixo do limite.** Descartada. O escopo da seção 7 são as mensagens tratadas como `urgencia` ou `clinico_bloqueado`. As intenções abaixo do limite já aparecem no log estruturado, que serve à calibração da etapa 10.
 - **Número de versão mantido à mão para a regra e o prompt.** Descartada. Um número esquecido sem atualização faria a auditoria apontar para a versão errada.

@@ -2,7 +2,7 @@
 as regras da tarefa 5.2 (antecedencia, expediente, conflito e duplicidade).
 
 Funcoes puras, base do servico de agendamento (5.3). Nao tocam no banco. A
-semantica de cada regra esta na secao 7 de docs/arquitetura.md.
+semantica de cada regra esta na secao 7, em docs/arquitetura/modelo-de-dados.md.
 
 2027-03-01 e uma segunda-feira. Em 2027, Sao Paulo e UTC-3 e Manaus e UTC-4, os dois
 sem horario de verao.

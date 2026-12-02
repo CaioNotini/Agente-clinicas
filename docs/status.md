@@ -28,8 +28,12 @@ As pendências de cada etapa estão em [pendencias.md](./pendencias.md). As que 
 ## Pendências de documentação
 
 - [`estudo.md`](./estudo.md), seção 4, cita um "endpoint de chat de teste" que nenhuma etapa prevê.
-- A pergunta em aberto do [ADR 0011](./decisions/0011-lock-de-agenda-por-profissional.md), sobre por que a remarcação concorrente não sofre deadlock sem o lock, vira Q-NN na fase 2 da reorganização dos docs.
-- Na fase 2 da reorganização, `DONOS_ID` de `scripts/verificar_docs.py` passa a apontar para `arquitetura/questoes.md` e `arquitetura/decisoes.md`. Na fase 6, `principios.md` sai de `ISENTOS_PONTUACAO`. O script ainda não é citado nos documentos.
+- Na fase 6, `principios.md` sai de `ISENTOS_PONTUACAO` em `scripts/verificar_docs.py`. O script ainda não é citado nos documentos.
+- Sobreposições entre [`estudo.md`](./estudo.md) e [`arquitetura/componentes.md`](./arquitetura/componentes.md), levantadas na fase 2 da reorganização, sem nada apagado:
+  - Repetidos: tabela de stack, interfaces e classes concretas, ponto de troca na migração, rede do banco, as duas travas e a fila, segredos, embeddings e pgvector.
+  - Divergentes: o estudo cita o endpoint de chat de teste (item acima) e o Sonnet na etapa 10, e a arquitetura não. A tabela `usuarios_painel` e o nome do painel do MVP diferem. O estudo diz log estruturado sem "no Postgres". O estudo lista "notificação" como interface, e a arquitetura não tem essa interface. O estudo diz que o worker usa BYPASSRLS sem restrição, e a arquitetura e o [ADR 0002](./decisions/0002-contas-de-banco.md) restringem `worker_jobs` à fila. A estrutura do repositório é uma referência circular entre os dois.
+  - Canônico sugerido: `componentes.md` para stack, interfaces, estrutura do código, credenciais e rede. `estudo.md` para o escopo do estudo e do MVP, os cuidados da migração e o critério de pronto.
+
 ## Mapa
 
 - [`pendencias.md`](./pendencias.md): todas as pendências, por etapa, com P-NNN. Abrir ao planejar uma etapa ou ao resolver uma pendência.

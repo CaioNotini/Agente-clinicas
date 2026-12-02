@@ -15,11 +15,10 @@ from pathlib import Path
 from urllib.parse import unquote
 
 # Dono de cada tipo de ID: o unico arquivo onde o ID pode ser definido.
-# Muda quando a arquitetura for dividida (fase 2 do plano-docs.md).
 DONOS_ID = {
     "P": "docs/pendencias.md",
-    "Q": "docs/arquitetura.md",
-    "D": "docs/arquitetura.md",
+    "Q": "docs/arquitetura/questoes.md",
+    "D": "docs/arquitetura/decisoes.md",
 }
 ENTRADA = "docs/status.md"
 MAX_CLIQUES = 2

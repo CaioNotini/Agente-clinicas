@@ -79,7 +79,7 @@ O lock troca um comportamento que dependia de sorte por um determinístico: as g
 
 ## Pergunta em aberto
 
-Por que a remarcação concorrente não sofre deadlock sem o lock? Com as 4 threads soltas juntas logo antes do INSERT, a disputa aconteceu (123 conflitos `23P01` no log), mas nenhum deadlock, enquanto a criação no mesmo cenário teve 163. A diferença visível é que a remarcação faz o INSERT num SAVEPOINT dentro de outro, depois do UPDATE que cancela a consulta antiga. Essa hipótese não foi testada. O resultado é empírico e não é garantia, e a remarcação continua sob o lock. Não há tarefa aberta para investigar.
+Por que a remarcação concorrente não sofre deadlock sem o lock? (Q-26) Com as 4 threads soltas juntas logo antes do INSERT, a disputa aconteceu (123 conflitos `23P01` no log), mas nenhum deadlock, enquanto a criação no mesmo cenário teve 163. A diferença visível é que a remarcação faz o INSERT num SAVEPOINT dentro de outro, depois do UPDATE que cancela a consulta antiga. Essa hipótese não foi testada. O resultado é empírico e não é garantia, e a remarcação continua sob o lock. Não há tarefa aberta para investigar.
 
 ## Status
 

@@ -78,30 +78,30 @@ A diferença entre estudo e MVP está em três pontos: canal (CLI no estudo, Wha
 
 ## 4. Stack e arquitetura
 
-Comparação reduzida entre o estudo e o MVP. Detalhes de cada camada, incluindo o ponto de troca na migração, estão em [arquitetura.md, seção 4](./arquitetura.md#4-stack).
+Comparação reduzida entre o estudo e o MVP. Detalhes de cada camada, incluindo o ponto de troca na migração, estão em [arquitetura.md, seção 4](./arquitetura/componentes.md#4-stack).
 
 | Camada                                             | No estudo                                                                        | No MVP                                         |
 | -------------------------------------------------- | -------------------------------------------------------------------------------- | ---------------------------------------------- |
-| [Backend](./arquitetura.md#4-stack)                | Python + FastAPI (`/health` e endpoint de chat de teste)                         | Python + FastAPI                               |
-| [Banco](./arquitetura.md#4-stack)                  | PostgreSQL em Docker Compose, RLS ativo, pgvector sem uso                        | Supabase (Postgres + RLS), pgvector sem uso    |
-| [Fila](./arquitetura.md#4-stack)                   | Tabela `jobs` + worker com `SKIP LOCKED`                                         | Igual                                          |
-| [IA](./arquitetura.md#4-stack)                     | Claude Haiku via API direta da Anthropic (Sonnet só para comparação na etapa 10) | Claude Haiku via Bedrock                       |
-| [Embeddings](./arquitetura.md#4-stack)             | Não usa ([ADR 0015](./decisions/0015-conteudo-da-clinica-no-contexto.md))                                                                  | Igual                                          |
-| [Canal](./arquitetura.md#4-stack)                  | CLI                                                                              | WhatsApp Cloud API                             |
-| [Painel](./arquitetura.md#4-stack)                 | Painel mínimo na etapa 14, na tecnologia definida em Q-17                        | Painel de monitoramento para as clínicas       |
-| [Autenticação do painel](./arquitetura.md#4-stack) | Igual ao MVP (tabela `usuarios_painel`)                                          | A definir (Q-17)                               |
-| [Execução](./arquitetura.md#4-stack)               | Docker Compose na máquina local                                                  | Container Docker na Lightsail, instância única |
-| [Segredos](./arquitetura.md#4-stack)               | Arquivo `.env` fora do repositório                                               | AWS Secrets Manager                            |
-| [Observabilidade](./arquitetura.md#4-stack)        | Log estruturado no Postgres                                                      | Métricas da Lightsail + log estruturado        |
-| [Testes](./arquitetura.md#4-stack)                 | pytest, CI, isolamento entre tenants                                             | Igual                                          |
+| [Backend](./arquitetura/componentes.md#4-stack)                | Python + FastAPI (`/health` e endpoint de chat de teste)                         | Python + FastAPI                               |
+| [Banco](./arquitetura/componentes.md#4-stack)                  | PostgreSQL em Docker Compose, RLS ativo, pgvector sem uso                        | Supabase (Postgres + RLS), pgvector sem uso    |
+| [Fila](./arquitetura/componentes.md#4-stack)                   | Tabela `jobs` + worker com `SKIP LOCKED`                                         | Igual                                          |
+| [IA](./arquitetura/componentes.md#4-stack)                     | Claude Haiku via API direta da Anthropic (Sonnet só para comparação na etapa 10) | Claude Haiku via Bedrock                       |
+| [Embeddings](./arquitetura/componentes.md#4-stack)             | Não usa ([ADR 0015](./decisions/0015-conteudo-da-clinica-no-contexto.md))                                                                  | Igual                                          |
+| [Canal](./arquitetura/componentes.md#4-stack)                  | CLI                                                                              | WhatsApp Cloud API                             |
+| [Painel](./arquitetura/componentes.md#4-stack)                 | Painel mínimo na etapa 14, na tecnologia definida em Q-17                        | Painel de monitoramento para as clínicas       |
+| [Autenticação do painel](./arquitetura/componentes.md#4-stack) | Igual ao MVP (tabela `usuarios_painel`)                                          | A definir (Q-17)                               |
+| [Execução](./arquitetura/componentes.md#4-stack)               | Docker Compose na máquina local                                                  | Container Docker na Lightsail, instância única |
+| [Segredos](./arquitetura/componentes.md#4-stack)               | Arquivo `.env` fora do repositório                                               | AWS Secrets Manager                            |
+| [Observabilidade](./arquitetura/componentes.md#4-stack)        | Log estruturado no Postgres                                                      | Métricas da Lightsail + log estruturado        |
+| [Testes](./arquitetura/componentes.md#4-stack)                 | pytest, CI, isolamento entre tenants                                             | Igual                                          |
 
 ### Fluxo de uma mensagem
 
-Fluxo completo de uma mensagem recebida, incluindo as duas travas de concorrência: [arquitetura.md, seção 8.1](./arquitetura.md#81-mensagem-recebida).
+Fluxo completo de uma mensagem recebida, incluindo as duas travas de concorrência: [arquitetura.md, seção 8.1](./arquitetura/fluxo-mensagem.md#81-mensagem-recebida).
 
 ### Estrutura do repositório
 
-Estrutura de pastas com comentários: [arquitetura.md, seção 6](./arquitetura.md#6-estrutura-do-código).
+Estrutura de pastas com comentários: [arquitetura.md, seção 6](./arquitetura/componentes.md#6-estrutura-do-código).
 
 ### Contratos (interfaces)
 
@@ -112,11 +112,11 @@ O estudo implementa estas interfaces, com a classe concreta entre parênteses.
 - `AgendaProvider` (`AgendaPropria`)
 - `ReminderService` (igual ao MVP)
 
-Responsabilidade de cada interface e a implementação do MVP estão em [arquitetura.md, seção 6](./arquitetura.md#interfaces).
+Responsabilidade de cada interface e a implementação do MVP estão em [arquitetura.md, seção 6](./arquitetura/componentes.md#interfaces).
 
 ## 5. Dados
 
-Um banco só, com `tenant_id` em toda tabela. Nomes iguais aos da arquitetura v2.1. Modelo de dados completo, tabela por tabela: [arquitetura.md, seção 7](./arquitetura.md#7-modelo-de-dados). A etapa que cria cada tabela está em [etapas.md](./etapas.md).
+Um banco só, com `tenant_id` em toda tabela. Nomes iguais aos da arquitetura v2.1. Modelo de dados completo, tabela por tabela: [arquitetura.md, seção 7](./arquitetura/modelo-de-dados.md#7-modelo-de-dados). A etapa que cria cada tabela está em [etapas.md](./etapas.md).
 
 Ficam fora do estudo, e entram só no MVP, a configuração de infraestrutura e as credenciais, que nunca são armazenadas no banco de estudo.
 
@@ -126,7 +126,7 @@ Fonte única das etapas 0 a 21, suas entregas e dependências: [`etapas.md`](./e
 
 ## 7. O que manter idêntico ao MVP
 
-Estados da conversa, status de job, tipos de job, categorias de intenção e as ferramentas expostas ao modelo são valores fixos, definidos em [arquitetura.md, seção 7](./arquitetura.md#7-modelo-de-dados).
+Estados da conversa, status de job, tipos de job, categorias de intenção e as ferramentas expostas ao modelo são valores fixos, definidos em [arquitetura.md, seção 7](./arquitetura/modelo-de-dados.md#7-modelo-de-dados).
 
 | Elemento                       | Valor a preservar                                              | Seção da v2.1 |
 | ------------------------------ | -------------------------------------------------------------- | ------------- |
