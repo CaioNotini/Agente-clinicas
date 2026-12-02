@@ -111,6 +111,12 @@ Texto do ag-04, decidido em 2026-12-02: "Não tenho essa informação por aqui. 
 
 Origem: casos do desenvolvedor para a tarefa 8.9, em 2026-12-02.
 
+### P-067
+
+Responder perguntas de convênio por uma ferramenta determinística, com três saídas: aceito, não aceito e plano desconhecido. Avaliar se a tabela `convenios` passa a guardar os planos de cada convênio. Hoje o prompt da resposta administrativa diz que a lista de convênios é completa para o convênio, e que o plano específico de um convênio da lista fica sem informação, mas isso depende de o modelo seguir a regra (caso par-01 da avaliação 8.9).
+
+Origem: terceira execução do grupo de ajuste da tarefa 8.9, decidida pelo desenvolvedor em 2026-12-02.
+
 ## Etapa 9.5
 
 ### P-014

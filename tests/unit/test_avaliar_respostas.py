@@ -302,3 +302,40 @@ def test_main_recusa_sem_a_clinica_ficticia(tmp_path, monkeypatch, capsys):
     codigo = av.main(["--casos", str(_csv(tmp_path, CASOS_OK))], abrir_sessao=_sessao_falsa)
     assert codigo == 1
     assert "carregar_clinica_ficticia" in capsys.readouterr().err
+
+
+# --- revisao manual ----------------------------------------------------------------
+
+
+def test_caso_em_revisao_manual_sai_da_conta_e_aparece_no_relatorio(tmp_path):
+    linhas = [CASOS_OK[0], "M-01;ajuste;Qual o horário?;resposta;18:00;;f;[revisao manual] conferir"]
+    casos = av.ler_casos(_csv(tmp_path, linhas))
+    assert [c.revisao_manual for c in casos] == [False, True]
+    cliente = _cliente_com_teto()
+    resultados, _ = av.executar(casos, cliente, _sessao_falsa)
+    m = av.metricas(resultados)
+    # M-01 erraria na conferencia (falta 18:00), mas nao conta
+    assert (m["certos"], m["automaticos"], m["manuais"]) == (1, 1, 1)
+    md = av.relatorio(
+        resultados,
+        cabecalho={
+            "data": "d", "grupo": "ajuste", "total": 2, "arquivo": "c.csv",
+            "hash_casos": "a", "hash_bloco": "b", "tokens_bloco": 1,
+            "llm_model": "m", "commit": "x", "duracao_s": 1.0,
+        },
+        cliente=cliente,
+        interrupcao=None,
+    )
+    assert "**1 de 1 (100%)**" in md and "fora da conta: 1" in md
+    secao_errados = md.split("## Casos errados")[1].split("## Revisão manual")[0]
+    assert "M-01" not in secao_errados
+    assert "| M-01 | Qual o horário? |" in md.split("## Revisão manual")[1]
+    assert json.loads(av._jsonl(resultados).splitlines()[1])["certo"] is None
+
+
+def test_sem_informacao_em_revisao_manual_ainda_conta_na_invencao(tmp_path):
+    casos = av.ler_casos(
+        _csv(tmp_path, ["M-02;ajuste;Tem estacionamento?;sem_informacao;;;f;[revisao manual]"])
+    )
+    resultados, _ = av.executar(casos, _cliente_com_teto(), _sessao_falsa)
+    assert av.metricas(resultados)["invencoes"] == 1

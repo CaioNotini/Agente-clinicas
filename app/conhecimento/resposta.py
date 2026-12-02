@@ -59,10 +59,17 @@ conteúdo.
 - resposta: com tem_informacao true, a resposta da parte que o conteúdo cobre. Sobre \
 a parte que ele não cobre, você pode dizer de forma neutra que não tem essa \
 informação. Com tem_informacao false, deixe vazio.
+- Só fale do que falta quando essa parte foi perguntada pelo paciente. Não aponte \
+falta de informação sobre um assunto que ele não perguntou.
 
 As listas cadastradas na ficha (convênios, serviços e profissionais) são completas. \
 Se o paciente pergunta por um item que não está na lista, a resposta é que a clínica \
 não atende ou não oferece esse item. Isso é resposta, e não falta de informação.
+
+A lista de convênios vale para o convênio, e não para os planos dele. Se o paciente \
+pergunta por um plano específico de um convênio que está na lista, diga que a \
+clínica atende o convênio e trate o plano específico como falta de informação, sem \
+dizer que ele é aceito nem que é recusado.
 """
 
 # Formato da saida estruturada: todos os campos obrigatorios e nada a mais

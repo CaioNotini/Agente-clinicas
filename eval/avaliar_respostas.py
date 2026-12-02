@@ -25,7 +25,9 @@ o modulo csv. Um texto com ";" vai entre aspas duplas, como o Excel grava. Colun
   sem_informacao.
 - nao_deve_conter: termos que o texto do modelo nao pode ter, separados por "|". Serve
   para pegar invencao (multa, valor que nao existe) e promessa de acao.
-- fonte e observacao sao livres.
+- fonte e observacao sao livres. Uma observacao com "[revisao manual]" tira o caso
+  da conta automatica: ele roda e aparece no relatorio para o desenvolvedor julgar,
+  quando a conferencia por trechos nao consegue decidir (P-066).
 
 A comparacao ignora maiusculas e acentos. Ela olha so o texto que o modelo escreveu,
 nunca o texto fixo que o codigo acrescenta.
@@ -108,6 +110,8 @@ GRUPOS = ("ajuste", "validacao")
 RESPOSTA, PARCIAL, SEM_INFORMACAO = "resposta", "parcial", "sem_informacao"
 ESPERADOS = (RESPOSTA, PARCIAL, SEM_INFORMACAO)
 
+MARCA_REVISAO_MANUAL = "[revisao manual]"
+
 MAX_CHAMADAS_PADRAO = 100
 TETO_USD_PADRAO = 0.50
 # Multiplicadores do preco de entrada para o prompt caching: gravar no cache custa
@@ -130,6 +134,10 @@ class Caso:
     nao_deve_conter: tuple
     fonte: str
     observacao: str
+
+    @property
+    def revisao_manual(self) -> bool:
+        return MARCA_REVISAO_MANUAL in self.observacao
 
 
 @dataclass(frozen=True)
@@ -422,17 +430,23 @@ def simular(
 
 
 def metricas(resultados: list) -> dict:
-    """Acerto geral e por esperado, invencao nos sem informacao e motivos."""
+    """Acerto geral e por esperado, invencao nos sem informacao e motivos.
+
+    O acerto conta so os casos automaticos. A invencao conta todos.
+    """
+    automaticos = [r for r in resultados if not r.caso.revisao_manual]
     por_esperado = {}
     for esperado in ESPERADOS:
-        do_tipo = [r for r in resultados if r.caso.esperado == esperado]
+        do_tipo = [r for r in automaticos if r.caso.esperado == esperado]
         por_esperado[esperado] = {
             "casos": len(do_tipo),
             "certos": sum(r.certo for r in do_tipo),
         }
     sem_info = [r for r in resultados if r.caso.esperado == SEM_INFORMACAO]
     return {
-        "certos": sum(r.certo for r in resultados),
+        "automaticos": len(automaticos),
+        "manuais": len(resultados) - len(automaticos),
+        "certos": sum(r.certo for r in automaticos),
         "por_esperado": por_esperado,
         "sem_informacao": len(sem_info),
         "invencoes": sum(r.inventou for r in sem_info),
@@ -483,8 +497,9 @@ def relatorio(
         "",
         "## Acerto",
         "",
-        f"**{_taxa(m['certos'], len(resultados))}**. Certo é a origem igual à "
-        "esperada e os termos conferidos.",
+        f"**{_taxa(m['certos'], m['automaticos'])}**. Certo é a origem igual à "
+        "esperada e os termos conferidos. Casos em revisão manual, fora da conta: "
+        f"{m['manuais']}.",
         "",
         "| esperado | casos | certos |",
         "| --- | --- | --- |",
@@ -510,7 +525,7 @@ def relatorio(
         "## Casos errados",
         "",
     ]
-    errados = [r for r in resultados if not r.certo]
+    errados = [r for r in resultados if not r.caso.revisao_manual and not r.certo]
     if errados:
         linhas += [
             "| id | pergunta | esperado | obtido | faltando | proibido | texto do modelo |",
@@ -527,6 +542,21 @@ def relatorio(
     else:
         linhas.append("Nenhum.")
     linhas.append("")
+    manuais = [r for r in resultados if r.caso.revisao_manual]
+    if manuais:
+        linhas += [
+            "## Revisão manual",
+            "",
+            "| id | pergunta | esperado | obtido | texto do modelo | observação |",
+            "| --- | --- | --- | --- | --- | --- |",
+        ]
+        linhas += [
+            f"| {r.caso.id} | {_mensagem_md(r.caso.pergunta)} | {r.caso.esperado} | "
+            f"{r.obtido}{f' ({r.motivo})' if r.motivo else ''} | "
+            f"{_uma_linha(r.texto_modelo)} | {_mensagem_md(r.caso.observacao)} |"
+            for r in manuais
+        ]
+        linhas.append("")
     return "\n".join(linhas)
 
 
@@ -543,7 +573,8 @@ def _jsonl(resultados) -> str:
                 "texto_modelo": r.texto_modelo,
                 "faltando": r.faltando,
                 "proibidos": r.proibidos,
-                "certo": r.certo,
+                "certo": None if r.caso.revisao_manual else r.certo,
+                "revisao_manual": r.caso.revisao_manual,
             },
             ensure_ascii=False,
         )
