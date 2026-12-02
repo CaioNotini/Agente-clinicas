@@ -1,7 +1,7 @@
 """Worker de jobs: consome a fila e executa jobs, sem IA (etapa 3.3).
 
-Fecha a segunda metade do fluxo da secao 8.1 da arquitetura. Receber (3.2) e
-processar (3.3) sao etapas separadas, ligadas pela fila no banco (D-06).
+Fecha a segunda metade do fluxo da secao 8.1, em docs/arquitetura/fluxo-mensagem.md.
+Receber (3.2) e processar (3.3) sao etapas separadas, ligadas pela fila no banco (D-06).
 
 Conexao: o worker usa WORKER_DATABASE_URL, a conta worker_jobs (LOGIN e
 BYPASSRLS), conforme docs/decisions/0002-contas-de-banco.md. Nunca usa

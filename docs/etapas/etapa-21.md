@@ -7,7 +7,7 @@ Relaciona-se com: ../etapas.md (índice), ../status.md
 ### Etapa 21: piloto
 
 - **Depende de:** etapa 20 e as metas de Q-15.
-- **Base:** Q-15, Q-16 e seção 12 da arquitetura.
+- **Base:** Q-15, Q-16 e seção 12 da [arquitetura](../arquitetura/operacao-seguranca.md#12-operação-segurança-e-lgpd).
 - **Objetivo:** operar com a primeira clínica real e medir o resultado.
 - **Tarefas:**
   - 21.1 definição das metas, com linha de base.

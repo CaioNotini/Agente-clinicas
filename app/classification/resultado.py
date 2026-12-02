@@ -35,8 +35,8 @@ ORIGEM_LLM = "llm"
 ORIGENS = frozenset({ORIGEM_REGRA, ORIGEM_LLM})
 
 # Confianca minima para aceitar uma intencao de origem llm. Mais baixa em urgencia e
-# clinico_bloqueado pela assimetria da secao 8.3 da arquitetura. Valores iniciais,
-# calibrados na etapa 10 (Q-06).
+# clinico_bloqueado pela assimetria da secao 8.3, em docs/arquitetura/escopo-clinico.md.
+# Valores iniciais, calibrados na etapa 10 (Q-06).
 LIMITES = {
     URGENCIA: 0.5,
     CLINICO_BLOQUEADO: 0.5,

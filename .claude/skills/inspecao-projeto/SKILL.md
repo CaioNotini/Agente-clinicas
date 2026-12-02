@@ -55,8 +55,8 @@ Ler `app/`, `migrations/` e `tests/`, priorizando o que mudou no passo 2. Pontos
 
 - Concorrência, ordem por conversa e conclusão do job: ADR 0005, ADR 0008, `tests/concurrency/`
 - Transições de estado: ADR 0003
-- Agendamento e handoff: ADR 0004, ADR 0009, seção 7 da `arquitetura.md`
-- Erros permanentes e novas tentativas: seções 7 e 8.1 da `arquitetura.md`
+- Agendamento e handoff: ADR 0004, ADR 0009, seção 7 em `arquitetura/modelo-de-dados.md`
+- Erros permanentes e novas tentativas: seções 7 e 8.1, em `arquitetura/modelo-de-dados.md` e `arquitetura/fluxo-mensagem.md`
 - Migrations: docstring contra efeito real, downgrade que não restaura o estado anterior, constraint de que um `ON CONFLICT` depende (item 0 da rodada 3)
 - Contas de banco e segredos: regras 12, 17 e 18 do `CLAUDE.md`, ADR 0002
 

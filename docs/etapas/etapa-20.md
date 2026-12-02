@@ -7,7 +7,7 @@ Relaciona-se com: ../etapas.md (índice), ../status.md
 ### Etapa 20: pré-piloto
 
 - **Depende de:** etapa 19.
-- **Base:** seções 12 e 14 da arquitetura.
+- **Base:** seções [12](../arquitetura/operacao-seguranca.md#12-operação-segurança-e-lgpd) e [14](../arquitetura/riscos.md#14-riscos) da arquitetura.
 - **Objetivo:** cumprir os pré-requisitos legais, técnicos e clínicos antes de qualquer dado real.
 - **Tarefas:**
   - 20.1 Business Verification concluída (Q-11).

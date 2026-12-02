@@ -1,14 +1,14 @@
 ```
 Papel: registra o grafo de transicoes validas entre os estados da conversa (etapa 4.1).
 Entrada: docs/status.md
-Relaciona-se com: ../arquitetura.md (D-08, secoes 7, 8.1 e 8.4), ../etapas.md (etapa 4), ../../app/core/estados.py, ../../tests/concurrency/test_estados.py, ../guias_respostas/guia_respostas.md
+Relaciona-se com: ../arquitetura/decisoes.md (D-08), ../arquitetura/modelo-de-dados.md, ../arquitetura/fluxo-mensagem.md, ../arquitetura/handoff.md, ../etapas.md (etapa 4), ../../app/core/estados.py, ../../tests/concurrency/test_estados.py, ../guias_respostas/guia_respostas.md
 ```
 
 # 0003: Grafo de transicoes entre estados da conversa
 
 ## Contexto
 
-A decisao D-08 de [`arquitetura.md`](../arquitetura.md) fixa estado explicito em `conversas.estado_conversa` com cinco estados: `idle`, `coletando_info`, `aguardando_confirmacao`, `escalada`, `encerrada`. A arquitetura cita os estados e da pistas do fluxo nas secoes 8.1 e 8.4, mas nao define o conjunto de transicoes validas entre eles. A etapa 4 (ver [`etapas.md`](../etapas.md)) exige transicoes deterministicas e que transicoes invalidas sejam rejeitadas. Este ADR fixa esse grafo, que D-08 deixou em aberto.
+A decisao D-08 de [`arquitetura.md`](../arquitetura.md) fixa estado explicito em `conversas.estado_conversa` com cinco estados: `idle`, `coletando_info`, `aguardando_confirmacao`, `escalada`, `encerrada`. A arquitetura cita os estados e da pistas do fluxo nas secoes [8.1](../arquitetura/fluxo-mensagem.md#81-mensagem-recebida) e [8.4](../arquitetura/handoff.md#84-handoff-e-painel), mas nao define o conjunto de transicoes validas entre eles. A etapa 4 (ver [`etapas.md`](../etapas.md)) exige transicoes deterministicas e que transicoes invalidas sejam rejeitadas. Este ADR fixa esse grafo, que D-08 deixou em aberto.
 
 ## Alternativas consideradas
 
@@ -33,7 +33,7 @@ Qualquer par fora dessa tabela e rejeitado, inclusive transicao para o mesmo est
 
 ## Justificativa
 
-Um grafo fechado e pequeno torna a maquina de estados verificavel e deterministica, como pedem D-08 e a etapa 4. Cada aresta corresponde a um passo de fluxo previsto na arquitetura: comeco de agendamento (`idle -> coletando_info`), avanco e correcao na coleta (`coletando_info <-> aguardando_confirmacao`), escalonamento a partir de qualquer ponto ativo (`-> escalada`, secoes 8.1 e 8.4), devolucao ao bot (`escalada -> idle`, secao 8.4) e reabertura de uma conversa encerrada pelo mesmo contato (`encerrada -> idle`).
+Um grafo fechado e pequeno torna a maquina de estados verificavel e deterministica, como pedem D-08 e a etapa 4. Cada aresta corresponde a um passo de fluxo previsto na arquitetura: comeco de agendamento (`idle -> coletando_info`), avanco e correcao na coleta (`coletando_info <-> aguardando_confirmacao`), escalonamento a partir de qualquer ponto ativo (`-> escalada`, secoes [8.1](../arquitetura/fluxo-mensagem.md#81-mensagem-recebida) e [8.4](../arquitetura/handoff.md#84-handoff-e-painel)), devolucao ao bot (`escalada -> idle`, secao [8.4](../arquitetura/handoff.md#84-handoff-e-painel)) e reabertura de uma conversa encerrada pelo mesmo contato (`encerrada -> idle`).
 
 ## Consequencias
 

@@ -1,7 +1,7 @@
 ```
 Papel: índice do guia de respostas do agente, a planilha que descreve o comportamento esperado por situação, por categoria e por perfil de clínica.
 Entrada: docs/status.md
-Relaciona-se com: ./guia_respostas.xlsx, ../etapas.md (etapas 0, 7, 9, 10 e 11), ../arquitetura.md (seções 7, 8.1, 8.3 e 8.4), ../fake_clinic/clinica.md, ../fake_clinic/FAQ.md, ../fake_clinic/pergs_bloqueadas.md, ../decisions/0009-agendamento-handoff-etapa5.md, ../decisions/0014-configuracao-da-clinica.md
+Relaciona-se com: ./guia_respostas.xlsx, ../etapas.md (etapas 0, 7, 9, 10 e 11), ../arquitetura/modelo-de-dados.md, ../arquitetura/fluxo-mensagem.md, ../arquitetura/escopo-clinico.md, ../arquitetura/handoff.md, ../fake_clinic/clinica.md, ../fake_clinic/FAQ.md, ../fake_clinic/pergs_bloqueadas.md, ../decisions/0009-agendamento-handoff-etapa5.md, ../decisions/0014-configuracao-da-clinica.md
 ```
 
 # Guia de respostas do agente

@@ -7,7 +7,7 @@ Relaciona-se com: ../etapas.md (índice), ../status.md
 ### Etapa 17: WhatsAppClient
 
 - **Depende de:** etapa 13.
-- **Base:** D-15, seções 4 e 12 da arquitetura e as decisões 9, 15, 16 e 17 do [guia de respostas](../guias_respostas/guia_respostas.md).
+- **Base:** D-15, seções [4](../arquitetura/componentes.md#4-stack) e [12](../arquitetura/operacao-seguranca.md#12-operação-segurança-e-lgpd) da arquitetura e as decisões 9, 15, 16 e 17 do [guia de respostas](../guias_respostas/guia_respostas.md).
 - **Objetivo:** receber e enviar mensagens pela Cloud API da Meta, usando o fluxo já construído.
 - **Tarefas:**
   - 17.1 envio e recebimento pela Cloud API.

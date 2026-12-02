@@ -7,7 +7,7 @@ Relaciona-se com: ../etapas.md (índice), ../status.md
 ### Etapa 8: conteúdo da clínica no contexto
 
 - **Depende de:** etapas 2 e 6.
-- **Base:** [ADR 0014](../decisions/0014-configuracao-da-clinica.md), [ADR 0015](../decisions/0015-conteudo-da-clinica-no-contexto.md), seção 8.3 da arquitetura e as decisões 2 e 20 do [guia de respostas](../guias_respostas/guia_respostas.md).
+- **Base:** [ADR 0014](../decisions/0014-configuracao-da-clinica.md), [ADR 0015](../decisions/0015-conteudo-da-clinica-no-contexto.md), seção 8.3 da [arquitetura](../arquitetura/escopo-clinico.md#83-escopo-clínico) e as decisões 2 e 20 do [guia de respostas](../guias_respostas/guia_respostas.md).
 - **Objetivo:** responder dúvidas administrativas com os dados e o texto da própria clínica, sem embeddings, com a qualidade medida por casos de avaliação.
 - **Tarefas:**
   - 8.1 a 8.4 removidas pelo [ADR 0015](../decisions/0015-conteudo-da-clinica-no-contexto.md): cliente de embeddings, divisão em trechos, busca por similaridade e teste de recuperação.

@@ -7,7 +7,7 @@ Relaciona-se com: ../etapas.md (índice), ../status.md
 ### Etapa 10: suíte de avaliação
 
 - **Depende de:** etapas 7, 8 e 9.
-- **Base:** seção 9.3 da arquitetura, Q-05, Q-06, Q-07 e Q-08.
+- **Base:** seção 9.3 da [arquitetura](../arquitetura/ambientes-e-testes.md#93-testes), Q-05, Q-06, Q-07 e Q-08.
 - **Objetivo:** medir a qualidade do agente com um conjunto fixo de conversas, para tomar decisões com dado.
 - **Tarefas:**
   - 10.1 conversas simuladas em `eval/`.

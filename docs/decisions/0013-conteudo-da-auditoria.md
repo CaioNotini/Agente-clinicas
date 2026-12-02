@@ -1,7 +1,7 @@
 ```
 Papel: define o que a linha de log_auditoria guarda para as mensagens de urgencia e clinico_bloqueado, quando ela é gravada e por qual conta.
 Entrada: docs/status.md
-Relaciona-se com: ../arquitetura.md (seções 7, 8.1, 8.3 e 12), 0002-contas-de-banco.md, 0007-fks-compostas-por-tenant.md, 0008-conclusao-atomica-do-job.md, 0012-saida-da-classificacao.md, ../../app/auditoria/registro.py, ../../app/core/processamento.py, ../../tests/unit/test_auditoria.py, ../../tests/concurrency/test_processamento_classificacao.py
+Relaciona-se com: ../arquitetura/modelo-de-dados.md, ../arquitetura/fluxo-mensagem.md, ../arquitetura/escopo-clinico.md, ../arquitetura/operacao-seguranca.md, 0002-contas-de-banco.md, 0007-fks-compostas-por-tenant.md, 0008-conclusao-atomica-do-job.md, 0012-saida-da-classificacao.md, ../../app/auditoria/registro.py, ../../app/core/processamento.py, ../../tests/unit/test_auditoria.py, ../../tests/concurrency/test_processamento_classificacao.py
 ```
 
 # 0013: Conteúdo da auditoria
@@ -41,7 +41,7 @@ A linha explica sozinha por que a mensagem foi tratada como urgência ou clínic
 
 ## Consequências
 
-- A ambiguidade da seção 7 da arquitetura está resolvida. A seção passa a descrever estas colunas.
+- A ambiguidade da seção 7 da [arquitetura](../arquitetura/modelo-de-dados.md#7-modelo-de-dados) está resolvida. A seção passa a descrever estas colunas.
 - `mensagem_id` em `dados` não tem FK. Uma mensagem apagada deixa a auditoria apontando para um id que não existe mais, sem conteúdo.
 - `criada_em` continua uma coluna sem fuso, como as de `handoffs` (C10). O código novo grava UTC. A troca para `timestamptz` fica junto com o C10. (P-037)
 - A impressão digital da regra muda com qualquer mudança no arquivo, inclusive em comentários. Duas versões diferentes podem ter o mesmo comportamento, mas uma versão igual garante o mesmo código.

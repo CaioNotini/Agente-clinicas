@@ -2,7 +2,8 @@
 
 O canal recebe e envia mensagens. O restante do codigo depende so desta
 interface, nunca da implementacao concreta (CLI no estudo, WhatsApp no MVP).
-Ver arquitetura secao 6 (interfaces) e 8.1 (fluxo da mensagem recebida).
+Ver as interfaces da secao 6, em docs/arquitetura/componentes.md, e o fluxo da
+mensagem recebida da secao 8.1, em docs/arquitetura/fluxo-mensagem.md.
 
 send_template (mensagem fora da janela de 24h) e responsabilidade do WhatsApp
 e entra na etapa 17. Nao e definido aqui para nao antecipar abstracao.

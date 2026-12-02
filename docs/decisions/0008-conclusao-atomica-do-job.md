@@ -1,7 +1,7 @@
 ```
 Papel: registra como o processamento de um job e a sua conclusão ficam atômicos, para um job não produzir efeito duas vezes.
 Entrada: docs/status.md
-Relaciona-se com: 0002-contas-de-banco.md, 0005-ordem-por-conversa.md, ../arquitetura.md (seção 8.1), ../etapas.md (etapas 5 e 17), ../../app/jobs/worker.py, ../../app/core/processamento.py, ../../app/mensagens/saida.py
+Relaciona-se com: 0002-contas-de-banco.md, 0005-ordem-por-conversa.md, ../arquitetura/fluxo-mensagem.md, ../etapas.md (etapas 5 e 17), ../../app/jobs/worker.py, ../../app/core/processamento.py, ../../app/mensagens/saida.py
 ```
 
 # 0008: Conclusão atômica do job com os efeitos do processamento

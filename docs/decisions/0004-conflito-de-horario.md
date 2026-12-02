@@ -1,14 +1,14 @@
 ```
 Papel: registra como o conflito de horario de agendamentos e garantido e por que inicio e fim usam timestamptz.
 Entrada: docs/status.md
-Relaciona-se com: ../arquitetura.md (secao 7, modelo de dados), ../etapas.md (etapa 5), ../../app/db/models.py, ../../migrations/versions/b131d6ee6471_cria_tabela_agendamentos.py, ../../tests/isolation/test_isolation_rls.py, 0011-lock-de-agenda-por-profissional.md
+Relaciona-se com: ../arquitetura/modelo-de-dados.md, ../etapas.md (etapa 5), ../../app/db/models.py, ../../migrations/versions/b131d6ee6471_cria_tabela_agendamentos.py, ../../tests/isolation/test_isolation_rls.py, 0011-lock-de-agenda-por-profissional.md
 ```
 
 # 0004: Conflito de horario de agendamentos
 
 ## Contexto
 
-A etapa 5 (ver [`etapas.md`](../etapas.md)) agenda, remarca e cancela consultas. A tabela `agendamentos` entra na seção 7 de [`arquitetura.md`](../arquitetura.md) com profissional, serviço, data e hora e status. Dois pacientes diferentes podem tentar reservar o mesmo horário do mesmo profissional ao mesmo tempo. O lock por conversa da etapa 4 serializa mensagens de um mesmo contato, mas não impede essa corrida entre contatos distintos, porque a chave do lock é `(tenant_id, contato_telefone)`. Era preciso uma barreira que não dependesse da ordem nem da sessão da aplicação.
+A etapa 5 (ver [`etapas.md`](../etapas.md)) agenda, remarca e cancela consultas. A tabela `agendamentos` entra na seção 7 de [`arquitetura.md`](../arquitetura/modelo-de-dados.md#7-modelo-de-dados) com profissional, serviço, data e hora e status. Dois pacientes diferentes podem tentar reservar o mesmo horário do mesmo profissional ao mesmo tempo. O lock por conversa da etapa 4 serializa mensagens de um mesmo contato, mas não impede essa corrida entre contatos distintos, porque a chave do lock é `(tenant_id, contato_telefone)`. Era preciso uma barreira que não dependesse da ordem nem da sessão da aplicação.
 
 As demais tabelas do schema guardam tempo em `timestamp` sem fuso. Agendamento precisa comparar instantes de forma não ambígua, inclusive na virada de horário de verão, o que exige fuso explícito.
 

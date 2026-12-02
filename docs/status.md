@@ -28,8 +28,7 @@ As pendências de cada etapa estão em [pendencias.md](./pendencias.md). As que 
 ## Pendências de documentação
 
 - [`estudo.md`](./estudo.md), seção 4, cita um "endpoint de chat de teste" que nenhuma etapa prevê.
-- Na fase 7 da reorganização, corrigir em [`etapas.md`](./etapas.md) as citações à "seção 10" e à "seção 13" de `arquitetura.md`, que agora estão em [`arquitetura/escopo-mvp.md`](./arquitetura/escopo-mvp.md) e [`arquitetura/questoes.md`](./arquitetura/questoes.md), e buscar outras citações "seção N de arquitetura.md" desatualizadas.
-- Na fase 6, `principios.md` sai de `ISENTOS_PONTUACAO` em `scripts/verificar_docs.py`. O script ainda não é citado nos documentos.
+- [`principios.md`](./principios.md) sai de `ISENTOS_PONTUACAO` em `scripts/verificar_docs.py` quando o desenvolvedor tirar os pontos e vírgulas do princípio 2.
 - Sobreposições entre [`estudo.md`](./estudo.md) e [`arquitetura/componentes.md`](./arquitetura/componentes.md), levantadas na fase 2 da reorganização, sem nada apagado:
   - Repetidos: tabela de stack, interfaces e classes concretas, ponto de troca na migração, rede do banco, as duas travas e a fila, segredos, embeddings e pgvector.
   - Divergentes: o estudo cita o endpoint de chat de teste (item acima) e o Sonnet na etapa 10, e a arquitetura não. A tabela `usuarios_painel` e o nome do painel do MVP diferem. O estudo diz log estruturado sem "no Postgres". O estudo lista "notificação" como interface, e a arquitetura não tem essa interface. O estudo diz que o worker usa BYPASSRLS sem restrição, e a arquitetura e o [ADR 0002](./decisions/0002-contas-de-banco.md) restringem `worker_jobs` à fila. A estrutura do repositório é uma referência circular entre os dois.

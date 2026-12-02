@@ -40,3 +40,4 @@ Ele é carregado em toda sessão, então cada linha custa tokens em todas as con
 
 - Editar só os trechos afetados. Não reescrever o documento inteiro.
 - Não reler documentos que não serão alterados.
+- Depois de editar `docs/` ou o CLAUDE.md, rodar `python -m scripts.verificar_docs`. A CI roda o mesmo script.

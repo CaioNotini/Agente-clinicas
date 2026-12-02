@@ -3,7 +3,8 @@
 Aplica as regras de app/agenda/regras.py sobre a configuracao da clinica lida do
 banco e grava pelo AgendaProvider. Cada operacao recebe a ConversaTravada:
 - roda sob o lock da conversa, que serializa os pedidos do mesmo contato e torna a
-  duplicidade segura sem constraint (ADR 0005, secao 7 da arquitetura);
+  duplicidade segura sem constraint (ADR 0005 e secao 7, em
+  docs/arquitetura/modelo-de-dados.md);
 - usa a sessao app_clinicas da conversa, sob RLS, com app.tenant_id definido;
 - o contato sai da conversa travada, nunca de um parametro, entao o paciente so age
   em nome do proprio telefone.
@@ -274,7 +275,7 @@ def _criar_na_sessao(
 ) -> Agendamento:
     """Valida e grava. aceitar_repetido=False (remarcacao) recusa o pedido repetido
     com AgendamentoDuplicado, na verificacao previa e no 23P01, em vez de devolver o
-    agendamento existente (secao 7 da arquitetura)."""
+    agendamento existente (secao 7, em docs/arquitetura/modelo-de-dados.md)."""
     duracao = _duracao(session, profissional_id, servico_id)
     fim = calcular_fim(inicio, duracao)
 
@@ -284,7 +285,8 @@ def _criar_na_sessao(
         if existente is not None:
             return existente
 
-    # Ordem da secao 7 da arquitetura. A duplicidade vem antes do conflito para o
+    # Ordem da secao 7, em docs/arquitetura/modelo-de-dados.md.
+    # A duplicidade vem antes do conflito para o
     # contato que pede um horario sobreposto ao dele, mesmo com o mesmo profissional,
     # receber AgendamentoDuplicado, e nao HorarioIndisponivel.
     validar_antecedencia(agora, inicio, regras)
@@ -434,7 +436,7 @@ def remarcar(
 
     O pedido repetido nao vale aqui: um novo inicio que coincide com outro
     agendamento ativo do contato levanta AgendamentoDuplicado, e o antigo continua
-    agendado (secao 7 da arquitetura).
+    agendado (secao 7, em docs/arquitetura/modelo-de-dados.md).
     """
     agenda = agenda or AgendaPropria()
     session = travada.session

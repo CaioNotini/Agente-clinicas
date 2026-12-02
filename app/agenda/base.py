@@ -25,7 +25,8 @@ if TYPE_CHECKING:
     # So para a anotacao: regras.py importa este modulo
     from app.agenda.regras import FaixaExpediente
 
-# Valores de status do agendamento (ver arquitetura secao 7 e ADR 0004)
+# Valores de status do agendamento. Ver ADR 0004 e a secao 7, em
+# docs/arquitetura/modelo-de-dados.md.
 STATUS_AGENDADO = "agendado"
 STATUS_CANCELADO = "cancelado"
 

@@ -28,7 +28,7 @@ Relaciona-se com: ../etapas.md (índice), ../status.md
 ### Etapa 1: repositório, Docker, health e CI
 
 - **Depende de:** etapa 0.
-- **Base:** seção 4 da arquitetura.
+- **Base:** seção 4 da [arquitetura](../arquitetura/componentes.md#4-stack).
 - **Objetivo:** ter o repositório executável, com banco em Docker, rota de saúde, testes e integração contínua.
 - **Tarefas:**
   - 1.1 `docker-compose.yml` com o Postgres.
@@ -64,7 +64,7 @@ Relaciona-se com: ../etapas.md (índice), ../status.md
 ### Etapa 3: canal CLI, fila de jobs e worker
 
 - **Depende de:** etapa 2.
-- **Base:** D-06, D-07, D-16 e seção 8.1 da arquitetura.
+- **Base:** D-06, D-07, D-16 e seção 8.1 da [arquitetura](../arquitetura/fluxo-mensagem.md#81-mensagem-recebida).
 - **Objetivo:** receber mensagens pelo terminal, gravá-las e processá-las com um worker, sem inteligência artificial. Receber e processar são etapas separadas, ligadas pela fila no banco.
 - **Tarefas:**
   - 3.1 canal CLI, implementando a interface `Channel`.
@@ -81,7 +81,7 @@ Relaciona-se com: ../etapas.md (índice), ../status.md
 ### Etapa 4: motor de estados e lock por conversa
 
 - **Depende de:** etapa 3.
-- **Base:** D-07, D-08 e seção 8.1 da arquitetura.
+- **Base:** D-07, D-08 e seção 8.1 da [arquitetura](../arquitetura/fluxo-mensagem.md#81-mensagem-recebida).
 - **Objetivo:** controlar o estado de cada conversa com transições explícitas, e impedir que duas mensagens da mesma conversa sejam processadas ao mesmo tempo.
 - **Tarefas:**
   - 4.1 estados `idle`, `coletando_info`, `aguardando_confirmacao`, `escalada` e `encerrada`, com transições determinísticas.
@@ -95,7 +95,7 @@ Relaciona-se com: ../etapas.md (índice), ../status.md
 ### Etapa 5: agendamento e handoff determinísticos
 
 - **Depende de:** etapa 4.
-- **Base:** D-11, D-17, D-29, seções 7 e 8.4 da arquitetura, Q-20 a Q-24.
+- **Base:** D-11, D-17, D-29, seções [7](../arquitetura/modelo-de-dados.md#7-modelo-de-dados) e [8.4](../arquitetura/handoff.md#84-handoff-e-painel) da arquitetura, Q-20 a Q-24.
 - **Objetivo:** agendar, remarcar e cancelar com regras em código, e registrar handoffs quando necessário.
 - **Tarefas:**
   - 5.5 tabela `agendamentos`, executada antes da 5.1. Migration, classe no modelo, constraint EXCLUDE de conflito, policy `isolamento_tenant`, entrada em `TABELAS_TENANT` e cobertura nos testes de isolamento. Colunas e conflito no [ADR 0004](../decisions/0004-conflito-de-horario.md).
@@ -114,7 +114,7 @@ Relaciona-se com: ../etapas.md (índice), ../status.md
 ### Etapa 6: LLMClient com API direta
 
 - **Depende de:** etapa 4.
-- **Base:** D-12, D-13 e seção 6 da arquitetura.
+- **Base:** D-12, D-13 e seção 6 da [arquitetura](../arquitetura/componentes.md#6-estrutura-do-código).
 - **Objetivo:** chamar o modelo por uma interface única, registrando tokens e latência de cada chamada.
 - **Tarefas:**
   - 6.1 interface `LLMClient`.
@@ -129,14 +129,14 @@ Relaciona-se com: ../etapas.md (índice), ../status.md
 ### Etapa 7: classificação, mensagens fixas e auditoria
 
 - **Depende de:** etapas 5 e 6.
-- **Base:** D-09, D-10, D-25, seções 8.1 e 8.3 da arquitetura, o [ADR 0012](../decisions/0012-saida-da-classificacao.md) e as decisões 13, 22, 23, 25 e 26 do [guia de respostas](../guias_respostas/guia_respostas.md).
+- **Base:** D-09, D-10, D-25, seções [8.1](../arquitetura/fluxo-mensagem.md#81-mensagem-recebida) e [8.3](../arquitetura/escopo-clinico.md#83-escopo-clínico) da arquitetura, o [ADR 0012](../decisions/0012-saida-da-classificacao.md) e as decisões 13, 22, 23, 25 e 26 do [guia de respostas](../guias_respostas/guia_respostas.md).
 - **Objetivo:** classificar cada mensagem com confiança, responder a casos clínicos e de urgência com texto fixo, e registrar tudo na auditoria.
 - **Tarefas:**
   - 7.1 classificação por regra, como baseline, com a saída do [ADR 0012](../decisions/0012-saida-da-classificacao.md).
-  - 7.2 classificação com LLM, retornando uma lista de intenções, cada uma com categoria e confiança. Com `urgencia` na lista, só a mensagem de urgência sai. `clinico_bloqueado` é tratado antes das demais intenções e tem as duas respostas da seção 8.3 da arquitetura. A saída é a mesma da 7.1, definida no [ADR 0012](../decisions/0012-saida-da-classificacao.md), que vem antes das duas tarefas.
+  - 7.2 classificação com LLM, retornando uma lista de intenções, cada uma com categoria e confiança. Com `urgencia` na lista, só a mensagem de urgência sai. `clinico_bloqueado` é tratado antes das demais intenções e tem as duas respostas da seção 8.3 da [arquitetura](../arquitetura/escopo-clinico.md#83-escopo-clínico). A saída é a mesma da 7.1, definida no [ADR 0012](../decisions/0012-saida-da-classificacao.md), que vem antes das duas tarefas.
   - 7.3 mensagens fixas de urgência, oferta de aviso depois da urgência, clínico bloqueado e oferta de atendimento. A de urgência traz o 192 ou o pronto-socorro e o CVV (188). Nesta tarefa entram os textos padrão. O texto por clínica depende do ADR de configuração da clínica.
   - 7.4 registro em `log_auditoria`.
-  - 7.5 urgência verificada antes do `human_mode` (seção 8.1 da arquitetura). Só a mensagem fixa de urgência sai, sem a oferta de aviso e sem mudar o estado da conversa. Executada depois da 7.3 e da 7.4, porque usa a mensagem fixa e a auditoria. A oferta, a transição e o descarte da ação pendente ficam na tarefa 9.5, porque a ação pendente só existe a partir da etapa 9.
+  - 7.5 urgência verificada antes do `human_mode` (seção 8.1 da [arquitetura](../arquitetura/fluxo-mensagem.md#81-mensagem-recebida)). Só a mensagem fixa de urgência sai, sem a oferta de aviso e sem mudar o estado da conversa. Executada depois da 7.3 e da 7.4, porque usa a mensagem fixa e a auditoria. A oferta, a transição e o descarte da ação pendente ficam na tarefa 9.5, porque a ação pendente só existe a partir da etapa 9.
 - **Código:** `app/classification/`, `app/auditoria/`, `tests/unit/`.
 - **Critério de pronto:**
   - toda mensagem `clinico_bloqueado` ou `urgencia` gera registro de auditoria.

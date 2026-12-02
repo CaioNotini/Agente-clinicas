@@ -7,7 +7,7 @@ Relaciona-se com: ../etapas.md (índice), ../status.md
 ### Etapa 14: painel de monitoramento
 
 - **Depende de:** etapa 13 e a decisão de Q-17.
-- **Base:** D-22, seção 5 e seção 12 da arquitetura.
+- **Base:** D-22, seções [5](../arquitetura/componentes.md#5-arquitetura-de-componentes) e [12](../arquitetura/operacao-seguranca.md#12-operação-segurança-e-lgpd) da arquitetura.
 - **Objetivo:** permitir que a clínica veja agenda, conversas, handoffs e métricas, e assuma conversas.
 - **Tarefas:**
   - 14.1 registro da tecnologia do painel em ADR.

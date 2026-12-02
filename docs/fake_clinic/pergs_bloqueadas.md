@@ -1,6 +1,6 @@
 Papel: perguntas bloqueadas para testar a classificação do agente.
 Entrada: docs/status.md
-Relaciona-se com: ../etapas.md (etapa 0), ../arquitetura.md (seção 8.3, categorias clinico_bloqueado e urgencia), ./FAQ.md (fronteira administrativa).
+Relaciona-se com: ../etapas.md (etapa 0), ../arquitetura/escopo-clinico.md (categorias clinico_bloqueado e urgencia), ./FAQ.md (fronteira administrativa).
 
 # Perguntas bloqueadas
 

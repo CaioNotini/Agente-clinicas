@@ -1,7 +1,7 @@
 ```
 Papel: registra o lock de transação da agenda de cada profissional, que serializa as gravações de agendamento e evita o deadlock na constraint de exclusão.
 Entrada: docs/status.md
-Relaciona-se com: 0004-conflito-de-horario.md, 0005-ordem-por-conversa.md, 0010-llmclient.md, ../arquitetura.md (seção 7), ../arquivo/diagnosticos/2026-11-25-instabilidade-concorrencia.md, ../../app/agenda/agenda_propria.py, ../../app/agenda/servico.py, ../../tests/concurrency/test_servico_concorrencia.py, ../../tests/integration/test_agenda_propria.py, ../../tests/isolation/test_isolation_rls.py, ../../tests/integration/test_servico_agendamento.py
+Relaciona-se com: 0004-conflito-de-horario.md, 0005-ordem-por-conversa.md, 0010-llmclient.md, ../arquitetura/modelo-de-dados.md, ../arquivo/diagnosticos/2026-11-25-instabilidade-concorrencia.md, ../../app/agenda/agenda_propria.py, ../../app/agenda/servico.py, ../../tests/concurrency/test_servico_concorrencia.py, ../../tests/integration/test_agenda_propria.py, ../../tests/isolation/test_isolation_rls.py, ../../tests/integration/test_servico_agendamento.py
 ```
 
 # 0011: Lock de agenda por profissional

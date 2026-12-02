@@ -1,7 +1,7 @@
 ```
 Papel: registra como o worker garante que mensagens da mesma conversa são processadas na ordem de chegada.
 Entrada: docs/status.md
-Relaciona-se com: ../etapas.md (etapa 4), ../arquitetura.md (seção 8.1), 0002-contas-de-banco.md, 0003-grafo-de-transicoes.md, ../../app/jobs/worker.py, ../../app/jobs/queue.py, ../../app/core/conversas.py
+Relaciona-se com: ../etapas.md (etapa 4), ../arquitetura/fluxo-mensagem.md, 0002-contas-de-banco.md, 0003-grafo-de-transicoes.md, ../../app/jobs/worker.py, ../../app/jobs/queue.py, ../../app/core/conversas.py
 ```
 
 # 0005: Ordem de processamento por conversa

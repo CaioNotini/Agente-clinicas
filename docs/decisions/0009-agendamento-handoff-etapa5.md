@@ -8,7 +8,7 @@ Relaciona-se com: ../arquitetura.md, ../etapas.md, 0004-conflito-de-horario.md, 
 
 ## Contexto
 
-Consultórios de um profissional só, sem secretária nem recepção, fazem parte do público-alvo. O sistema não pode presumir que existe uma recepção. A etapa 5 precisa fechar Q-21 a Q-24 da seção 13 da [arquitetura](../arquitetura.md), e as regras não podem depender de um papel fixo de recepção.
+Consultórios de um profissional só, sem secretária nem recepção, fazem parte do público-alvo. O sistema não pode presumir que existe uma recepção. A etapa 5 precisa fechar Q-21 a Q-24 da seção 13 da [arquitetura](../arquitetura/questoes.md#13-questões-em-aberto), e as regras não podem depender de um papel fixo de recepção.
 
 ## Alternativas consideradas
 
@@ -35,7 +35,7 @@ Consultórios de um profissional só, sem secretária nem recepção, fazem part
 - `handoff_prazo_resposta_minutos` (Integer, nullable): prazo de resposta esperado. Nulo significa não informar prazo ao paciente.
 - `handoff_texto_paciente` (String, nullable): texto informado ao paciente quando um handoff é aberto. Nulo significa usar um texto padrão neutro.
 
-**Urgência não depende de handoff.** A mensagem fixa de `urgencia` orienta o paciente a procurar o serviço de emergência (192 ou pronto-socorro) de forma incondicional e imediata, sem depender de o handoff ser atendido, e nunca usa o texto de handoff da clínica. Ver seção 8.3 da arquitetura.
+**Urgência não depende de handoff.** A mensagem fixa de `urgencia` orienta o paciente a procurar o serviço de emergência (192 ou pronto-socorro) de forma incondicional e imediata, sem depender de o handoff ser atendido, e nunca usa o texto de handoff da clínica. Ver seção 8.3 da [arquitetura](../arquitetura/escopo-clinico.md#83-escopo-clínico).
 
 ## Justificativa
 

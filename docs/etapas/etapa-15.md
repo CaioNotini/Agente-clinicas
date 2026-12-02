@@ -11,7 +11,7 @@ Relaciona-se com: ../etapas.md (índice), ../status.md
 ### Etapa 15: migração para Supabase
 
 - **Depende de:** etapa 12.
-- **Base:** D-02, D-21, D-23, D-24 e seção 8 da arquitetura.
+- **Base:** D-02, D-21, D-23, D-24 e seção 8 da [arquitetura](../arquitetura.md#8-fluxos-principais).
 - **Objetivo:** mover o banco para o Supabase sem alterar o schema nem as regras de isolamento.
 - **Tarefas:**
   - 15.1 projeto Supabase no plano Free para testes.

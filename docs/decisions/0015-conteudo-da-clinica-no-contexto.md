@@ -1,7 +1,7 @@
 ```
 Papel: decide como o conteúdo de cada clínica chega ao agente no MVP, com o dado tabular pela ficha e o texto livre inteiro no contexto, sem embeddings.
 Entrada: docs/status.md
-Relaciona-se com: 0014-configuracao-da-clinica.md, 0010-llmclient.md, 0012-saida-da-classificacao.md, ../arquitetura.md (D-02, D-11, D-14, seções 6, 7, 8.1, 8.3 e Q-01), ../etapas.md (etapas 8, 9 e 16), ../estudo.md, ../fake_clinic/FAQ.md, ../../migrations/versions/a0ed7e989e57_habilita_extensao_vector.py
+Relaciona-se com: 0014-configuracao-da-clinica.md, 0010-llmclient.md, 0012-saida-da-classificacao.md, ../arquitetura/decisoes.md (D-02, D-11 e D-14), ../arquitetura/componentes.md, ../arquitetura/modelo-de-dados.md, ../arquitetura/fluxo-mensagem.md, ../arquitetura/escopo-clinico.md, ../arquitetura/questoes.md (Q-01), ../etapas.md (etapas 8, 9 e 16), ../estudo.md, ../fake_clinic/FAQ.md, ../../migrations/versions/a0ed7e989e57_habilita_extensao_vector.py
 ```
 
 # 0015: Conteúdo da clínica no contexto, sem embeddings

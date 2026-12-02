@@ -1,14 +1,14 @@
 ```
 Papel: registra o contrato do LLMClient da etapa 6, a versão do SDK e da API da Anthropic, a hierarquia de erros e a configuração do modelo.
 Entrada: docs/status.md
-Relaciona-se com: ../arquitetura.md (D-13 e seção 6, Interfaces), ../etapas.md (etapa 6), 0005-ordem-por-conversa.md, 0008-conclusao-atomica-do-job.md, ../../app/core/erros.py, ../../app/config.py, ../../app/llm/fabrica.py, ../../.env.example, ../../pytest.ini
+Relaciona-se com: ../arquitetura/decisoes.md (D-13), ../arquitetura/componentes.md (Interfaces), ../etapas.md (etapa 6), 0005-ordem-por-conversa.md, 0008-conclusao-atomica-do-job.md, ../../app/core/erros.py, ../../app/config.py, ../../app/llm/fabrica.py, ../../.env.example, ../../pytest.ini
 ```
 
 # 0010: Contrato do LLMClient e SDK da Anthropic na versão 2026-10-21 da API
 
 ## Contexto
 
-A etapa 6 ([etapas.md](../etapas.md)) cria a interface `LLMClient` e a implementação `AnthropicClient`, prevista na tabela de interfaces da seção 6 da [arquitetura](../arquitetura.md). A decisão D-13 fixa o Claude Haiku pela API direta no estudo e pelo Bedrock no MVP. O `BedrockClient` da etapa 16 vai ter de cumprir o mesmo contrato, por isso ele fica registrado antes do primeiro código.
+A etapa 6 ([etapas.md](../etapas.md)) cria a interface `LLMClient` e a implementação `AnthropicClient`, prevista na tabela de interfaces da seção 6 da [arquitetura](../arquitetura/componentes.md#interfaces). A decisão D-13 fixa o Claude Haiku pela API direta no estudo e pelo Bedrock no MVP. O `BedrockClient` da etapa 16 vai ter de cumprir o mesmo contrato, por isso ele fica registrado antes do primeiro código.
 
 Pontos que motivaram a decisão:
 

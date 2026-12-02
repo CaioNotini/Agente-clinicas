@@ -1,6 +1,6 @@
 Papel: perguntas administrativas fictícias, usadas como conteúdo da clínica no contexto e como casos de teste (etapas 8 e 10).
 Entrada: docs/status.md
-Relaciona-se com: ../etapas.md (etapas 0, 8 e 10), ../arquitetura.md (seção 8.3 e tabela conhecimento_clinica), ../decisions/0014-configuracao-da-clinica.md, ../decisions/0015-conteudo-da-clinica-no-contexto.md, ./clinica.md (dados de referência), ./pergs_bloqueadas.md (fronteira com o que não é respondido).
+Relaciona-se com: ../etapas.md (etapas 0, 8 e 10), ../arquitetura/escopo-clinico.md, ../arquitetura/modelo-de-dados.md (tabela conhecimento_clinica), ../decisions/0014-configuracao-da-clinica.md, ../decisions/0015-conteudo-da-clinica-no-contexto.md, ./clinica.md (dados de referência), ./pergs_bloqueadas.md (fronteira com o que não é respondido).
 
 # Perguntas frequentes: Clínica Fictícia
 

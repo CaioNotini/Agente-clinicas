@@ -61,11 +61,11 @@ Os marcos agrupam etapas por objetivo. Eles substituem as fases A a D do plano a
 
 ## Fora do escopo do MVP
 
-A lista completa do que fica fora do MVP está na seção 10 de [arquitetura.md](./arquitetura.md). Este arquivo não repete essa lista.
+A lista completa do que fica fora do MVP está na seção 10 de [arquitetura.md](./arquitetura/escopo-mvp.md#10-escopo-do-mvp). Este arquivo não repete essa lista.
 
 ## Questões em aberto
 
-As questões Q-xx ficam em [arquitetura.md](./arquitetura.md), seção 13. Cada etapa indica quais questões precisa responder, mas o texto das questões não é copiado aqui.
+As questões Q-xx ficam em [arquitetura.md](./arquitetura/questoes.md#13-questões-em-aberto), seção 13. Cada etapa indica quais questões precisa responder, mas o texto das questões não é copiado aqui.
 
 ## Mapa
 

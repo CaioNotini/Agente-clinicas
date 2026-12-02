@@ -1,7 +1,7 @@
 ```
 Papel: define onde fica cada item de configuração da clínica e cada informação administrativa, e como esses dados chegam ao agente.
 Entrada: docs/status.md
-Relaciona-se com: 0015-conteudo-da-clinica-no-contexto.md, 0009-agendamento-handoff-etapa5.md, 0012-saida-da-classificacao.md, ../arquitetura.md (seções 7, 8.2 e 8.3), ../etapas.md (etapas 8, 9, 11 e 14), ../guias_respostas/guia_respostas.md, ../fake_clinic/FAQ.md, ../../app/db/models.py
+Relaciona-se com: 0015-conteudo-da-clinica-no-contexto.md, 0009-agendamento-handoff-etapa5.md, 0012-saida-da-classificacao.md, ../arquitetura/modelo-de-dados.md, ../arquitetura/lembretes.md, ../arquitetura/escopo-clinico.md, ../etapas.md (etapas 8, 9, 11 e 14), ../guias_respostas/guia_respostas.md, ../fake_clinic/FAQ.md, ../../app/db/models.py
 ```
 
 # 0014: Configuração e informações administrativas da clínica

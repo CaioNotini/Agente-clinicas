@@ -17,7 +17,8 @@ from app.mensagens.fixas import (
     montar_texto_handoff_paciente,
 )
 
-# As quatro mensagens fixas da secao 8.3 da arquitetura. Lidas por nome com getattr,
+# As quatro mensagens fixas da secao 8.3, em docs/arquitetura/escopo-clinico.md.
+# Lidas por nome com getattr,
 # para que a falta de uma constante reprove so o teste dela, e nao a coleta do arquivo.
 QUATRO_FIXAS = [
     "MENSAGEM_URGENCIA",

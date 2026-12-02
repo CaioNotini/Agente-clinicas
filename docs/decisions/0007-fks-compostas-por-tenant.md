@@ -1,7 +1,7 @@
 ```
 Papel: registra como o banco impede que uma linha de uma clínica aponte para registro de outra.
 Entrada: docs/status.md
-Relaciona-se com: 0002-contas-de-banco.md, 0004-conflito-de-horario.md, 0013-conteudo-da-auditoria.md, ../arquitetura.md (seção 7), ../../app/db/models.py, ../../app/mensagens/saida.py, ../../tests/isolation/test_fk_tenant.py, ../../tests/isolation/test_isolation_rls.py
+Relaciona-se com: 0002-contas-de-banco.md, 0004-conflito-de-horario.md, 0013-conteudo-da-auditoria.md, ../arquitetura/modelo-de-dados.md, ../../app/db/models.py, ../../app/mensagens/saida.py, ../../tests/isolation/test_fk_tenant.py, ../../tests/isolation/test_isolation_rls.py
 ```
 
 # 0007: FKs compostas com tenant_id

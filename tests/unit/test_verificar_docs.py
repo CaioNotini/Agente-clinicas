@@ -1,4 +1,4 @@
-"""Verificador de docs/ (fase 0 do plano-docs.md). Cada teste monta uma pasta falsa."""
+"""Verificador de docs/ (scripts/verificar_docs.py). Cada teste monta uma pasta falsa."""
 import pytest
 
 from scripts import verificar_docs as vd

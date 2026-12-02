@@ -32,7 +32,8 @@ from sqlalchemy import text
 from app.channels.base import MensagemEntrada
 from app.db.database import SessionLocal
 
-# Tipo de job que representa uma mensagem recebida a processar (arquitetura secao 7)
+# Tipo de job que representa uma mensagem recebida a processar. Ver a secao 7, em
+# docs/arquitetura/modelo-de-dados.md.
 TIPO_JOB_MENSAGEM = "PROCESS_INBOUND_MESSAGE"
 
 

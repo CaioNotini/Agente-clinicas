@@ -11,7 +11,7 @@ conteudo (classificacao de intencao) entra a partir da etapa 7, fora do escopo
 da etapa 4.
 """
 
-# Os cinco estados da conversa (arquitetura, secao 7 e D-08)
+# Os cinco estados da conversa (D-08 e secao 7, em docs/arquitetura/modelo-de-dados.md)
 IDLE = "idle"
 COLETANDO_INFO = "coletando_info"
 AGUARDANDO_CONFIRMACAO = "aguardando_confirmacao"

@@ -1,7 +1,7 @@
 ```
 Papel: define o formato da saída da classificação, os limites de confiança, o subtipo de clinico_bloqueado e a regra de prioridade entre intenções, comuns ao baseline por regra e ao classificador com LLM.
 Entrada: docs/status.md
-Relaciona-se com: ../arquitetura.md (D-09, D-10, seções 7, 8.1 e 8.3, Q-06 e Q-07), ../etapas.md (etapas 7, 9 e 10), ../guias_respostas/guia_respostas.md (decisões 13, 14, 22, 23 e 25), 0003-grafo-de-transicoes.md, 0010-llmclient.md
+Relaciona-se com: ../arquitetura/decisoes.md (D-09 e D-10), ../arquitetura/modelo-de-dados.md, ../arquitetura/fluxo-mensagem.md, ../arquitetura/escopo-clinico.md, ../arquitetura/questoes.md (Q-06 e Q-07), ../etapas.md (etapas 7, 9 e 10), ../guias_respostas/guia_respostas.md (decisões 13, 14, 22, 23 e 25), 0003-grafo-de-transicoes.md, 0010-llmclient.md
 ```
 
 # 0012: Saída da classificação
@@ -193,7 +193,7 @@ A Justificativa da revisão de 2026-11-26 (decisões 13, 22 e 27) cita como exem
 
 ### Justificativa
 
-O exemplo antigo usava uma variável que não existe no texto implementado. Os textos e a decisão de não ter variáveis estão na seção 8.3 da [arquitetura](../arquitetura.md).
+O exemplo antigo usava uma variável que não existe no texto implementado. Os textos e a decisão de não ter variáveis estão na seção 8.3 da [arquitetura](../arquitetura/escopo-clinico.md#83-escopo-clínico).
 
 ### Consequências
 
