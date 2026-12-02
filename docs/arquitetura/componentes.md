@@ -77,7 +77,7 @@ agente-clinica/
 │   ├── agenda/          # base.py (AgendaProvider), agenda_propria.py
 │   ├── jobs/            # fila, worker, retries, status
 │   ├── classification/  # baseline por regra + classificador com LLM
-│   ├── conhecimento/    # ficha da clínica e texto permitido, montados para o contexto (ADR 0015)
+│   ├── conhecimento/    # ficha.py e bloco.py (bloco da clínica para o contexto) e resposta.py (resposta administrativa) (ADR 0015)
 │   ├── tools/           # as 3 ferramentas expostas ao modelo
 │   ├── reminders/       # ReminderService e varredura
 │   ├── handoff/         # abertura de handoff, notificação, takeover (human_mode)
@@ -100,10 +100,12 @@ agente-clinica/
 | Interface         | Responsabilidade                                                           | Estudo                   | MVP                      | Etapa  |
 | ----------------- | -------------------------------------------------------------------------- | ------------------------ | ------------------------ | ------ |
 | `Channel`         | Receber e enviar mensagem. Enviar template fora da janela de 24h           | `CliChannel`             | `WhatsAppClient`         | 3 e 17 |
-| `LLMClient`       | Completar com ferramentas e saída estruturada. Registrar tokens e latência | `AnthropicClient`        | `BedrockClient`          | 6 e 16 |
+| `LLMClient`       | Completar com ferramentas, saída estruturada e contexto em cache. Registrar tokens, inclusive os de cache, e latência | `AnthropicClient`        | `BedrockClient`          | 6 e 16 |
 | `AgendaProvider`  | Disponibilidade por expediente e ocupação, criar, cancelar, ler e listar   | `AgendaPropria`          | `AgendaPropria`          | 5      |
 | `ReminderService` | Enviar lembrete e registrar resposta                                       | Igual                    | Igual                    | 11     |
 
-O `LLMClient` normaliza o formato de resposta e de chamada de ferramenta. O restante do código não sabe qual provedor está por trás. Contrato, erros e configuração no [ADR 0010](../decisions/0010-llmclient.md).
+O `LLMClient` normaliza o formato de resposta e de chamada de ferramenta. O restante do código não sabe qual provedor está por trás. Contrato, erros e configuração no [ADR 0010](../decisions/0010-llmclient.md). Desde a etapa 8, o parâmetro `contexto_cacheado` põe o bloco da clínica numa primeira mensagem `user` com o marcador de cache, e a resposta traz os tokens gravados e lidos do cache.
+
+O bloco da clínica é montado em [`app/conhecimento/`](../../app/conhecimento/): a ficha, gerada pelo código a partir das tabelas, sem os itens sem dado, e o texto permitido e ativo de `conhecimento_clinica`, com filtro de tenant e de categoria na consulta. O tamanho é estimado em 2 caracteres por token, medido no teste real da 8.8, com os logs `bloco_clinica` e `bloco_clinica_acima_do_limite`, só com números ([ADR 0015](../decisions/0015-conteudo-da-clinica-no-contexto.md)).
 
 O `AgendaProvider` é a porta de persistência da agenda e não aplica regras de negócio. A disponibilidade dele responde só o que uma agenda externa também saberia: os inícios livres segundo o expediente e a ocupação do profissional. As regras da clínica, como antecedência mínima e máxima, são aplicadas por cima pelo serviço de agendamento ([`app/agenda/servico.py`](../../app/agenda/servico.py), tarefa 5.3).

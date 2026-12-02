@@ -32,7 +32,7 @@ O `LLMClient` é uma interface com um método `completar`, implementada pelo `An
 ### Contrato
 
 ```python
-completar(*, tenant_id, system, mensagens, ferramentas=None, esquema_saida=None) -> RespostaLLM
+completar(*, tenant_id, system, mensagens, ferramentas=None, esquema_saida=None, contexto_cacheado=None) -> RespostaLLM
 ```
 
 Os argumentos sao keyword-only para nenhum call site trocar a ordem sem perceber.
@@ -42,6 +42,7 @@ Os argumentos sao keyword-only para nenhum call site trocar a ordem sem perceber
 - `mensagens`: lista de mensagens no formato do projeto, cada uma com papel e conteúdo.
 - `ferramentas`: definições de ferramentas, opcional.
 - `esquema_saida`: esquema JSON da saída estruturada, opcional. Desde a tarefa 7.2, quando vem preenchido (`is not None`, inclusive `{}`), vai à API em `output_config.format`, com o tipo `json_schema`. Sem ele, `output_config` não é enviado. Até a 7.2 o esquema preenchido levantava `EsquemaSaidaNaoSuportado`, que foi removido (C12 da [rodada 5](../arquivo/diagnosticos/2026-11-25-rodada5.md)).
+- `contexto_cacheado`: texto opcional que vai em cache antes da conversa, desde a tarefa 8.8 (Revisão de 2026-12-02).
 
 A resposta normalizada `RespostaLLM` tem:
 
@@ -51,6 +52,7 @@ A resposta normalizada `RespostaLLM` tem:
 | `chamadas_ferramenta` | Chamadas de ferramenta pedidas pelo modelo, com id, nome e entrada |
 | `motivo_parada` | Motivo de parada devolvido pelo provedor |
 | `tokens_entrada`, `tokens_saida` | Uso de tokens da chamada |
+| `tokens_cache_escrita`, `tokens_cache_leitura` | Tokens gravados no cache e lidos dele, 0 quando a API não informa (Revisão de 2026-12-02) |
 | `latencia_ms` | Tempo da chamada medido pelo cliente |
 | `modelo` | Modelo que respondeu |
 | `id_requisicao` | Id da requisição no provedor |
@@ -188,6 +190,29 @@ A tabela de restrições da versão 2026-10-21 diz que um bloco `document` vai s
 - O `LLMClient` não muda nesta revisão. O suporte ao marcador de cache entra quando a tarefa 8.8 montar o prompt com o bloco da clínica.
 
 
+## Revisão de 2026-12-02 (tarefas 8.8 e 8.9, resposta administrativa)
+
+### Contexto
+
+A tarefa 8.8 montou a resposta a dúvidas administrativas com o bloco da clínica no contexto e prompt caching, como previa a revisão de 2026-12-01. A avaliação da 8.9 mudou a divisão entre o texto que o modelo escreve e o texto fixo que o código acrescenta.
+
+### Decisão
+
+- `completar` ganha o parâmetro opcional `contexto_cacheado`. Quando vem preenchido, o cliente o põe numa primeira mensagem `user`, num bloco de texto com `cache_control` do tipo `ephemeral`, antes das mensagens recebidas. Sem ele, a chamada não muda. O bloco da clínica não vai no `system`, que tem autoridade de operador: o conteúdo da clínica é dado.
+- `RespostaLLM` ganha `tokens_cache_escrita` e `tokens_cache_leitura`, lidos de `cache_creation_input_tokens` e `cache_read_input_tokens`, com 0 quando a API não informa. O log `llm_chamada` leva os dois.
+- Na resposta administrativa ([`resposta.py`](../../app/conhecimento/resposta.py)), o modelo devolve `{resposta, tem_informacao, falta_informacao}`. Sem informação, saída inválida, recusa, corte ou erro permanente viram a mensagem fixa de sem informação. Na pergunta coberta em parte, o paciente recebe o texto do modelo, que pode dizer de forma neutra que não tem a parte que falta, seguido só da oferta fixa de encaminhar.
+
+### Alternativas consideradas
+
+- O bloco da clínica no `system`. Descartada: daria ao texto da clínica a autoridade das instruções.
+- O bloco como `document`. Descartada por ora: o texto simples na mensagem `user` basta para o cache e para tratar o conteúdo como dado.
+- No parcial, o modelo calado sobre a parte que falta e o código dizendo "não tenho essa informação". Descartada na 8.9: o modelo citava a parte que falta mesmo com a regra no prompt, e o paciente lia a mesma coisa duas vezes.
+
+### Consequências
+
+- Medido no teste real da 8.8: o prefixo de 3.785 caracteres deu 1.955 tokens, cerca de 1,9 caractere por token. A estimativa do bloco passou a 2 caracteres por token.
+- A garantia da mensagem fixa depende de o modelo marcar `tem_informacao` certo. Na avaliação, ele marcou errado duas vezes com texto honesto ([P-068](../pendencias.md#p-068)).
+
 ## Status
 
-Aceita. Revista em 2026-11-26 (tarefa 7.2) e em 2026-12-01 (ADR 0015)
+Aceita. Revista em 2026-11-26 (tarefa 7.2), em 2026-12-01 (ADR 0015) e em 2026-12-02 (tarefas 8.8 e 8.9)

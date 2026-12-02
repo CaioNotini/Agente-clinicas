@@ -263,6 +263,29 @@ python -m eval.avaliar_classificacao --executar
 
 O resultado vai para `eval/resultados/`. O resumo `.md` traz o modelo, as versões do prompt e da regra, os limites, o commit, o recall de urgência, as urgências detectadas só pelo LLM, os acertos por intenção e os casos errados. Ele entra no git. O `.jsonl`, com as confianças de cada caso, fica fora.
 
+### Avaliação das respostas administrativas (tarefa 8.9)
+
+A avaliação usa a clínica fictícia carregada no banco local, com tenant fixo. A carga é em dois passos: a conta de administração cria só a linha em `clinicas`, e a `app_clinicas` carrega o resto sob RLS. Ela pode rodar de novo sem duplicar.
+
+```bash
+python -m scripts.carregar_clinica_ficticia
+```
+
+**Casos.** O arquivo [`eval/casos_respostas.csv`](eval/casos_respostas.csv) tem as colunas `id;grupo;pergunta;esperado;deve_conter;nao_deve_conter;fonte;observacao`.
+
+- `grupo` é `ajuste` ou `validacao`. Os 15 casos do FAQ foram divididos com a semente 20261202, cerca de um terço de cada tipo para validação.
+- `esperado` é `resposta`, `parcial` ou `sem_informacao`.
+- `deve_conter` e `nao_deve_conter` são termos separados por `|`, com alternativas separadas por `/`. A comparação ignora maiúsculas e acentos e olha só o texto do modelo.
+- Uma observação com `[revisao manual]` tira o caso da conta automática e o lista no relatório para julgamento do desenvolvedor.
+
+```bash
+python -m eval.avaliar_respostas                          # simulação, sem custo
+python -m eval.avaliar_respostas --executar               # grupo de ajuste (regra 22)
+python -m eval.avaliar_respostas --executar --grupo validacao
+```
+
+O teto padrão é US$ 0,50 e 100 chamadas, com o cache contado a 1,25 do preço de entrada na gravação e a 0,1 na leitura. O resultado vai para `eval/resultados/respostas_*.md`, que entra no git, com o acerto, a invenção nas perguntas sem informação, os tokens de cache e o custo. O resultado da etapa 8 está em [verificacao.md](docs/verificacao.md).
+
 ## Diagrama do fluxo
 
 A preencher na etapa 12.

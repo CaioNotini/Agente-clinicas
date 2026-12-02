@@ -180,6 +180,7 @@ A migração não é uma reescrita. Cada etapa troca uma implementação atrás 
 - Migração concluída: Supabase, Bedrock, WhatsApp e Lightsail, com rollback testado.
 - Suíte de avaliação reexecutada no Bedrock, com resultado registrado.
 - Pré-requisitos do piloto atendidos (etapa 20), e metas de sucesso definidas (Q-15).
+- Nenhum conteúdo inventado nas respostas administrativas da avaliação mais recente. Decidido em 2026-12-02, na etapa 8, como bloqueante para o piloto com paciente real. Marcação errada com texto honesto não bloqueia e vira pendência ([P-068](./pendencias.md#p-068)).
 
 ## 10. Riscos e cuidados
 

@@ -121,6 +121,8 @@ Origem: terceira execução do grupo de ajuste da tarefa 8.9, decidida pelo dese
 
 Prioridade alta. Na 4ª rodada de ajuste da 8.9 (prompt `861f5d635f33`), o par-03 ("vcs abrem no feriado de carnaval?") recebeu `tem_informacao` verdadeiro numa resposta que diz não ter a informação. O texto do modelo foi honesto, mas o paciente recebeu esse texto em vez da mensagem fixa de sem informação. A garantia do texto fixo depende dessa marcação do modelo. Avaliar uma conferência no código, como uma segunda chamada ou uma regra sobre a resposta, antes do piloto. O mesmo padrão apareceu na validação, no sem-04 (elevador e acessibilidade), que ainda acrescentou o endereço.
 
+Ideia registrada para a etapa 9, sem implementação: em vez de confiar só na marcação, a saída do modelo traz os fatos da ficha que ele usou. Se nenhum deles cobre a pergunta, o sistema trata a resposta como sem informação.
+
 Origem: quarta execução do grupo de ajuste da tarefa 8.9, decidida pelo desenvolvedor em 2026-12-02.
 
 ### P-069
@@ -128,6 +130,12 @@ Origem: quarta execução do grupo de ajuste da tarefa 8.9, decidida pelo desenv
 Na 4ª rodada de ajuste da 8.9, a resposta do par-01 sugeriu por conta própria "checar isso direto com a clínica pelo WhatsApp", o que repete a oferta de encaminhamento que o sistema acrescenta. Reprovado na revisão manual, falha leve. O prompt não pede canal de contato, e a etapa 9 decide se a regra entra no prompt ou numa conferência no código.
 
 Origem: revisão manual do par-01 pelo desenvolvedor, em 2026-12-02.
+
+### P-070
+
+Pendência leve. Na validação da 8.9, a resposta do FAQ-05 escreveu "o atendente verifica a agenda" onde a base diz "o agente". Isso pode dar a entender que quem responde é uma pessoa. Conferir se fica claro ao paciente que o atendimento é automatizado.
+
+Origem: validação da tarefa 8.9, decidida pelo desenvolvedor em 2026-12-02.
 
 ## Etapa 9.5
 

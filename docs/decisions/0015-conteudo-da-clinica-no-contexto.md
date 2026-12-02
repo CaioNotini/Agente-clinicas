@@ -33,7 +33,7 @@ A etapa 7 mostrou que a qualidade se mede bem com casos de avaliação, a custo 
 
 **Gatilho de reavaliação.** Um ADR novo decide se o RAG volta, e com qual modelo de embedding, quando ocorrer qualquer um destes casos:
 
-- O texto permitido de uma clínica passar de 8.000 tokens. O tamanho é medido pelos tokens de entrada reais da avaliação e estimado na gravação pelo tamanho do texto, cerca de 24.000 caracteres.
+- O texto permitido de uma clínica passar de 8.000 tokens. O tamanho é medido pelos tokens de entrada reais da avaliação e estimado na gravação pelo tamanho do texto, cerca de 16.000 caracteres (Revisões, 2026-12-02).
 - A avaliação mostrar respostas erradas por excesso de contexto.
 - O custo ou a latência do bloco injetado se tornarem relevantes na avaliação ou na operação.
 
@@ -57,4 +57,9 @@ A etapa 7 mostrou que a qualidade se mede bem com casos de avaliação, a custo 
 
 ## Status
 
-Aceita em 2026-12-01.
+Aceita em 2026-12-01. Revista em 2026-12-02 (linhas em Revisões).
+
+## Revisões
+
+- 2026-12-02: no teste real da tarefa 8.8, o prefixo do prompt (instruções e bloco da clínica, 3.785 caracteres) deu 1.955 tokens no `claude-haiku-5-5`, cerca de 1,9 caractere por token em português. A estimativa do bloco passou de 3 para 2 caracteres por token, e o limite de 8.000 tokens corresponde a cerca de 16.000 caracteres, e não 24.000. A posição no prompt foi decidida na 8.8: o bloco vai numa primeira mensagem `user`, com o marcador de cache, antes da mensagem do paciente ([revisão de 2026-12-02 do ADR 0010](./0010-llmclient.md)). O bloco da clínica fictícia passou do mínimo do cache, foi gravado na primeira chamada e lido nas seguintes.
+- 2026-12-02: avaliação da tarefa 8.9 ([relatório da validação](../../eval/resultados/respostas_2026-12-02_1916.md)): 10 de 11 casos certos na validação, sem conteúdo inventado. A falha foi uma marcação errada de `tem_informacao` com texto honesto ([P-068](../pendencias.md#p-068)). Nenhum caso mostrou resposta errada por excesso de contexto, e o custo ficou abaixo de US$ 0,002 por rodada de 19 casos. O gatilho de reavaliação não foi atingido.

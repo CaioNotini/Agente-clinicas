@@ -72,7 +72,7 @@ As questões Q-xx ficam em [arquitetura.md](./arquitetura/questoes.md#13-questõ
 O arquivo `etapa-NN.md` de uma etapa permanece no mesmo lugar depois que ela é concluída. O `concluidas.md` guarda só as etapas 0 a 7 e não recebe etapas novas.
 
 - [`concluidas.md`](./etapas/concluidas.md): marcos A e B, etapas 0 a 7, já concluídas. Abrir ao reverificar o critério de pronto de uma etapa fechada.
-- [`etapa-08.md`](./etapas/etapa-08.md): etapa 8, conteúdo da clínica no contexto. Abrir quando for a etapa ativa ou ao planejar uma etapa que depende dela.
+- [`etapa-08.md`](./etapas/etapa-08.md): etapa 8, conteúdo da clínica no contexto, concluída em 2026-12-02. Abrir ao planejar uma etapa que depende dela ou ao reverificar o critério de pronto.
 - [`etapa-09.md`](./etapas/etapa-09.md): etapa 9, function calling sobre o motor de estados. Abrir quando for a etapa ativa ou ao planejar uma etapa que depende dela.
 - [`etapa-10.md`](./etapas/etapa-10.md): etapa 10, suíte de avaliação. Abrir quando for a etapa ativa ou ao planejar uma etapa que depende dela.
 - [`etapa-11.md`](./etapas/etapa-11.md): etapa 11, lembretes T-7 e T-1. Abrir quando for a etapa ativa ou ao planejar uma etapa que depende dela.
