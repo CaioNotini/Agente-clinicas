@@ -61,7 +61,7 @@ A classificação devolve uma lista de intenções rotuladas, com a origem, e um
 - Origem `llm`: `urgencia` e `clinico_bloqueado` são aceitas com confiança a partir de 0,5. `administrativo` e `agendamento` são aceitas a partir de 0,7. Intenção abaixo do limite da categoria é descartada.
 - Origem `regra`: a intenção é aceita sem comparação com limite.
 - Lista vazia depois dos limites leva a `ambiguo`.
-- Os dois valores são iniciais e são calibrados na etapa 10 (Q-06 da [arquitetura](../arquitetura.md#13-questões-em-aberto)).
+- Os dois valores são iniciais e são calibrados na etapa 10 (Q-06 da [arquitetura](../arquitetura.md#13-questões-em-aberto)). (P-024)
 
 ### Subtipo de `clinico_bloqueado`
 
@@ -83,14 +83,14 @@ Uma função pura recebe as intenções aceitas e devolve a decisão: a lista or
 
 A função é testada com todas as combinações das 4 categorias que podem estar na lista, os 16 subconjuntos, incluindo a lista vazia, e com os dois subtipos.
 
-Se as intenções seguintes ao `clinico_bloqueado` saem na mesma resposta ou no turno seguinte fica para a etapa 9.
+Se as intenções seguintes ao `clinico_bloqueado` saem na mesma resposta ou no turno seguinte fica para a etapa 9. (P-013)
 
 ### Relação com outras decisões
 
 Estes pontos ficam registrados aqui e não são implementados por este ADR:
 
 - Em conversa com `human_mode` ativo, a verificação de urgência usa só a regra, sem LLM (seção 8.1 da [arquitetura](../arquitetura.md#81-mensagem-recebida)).
-- A mesma regra decide se a mensagem pula a espera do agrupamento (decisão 14).
+- A mesma regra decide se a mensagem pula a espera do agrupamento (decisão 14). (P-002)
 - Por isso a regra é uma função pura e rápida, sem banco nem rede.
 - A escolha entre classificação só por LLM, só por regra ou híbrida continua na Q-07, decidida na etapa 10. `origem` tem um valor só por resultado. Este ADR não define como combinar as duas.
 - Auditoria: o escopo continua o da seção 7 da [arquitetura](../arquitetura.md#7-modelo-de-dados), ou seja, as mensagens com `clinico_bloqueado` ou `urgencia`. Nelas, `log_auditoria` grava também a lista completa de intenções, a origem e a decisão resultante. Este ADR não decide sobre o conteúdo da mensagem na auditoria. A divergência entre "categoria e texto original" e as colunas `acao`, `descricao` e `dados` continua listada no [status](../status.md) e se resolve na tarefa 7.4.
@@ -112,7 +112,7 @@ Estes pontos ficam registrados aqui e não são implementados por este ADR:
 - O critério de pronto da etapa 7 deixa de ser "abaixo de 0,7 vira `ambiguo`" e passa a ser "abaixo do limite da categoria".
 - A regra da 7.1 e o LLM da 7.2 devolvem `ResultadoClassificacao`. A função de prioridade é a mesma para os dois.
 - Na 7.2, o esquema de saída estruturada do LLM segue este formato. A validação da saída é do código, não do modelo.
-- O erro de subtipo não aparece no recall por categoria. Ele precisa de métrica própria na etapa 10.
+- O erro de subtipo não aparece no recall por categoria. Ele precisa de métrica própria na etapa 10. (P-022)
 - Pendência da 7.2, sem decisão agora: avaliar se a regra roda sempre antes do LLM, como primeira linha de defesa. Se a regra detectar `urgencia`, a mensagem sai sem esperar o LLM. Isso também cobriria a falha ou o timeout da chamada ao LLM, que hoje levaria o job a novas tentativas com a urgência esperando ([ADR 0010](./0010-llmclient.md)).
 - Pendência da 7.3: o texto da oferta de atendimento precisa soar natural também quando a mensagem era uma pergunta, já que o subtipo incerto cai em `sintoma`. Exemplo: "essa questão precisa ser avaliada pelo(a) {profissional}". Resolvida na Revisão de 2026-11-26.
 - Se uma categoria nova entrar, a função de prioridade, a ordem fixa e os testes das combinações precisam ser revistos, junto com uma nova versão da D-09.
@@ -128,7 +128,7 @@ A decisão 27 do [guia de respostas](../guias_respostas/guia_respostas.md) diz q
 - `pergunta` recebe a mensagem fixa de clínico bloqueado, que diz que o agente não pode fornecer essa informação e oferece falar com o profissional ou seguir com o agendamento. Ela não abre o handoff sem a escolha do paciente. Substitui "abre o handoff" na seção Subtipo.
 - `sintoma` recebe a oferta de atendimento, que não fala em informação negada e só oferece as duas opções.
 - O padrão continua `sintoma` quando o subtipo é incerto, com outro motivo (ver abaixo).
-- Na regra de prioridade, o tratamento da urgência inclui a oferta de avisar o profissional, em mensagem separada depois da mensagem de urgência, exceto com `human_mode` ativo ou em conversa já em `escalada`. A oferta faz parte do tratamento da urgência e não é outra intenção. As demais intenções continuam descartadas. A oferta entra na tarefa 9.5. Na tarefa 7.5, só a mensagem de urgência sai.
+- Na regra de prioridade, o tratamento da urgência inclui a oferta de avisar o profissional, em mensagem separada depois da mensagem de urgência, exceto com `human_mode` ativo ou em conversa já em `escalada`. A oferta faz parte do tratamento da urgência e não é outra intenção. As demais intenções continuam descartadas. A oferta entra na tarefa 9.5. Na tarefa 7.5, só a mensagem de urgência sai. (P-017)
 
 ### Alternativas consideradas
 
@@ -157,7 +157,7 @@ A seção Consequências deixou para a 7.2 a pendência de avaliar se a regra ro
 - Erro permanente do LLM (como 400 ou 401): vale o resultado da regra, na hora, com origem `regra`. O log é de nível de erro, com o tipo do erro e sem conteúdo. Sem isso, uma chave revogada faria o sistema degradar para só a regra sem ninguém perceber. Detalhes na revisão de 2026-11-26 do [ADR 0010](./0010-llmclient.md).
 - Erro transitório do LLM: o job tenta de novo, com o backoff do [ADR 0010](./0010-llmclient.md).
 - Saída inválida: além dos critérios da seção Formato, uma resposta com motivo de parada diferente de `end_turn` (como `refusal` ou `max_tokens`) também é inválida. Continua valendo a regra, com log de aviso e um código fixo de motivo, sem o conteúdo nem o que o modelo escreveu.
-- O classificador recebe só a mensagem atual. Se as respostas curtas ("sim", "terça") precisam de contexto fica para a etapa 9.
+- O classificador recebe só a mensagem atual. Se as respostas curtas ("sim", "terça") precisam de contexto fica para a etapa 9. (P-006)
 - Na 7.2 o resultado vai só ao log estruturado, com origem, categorias, subtipo, confianças e latência, sem conteúdo nem telefone. O estado da conversa não muda.
 
 ### Alternativas consideradas
@@ -198,7 +198,7 @@ O exemplo antigo usava uma variável que não existe no texto implementado. Os t
 ### Consequências
 
 - Nenhuma mudança na saída, nos limites, no subtipo nem na regra de prioridade.
-- A personalização dos textos por clínica continua com o ADR de configuração da clínica.
+- A personalização dos textos por clínica continua com o ADR de configuração da clínica. (P-040)
 
 ## Status
 

@@ -67,7 +67,7 @@ A regra fica no banco, dentro da mesma consulta de captura que já usa `SKIP LOC
 - A mensagem que falha volta para `pending` e é tentada de novo até `max_attempts`, que hoje é 3. Enquanto isso, as mensagens seguintes da conversa esperam na fila.
 - Ao chegar em `dead`, ela deixa de bloquear. As seguintes são processadas na ordem.
 - O `dead` não bloqueia para sempre de propósito. Uma mensagem com defeito permanente pararia a conversa sem prazo.
-- A mensagem morta fica registrada em `jobs`, com `status = 'dead'` e `last_error`. O aviso à recepção sobre mensagens mortas fica para o handoff da etapa 13.
+- A mensagem morta fica registrada em `jobs`, com `status = 'dead'` e `last_error`. O aviso à recepção sobre mensagens mortas fica para o handoff da etapa 13. (P-038)
 
 **Conversa depois de uma mensagem morta.** Liberar as seguintes recria, de forma controlada, o problema do Contexto: a mensagem 2 é processada sem que a 1 tenha sido. Na etapa 4 o processamento só garante a conversa, então não há efeito visível. A partir da etapa 9, um "sim" pode levar a uma transição sem o "quero remarcar" que veio antes. Foram avaliadas duas opções. **Escolhida em 2026-11-18: opção 2.**
 
@@ -75,13 +75,13 @@ A regra fica no banco, dentro da mesma consulta de captura que já usa `SKIP LOC
   - Custo: uma escrita de conversa no caminho de `dead`, mais um teste.
   - O [ADR 0003](./0003-grafo-de-transicoes.md) não permite `encerrada -> escalada` nem `escalada -> escalada`. Em `escalada` não há nada a fazer. Em `encerrada`, a escalada só é possível se o grafo ganhar essa aresta, o que exige revisar o ADR 0003. A alternativa é deixar a conversa encerrada como está.
   - Se a escrita da escalada falhar, o job continua `dead` e o erro fica em `last_error`.
-- **Opção 2, escolhida: risco aceito até a etapa 9.** Nada muda na conversa. A mensagem morta fica só em `jobs`. O prazo é a primeira etapa em que o processamento passa a alterar o estado da conversa. Pela ordem de [`etapas.md`](../etapas.md), é a etapa 9, tarefa 9.2, que liga as ferramentas ao motor de estados. A etapa 7 só classifica e audita, a 5.4 grava o handoff sem mudar o estado, e a 13 vem depois da 9. A conduta precisa estar decidida e implementada antes de a etapa 9 fechar. O registro está em [`status.md`](../status.md).
+- **Opção 2, escolhida: risco aceito até a etapa 9.** Nada muda na conversa. A mensagem morta fica só em `jobs`. O prazo é a primeira etapa em que o processamento passa a alterar o estado da conversa. Pela ordem de [`etapas.md`](../etapas.md), é a etapa 9, tarefa 9.2, que liga as ferramentas ao motor de estados. A etapa 7 só classifica e audita, a 5.4 grava o handoff sem mudar o estado, e a 13 vem depois da 9. A conduta precisa estar decidida e implementada antes de a etapa 9 fechar. O registro está em [`status.md`](../status.md). (P-007)
 - O tempo máximo de bloqueio é de `max_attempts` processamentos da mensagem que falha. Se o worker morrer durante o processamento, soma-se o limite de órfão `LIMITE_LOCK_SEGUNDOS`, de 300 s, até o job ser recapturado ou marcado `dead` pela varredura.
 - Desde a tarefa 6.4 as novas tentativas têm backoff. Uma falha transitória adia o `run_at` do job (`atraso_backoff` em [`worker.py`](../../app/jobs/worker.py)), mas um `run_at` futuro do job anterior continua bloqueando os seguintes, porque a regra de ordem olha o status e não o `run_at`. A conversa inteira espera durante o backoff.
 
 **Limites da garantia.**
 
-- A ordem vale entre jobs já gravados. O `id` é gerado no INSERT, e duas transações de enfileiramento concorrentes podem gravar em ordem diferente da ordem dos ids. Nesse caso, o job de `id` menor gravado por último pode ser processado depois do maior. O CLI grava de forma sequencial, então isso não ocorre no estudo. O webhook da etapa 17 precisa revisitar este ponto, com o horário da mensagem enviado pela Meta.
+- A ordem vale entre jobs já gravados. O `id` é gerado no INSERT, e duas transações de enfileiramento concorrentes podem gravar em ordem diferente da ordem dos ids. Nesse caso, o job de `id` menor gravado por último pode ser processado depois do maior. O CLI grava de forma sequencial, então isso não ocorre no estudo. O webhook da etapa 17 precisa revisitar este ponto, com o horário da mensagem enviado pela Meta. (P-052)
 - A recaptura de um job órfão depois de 300 s continua possível, como hoje. O processamento repetido por isso é o item A3 do plano, fora desta decisão.
 
 **Lock por conversa.**

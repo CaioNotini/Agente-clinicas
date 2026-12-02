@@ -77,7 +77,7 @@ A mensagem do erro leva só o tipo, o status HTTP e o id da requisição. O text
 ### Configuração
 
 - Uma dataclass guarda `modelo`, `max_tokens` e `esforco`. A chave da API não entra nela. Também não entram `temperature`, `top_p` e `top_k`, que a versão `2026-10-21` recusa.
-- O campo `esforco` fica `None` por padrão, e isso não desliga o raciocínio. O modelo do estudo, `claude-haiku-5-5`, tem raciocínio adaptativo sempre ligado, com esforço padrão `medium`, e os tokens de raciocínio contam como saída, dentro de `max_tokens` (verificado na documentação do modelo em 2026-11-25). `None` só significa que o cliente não envia `effort` nem `thinking`, então o modelo usa o próprio padrão. Enviar o esforço à API ou remover o campo fica para a etapa 7.
+- O campo `esforco` fica `None` por padrão, e isso não desliga o raciocínio. O modelo do estudo, `claude-haiku-5-5`, tem raciocínio adaptativo sempre ligado, com esforço padrão `medium`, e os tokens de raciocínio contam como saída, dentro de `max_tokens` (verificado na documentação do modelo em 2026-11-25). `None` só significa que o cliente não envia `effort` nem `thinking`, então o modelo usa o próprio padrão. Enviar o esforço à API ou remover o campo fica para a etapa 7. (P-018)
 - `LLM_MODEL` não tem valor padrão no código. O identificador do modelo aparece só no [`.env.example`](../../.env.example).
 - Uma função de configuração do LLM no [`config.py`](../../app/config.py) lê `LLM_MODEL` e `ANTHROPIC_API_KEY` e levanta `RuntimeError` listando as que faltam, no mesmo padrão de `variaveis_obrigatorias`. Ela roda só quando o cliente é criado. Essa é a única checagem da chave, sem segunda checagem no construtor.
 - A chave é passada ao SDK explicitamente, como `api_key`.
@@ -98,12 +98,12 @@ Decidido em 2026-11-25, antes da tarefa 7.1 (achado A8 da [rodada 5](../diagnost
 - **`max_retries=0`.** A nova tentativa fica numa camada só, a do job, contada em `attempts` e com backoff. O retry do SDK aconteceria dentro do lock da conversa e fora de `attempts`.
 - **Timeout de 60 s, com 5 s para a conexão.** O timeout precisa ser menor que `LIMITE_LOCK_SEGUNDOS` (300 s, em [`worker.py`](../../app/jobs/worker.py)). Assim, uma chamada travada termina antes de o job virar órfão. Sem isso, outro worker recapturaria o job e faria uma segunda chamada paga. O ADR 0008 evita o efeito duplicado no banco, mas não o custo. O padrão do SDK 2.14.0 é de 600 s.
 - **O limite vale por fase do httpx, não no total.** As fases são conexão, envio, leitura e espera por conexão. A conexão de 5 s reduz o pior caso somado para cerca de 185 s. Na chamada sem streaming, a leitura espera a resposta inteira, então o limite prático de uma chamada fica perto dos 60 s.
-- **O limite é por chamada, não por job.** Se um job fizer várias chamadas, como a classificação e o function calling da etapa 9, a soma pode passar de 300 s. Isso precisa ser revisto na etapa 9.
+- **O limite é por chamada, não por job.** Se um job fizer várias chamadas, como a classificação e o function calling da etapa 9, a soma pode passar de 300 s. Isso precisa ser revisto na etapa 9. (P-010)
 - O teste unitário confere `max_retries == 0`, os valores de cada fase e que cada fase é menor que `LIMITE_LOCK_SEGUNDOS`. Subir o timeout para 300 s ou mais derruba o teste.
 
 ### Log
 
-Cada chamada gera um evento no log estruturado (structlog). O sucesso emite `llm_chamada` com `tenant_id`, modelo, tokens de entrada e saída, latência, motivo de parada e id da requisição. A falha emite `llm_chamada_falhou` antes de levantar o erro de domínio, com `tenant_id`, modelo, latência, tipo do erro de domínio (transitório ou permanente), status HTTP quando houver e id da requisição quando houver, sem tokens. O conteúdo das mensagens, o prompt, o telefone do contato e o texto da exceção do SDK nunca entram no log. O id da requisição é o que o suporte da Anthropic pede. A persistência em tabela fica para a etapa 10.
+Cada chamada gera um evento no log estruturado (structlog). O sucesso emite `llm_chamada` com `tenant_id`, modelo, tokens de entrada e saída, latência, motivo de parada e id da requisição. A falha emite `llm_chamada_falhou` antes de levantar o erro de domínio, com `tenant_id`, modelo, latência, tipo do erro de domínio (transitório ou permanente), status HTTP quando houver e id da requisição quando houver, sem tokens. O conteúdo das mensagens, o prompt, o telefone do contato e o texto da exceção do SDK nunca entram no log. O id da requisição é o que o suporte da Anthropic pede. A persistência em tabela fica para a etapa 10. (P-028)
 
 ### Teste real
 
@@ -120,7 +120,7 @@ Fonte: [guia de migração para a versão 2026-10-21](https://platform.claude.co
 | Um bloco `text` com `citations` preenchido numa mensagem `user` dá erro 400 | Uma resposta do modelo que volta como entrada de usuário vai sem `citations` |
 | No SDK 2.x, `MessageParam` é uma união com um tipo por papel | As mensagens são montadas como dicionário, um papel de cada vez, sem chamar `MessageParam(...)` |
 | A chave vai em `Authorization: Bearer`, e cada cliente guarda uma credencial só | Nenhuma mudança, porque não há proxy e o cliente recebe só a `api_key` |
-| No Bedrock, a versão 2026-10-21 só vale para modelos Claude 4.7 em diante | Conferir o modelo do `BedrockClient` na etapa 16 |
+| No Bedrock, a versão 2026-10-21 só vale para modelos Claude 4.7 em diante | Conferir o modelo do `BedrockClient` na etapa 16 (P-048) |
 
 ### Aproveitado do LLM-Client
 
@@ -161,12 +161,12 @@ A tarefa 7.2 é o primeiro uso do LLM no processamento. Ela precisava da saída 
 ### Alternativas consideradas
 
 - Manter o erro permanente levando o job a `dead`. Descartada: a mensagem não seria classificada nem pela regra, e consertar a chave não reprocessa os jobs mortos.
-- Pausar o worker no primeiro 401 ou 403. Fica para a etapa 9, junto com a conduta depois de uma mensagem morta.
+- Pausar o worker no primeiro 401 ou 403. Fica para a etapa 9, junto com a conduta depois de uma mensagem morta. (P-007)
 
 ### Consequências
 
 - O C13 fica resolvido em parte. As mensagens deixam de morrer, mas o sistema passa a funcionar só com a regra até alguém ver o log de erro. O alerta à operação e a pausa do worker ficam para a etapa 9.
-- O envio do esforço de raciocínio continua pendente. O `esforco` segue sem ir à API.
+- O envio do esforço de raciocínio continua pendente. O `esforco` segue sem ir à API. (P-018)
 
 ## Revisão de 2026-12-01 (ADR 0015, conteúdo da clínica no contexto)
 

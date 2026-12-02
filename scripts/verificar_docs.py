@@ -45,7 +45,11 @@ RE_ENTIDADE = re.compile(r"&(?:[a-zA-Z]+|#\d+|#x[0-9a-fA-F]+);")
 RE_CERCA = re.compile(r"^ {0,3}(`{3,}|~{3,})")
 RE_TITULO = re.compile(r"^ {0,3}(#{1,6})\s+(.*?)\s*#*\s*$")
 RE_ID = re.compile(r"\b(P-\d{3}|Q-\d{2}|D-\d{2})\b")
-RE_DEFINICAO = re.compile(r"^\s*\|\s*(P-\d{3}|Q-\d{2}|D-\d{2})\s*\|")
+# Um ID e definido por uma linha de tabela que comeca com ele ou por um titulo so com ele.
+# Em pendencias.md, as ativas usam titulo e as resolvidas usam linha de tabela.
+RE_DEFINICAO = re.compile(
+    r"^\s*\|\s*(P-\d{3}|Q-\d{2}|D-\d{2})\s*\||^ {0,3}#{1,6}\s+(P-\d{3}|Q-\d{2}|D-\d{2})\s*$"
+)
 RE_LINK_MD = re.compile(r"\[([^\]]*)\]\([^)]*\)")
 # Travessao e meia-risca, usada no lugar do travessao.
 PROIBIDOS = {"—": "travessão", "–": "meia-risca", ";": "ponto e vírgula"}
@@ -243,10 +247,13 @@ class Verificador:
         for arquivo in arquivos:
             for numero, linha in linhas_sem_codigo(self._texto(arquivo)):
                 definicao = RE_DEFINICAO.match(linha)
+                id_definido = inicio_definido = None
                 if definicao:
-                    definicoes[definicao.group(1)].append((arquivo, numero))
+                    grupo = 1 if definicao.group(1) else 2
+                    id_definido, inicio_definido = definicao.group(grupo), definicao.start(grupo)
+                    definicoes[id_definido].append((arquivo, numero))
                 for achado in RE_ID.finditer(linha):
-                    if not (definicao and achado.start(1) == definicao.start(1)):
+                    if achado.start(1) != inicio_definido:
                         citacoes.append((achado.group(1), arquivo, numero))
 
         validos = set()

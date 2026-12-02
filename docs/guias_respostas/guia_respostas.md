@@ -56,8 +56,8 @@ Decididas pelo desenvolvedor em novembro de 2026. As que mudam o código ainda n
 11. A confirmação de uma ação pendente (agendar, cancelar, remarcar ou abrir handoff) expira em 15 minutos. Depois disso, o agente pede a confirmação de novo.
 12. Quando o paciente não tem consulta nem preferência de profissional, o handoff vai para um destinatário padrão definido previamente pela clínica.
 13. Depois de uma urgência, a ação pendente anterior é descartada e a conversa passa a aguardar a resposta à oferta de avisar o profissional (decisão 27). Se o paciente aceitar, vai para `escalada`. Se recusar ou a oferta expirar, volta para `idle`. A classificação de urgência é verificada antes do `human_mode`, então a mensagem fixa sai mesmo numa conversa já assumida por um humano, sem a oferta. Revista em 2026-11-26 pela decisão 27.
-14. O agrupamento de mensagens seguidas espera 4 segundos, renovados a cada mensagem nova, com teto de 12 segundos. Mensagem com palavra de urgência não espera. A espera usa o `run_at` do job e mantém a ordem do [ADR 0005](../decisions/0005-ordem-por-conversa.md). Os valores são iniciais e serão ajustados com dados da etapa 10 e do piloto.
-15. A transcrição usa Whisper local no estudo e Amazon Transcribe no MVP. No MVP, a política de opt-out do AWS Organizations precisa estar ativa antes do primeiro áudio de paciente. O áudio é apagado logo depois da transcrição, e a transcrição é tratada como dado de saúde.
+14. O agrupamento de mensagens seguidas espera 4 segundos, renovados a cada mensagem nova, com teto de 12 segundos. Mensagem com palavra de urgência não espera. A espera usa o `run_at` do job e mantém a ordem do [ADR 0005](../decisions/0005-ordem-por-conversa.md). Os valores são iniciais e serão ajustados com dados da etapa 10 e do piloto ([P-002](../pendencias.md#p-002)).
+15. A transcrição usa Whisper local no estudo e Amazon Transcribe no MVP. No MVP, a política de opt-out do AWS Organizations precisa estar ativa antes do primeiro áudio de paciente. O áudio é apagado logo depois da transcrição, e a transcrição é tratada como dado de saúde ([P-049](../pendencias.md#p-049)).
 16. Quando a transcrição falha, o agente pede que o paciente escreva a mensagem, de preferência, ou que reenvie o áudio.
 17. Imagens enviadas pelo paciente não são guardadas.
 18. Se o paciente não responde ao lembrete até o fim do tempo de espera, o agente envia um segundo lembrete. Depois dele, não há lembrete novo.
@@ -73,9 +73,9 @@ Decididas pelo desenvolvedor em novembro de 2026. As que mudam o código ainda n
 
 ## Questões pendentes
 
-- Como cada clínica define os textos das mensagens fixas, e quais são os textos padrão.
+- Como cada clínica define os textos das mensagens fixas: [P-040](../pendencias.md#p-040). Os textos padrão estão em [`fixas.py`](../../app/mensagens/fixas.py).
 - A validação clínica das linhas OD-02, OD-02b e CB-03, prevista para a etapa 20.
 
 ## O que a planilha mostra que ainda não existe no schema
 
-A coluna `fonte` marca esses itens com "(a criar)". Onde cada item de configuração fica, e a etapa que o cria, está no [ADR 0014](../decisions/0014-configuracao-da-clinica.md). Filtrar a coluna por esse texto lista todos. Os principais são a ação pendente da conversa com expiração, o horário de funcionamento da clínica, os convênios, a configuração de cadastro, a configuração de atendimento a menores, a política fora da antecedência, o telefone de handoff por profissional, o destinatário padrão do handoff, o paciente separado do contato que escreve e a transcrição de áudio.
+A coluna `fonte` marca esses itens com "(a criar)". Onde cada item de configuração fica, e a etapa que o cria, está no [ADR 0014](../decisions/0014-configuracao-da-clinica.md). Filtrar a coluna por esse texto lista todos. Os principais são a ação pendente da conversa com expiração ([P-001](../pendencias.md#p-001)), o horário de funcionamento da clínica, os convênios, a configuração de cadastro e a configuração de atendimento a menores ([P-008](../pendencias.md#p-008)), a política fora da antecedência ([P-005](../pendencias.md#p-005)), o telefone de handoff por profissional e o destinatário padrão do handoff ([P-004](../pendencias.md#p-004)), o paciente separado do contato que escreve ([P-003](../pendencias.md#p-003)) e a transcrição de áudio ([P-049](../pendencias.md#p-049)).

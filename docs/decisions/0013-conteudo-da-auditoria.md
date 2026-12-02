@@ -43,9 +43,9 @@ A linha explica sozinha por que a mensagem foi tratada como urgência ou clínic
 
 - A ambiguidade da seção 7 da arquitetura está resolvida. A seção passa a descrever estas colunas.
 - `mensagem_id` em `dados` não tem FK. Uma mensagem apagada deixa a auditoria apontando para um id que não existe mais, sem conteúdo.
-- `criada_em` continua uma coluna sem fuso, como as de `handoffs` (C10). O código novo grava UTC. A troca para `timestamptz` fica junto com o C10.
+- `criada_em` continua uma coluna sem fuso, como as de `handoffs` (C10). O código novo grava UTC. A troca para `timestamptz` fica junto com o C10. (P-037)
 - A impressão digital da regra muda com qualquer mudança no arquivo, inclusive em comentários. Duas versões diferentes podem ter o mesmo comportamento, mas uma versão igual garante o mesmo código.
-- A exclusão do titular não precisa apagar a auditoria, porque ela não tem conteúdo nem telefone. Se a política de LGPD exigir apagar também a referência, `dados->>'mensagem_id'` localiza as linhas.
+- A exclusão do titular não precisa apagar a auditoria, porque ela não tem conteúdo nem telefone. Se a política de LGPD exigir apagar também a referência, `dados->>'mensagem_id'` localiza as linhas. (P-056)
 
 ## Revisão de 2026-12-01 (tarefa 7.5, human_mode e mensagem de saída)
 

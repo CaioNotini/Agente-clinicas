@@ -239,7 +239,7 @@ pytest -m llm_real tests/llm_real/test_etapa7_smoke.py -v
 
 ## Suíte de avaliação
 
-A suíte completa é da etapa 10. A semente dela, criada na validação da etapa 7, está em `eval/`.
+A suíte completa é da etapa 10. A semente dela, criada na validação da etapa 7, está em `eval/`. O rótulo é comparado com a decisão, depois dos limites e da prioridade. O resultado não muda o prompt nem os limites, que são da etapa 10.
 
 **Casos.** O arquivo [`eval/casos_classificacao.csv`](eval/casos_classificacao.csv) é escrito pelo desenvolvedor, com mensagens fictícias. Ele é UTF-8 e separado por `;`, com as colunas `id;mensagem;esperado;subtipo;fonte;observacao`. Uma mensagem com `;` vai entre aspas duplas, como o Excel grava.
 

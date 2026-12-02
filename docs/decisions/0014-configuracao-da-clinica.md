@@ -42,17 +42,17 @@ Endereço:
 | Janela de cancelamento | `regras_agendamento.janela_cancelamento_horas` | etapa 5 | regra no código e ficha |
 | Cancelamento fora da janela | `regras_agendamento.politica_cancelamento_fora_janela` | etapa 5 | regra no código e ficha |
 | Antecedência mínima e máxima | `regras_agendamento.antecedencia_minima_horas` e `antecedencia_maxima_dias` | etapa 5 | regra no código e ficha |
-| Agendamento fora da antecedência | coluna nova em `regras_agendamento` | antes da etapa 9 | regra no código |
-| Dados de cadastro | tabela nova, com uma linha por campo pedido | etapa 9 | regra no código |
-| Dado não informado | coluna de obrigatoriedade na tabela de campos de cadastro | etapa 9 | regra no código |
-| Destinatário do handoff | `clinicas.telefone_plantao` e telefone por profissional ([ADR 0009](./0009-agendamento-handoff-etapa5.md)) | antes da etapa 9 | regra no código |
-| Destinatário padrão do handoff | coluna nova em `clinicas` | antes da etapa 9 | regra no código |
-| Atendimento de menores | coluna nova em `clinicas` | etapa 9 | regra no código e ficha |
+| Agendamento fora da antecedência | coluna nova em `regras_agendamento` | antes da etapa 9 | regra no código (P-005) |
+| Dados de cadastro | tabela nova, com uma linha por campo pedido | etapa 9 | regra no código (P-008) |
+| Dado não informado | coluna de obrigatoriedade na tabela de campos de cadastro | etapa 9 | regra no código (P-008) |
+| Destinatário do handoff | `clinicas.telefone_plantao` e telefone por profissional ([ADR 0009](./0009-agendamento-handoff-etapa5.md)) | antes da etapa 9 | regra no código (P-004) |
+| Destinatário padrão do handoff | coluna nova em `clinicas` | antes da etapa 9 | regra no código (P-004) |
+| Atendimento de menores | coluna nova em `clinicas` | etapa 9 | regra no código e ficha (P-008) |
 | Convênios aceitos | tabela nova `convenios` | etapa 8 | ficha |
 | Horário de funcionamento | tabela nova `horarios_funcionamento`, com faixas por dia da semana | etapa 8 | ficha |
-| Tempo de espera da confirmação do lembrete | coluna nova em `clinicas` | etapa 11 | regra no código |
+| Tempo de espera da confirmação do lembrete | coluna nova em `clinicas` | etapa 11 | regra no código (P-029) |
 | Primeira consulta e retorno | `servicos.duracao_minutos` e `servicos.preco`, com o preço em `Numeric(10,2)` | etapa 2, e o tipo do preço na etapa 8 | regra no código e ficha |
-| Textos das mensagens fixas | tabela nova, com uma linha por clínica e tipo de mensagem. Sem linha, vale o texto padrão de [`fixas.py`](../../app/mensagens/fixas.py) | etapa 14 | mensagem fixa, nunca gerada |
+| Textos das mensagens fixas | tabela nova, com uma linha por clínica e tipo de mensagem. Sem linha, vale o texto padrão de [`fixas.py`](../../app/mensagens/fixas.py) | etapa 14 | mensagem fixa, nunca gerada (P-040) |
 
 3. Fora da aba, o endereço fica em `clinicas.endereco`, criado na etapa 8. "Como chegar" e os pontos de referência ficam no texto livre. As especialidades vêm de `profissionais.especialidade`.
 4. As perguntas do FAQ fictício têm esta fonte de resposta:
@@ -86,10 +86,10 @@ Endereço:
 
 - A etapa 8 cria `horarios_funcionamento`, `convenios` e `clinicas.endereco` e passa `servicos.preco` para `Numeric(10,2)`. As tabelas novas recebem a policy `isolamento_tenant`, entram em `TABELAS_TENANT` e são cobertas pelos testes de isolamento (regra 20 do [CLAUDE.md](../../CLAUDE.md)).
 - O horário de funcionamento é da clínica e informa o paciente. A disponibilidade da agenda continua vindo de `horarios_trabalho`, que é do profissional (etapa 5).
-- Os itens marcados para antes da etapa 9, para a 9, para a 11 e para a 14 ficam como pendências no [status](../status.md), cada um com a etapa.
+- Os itens marcados para antes da etapa 9, para a 9, para a 11 e para a 14 ficam como pendências no [status](../status.md), cada um com a etapa. (P-004, P-005, P-008, P-029 e P-040)
 - O FAQ fictício passa a marcar a fonte de cada resposta. As perguntas respondidas pela ficha continuam como casos de teste da avaliação das dúvidas administrativas (tarefa 8.9).
 - A aba Configuração da clínica da planilha passa a apontar para este ADR, que é a fonte.
-- O texto próprio das mensagens fixas mantém o conteúdo mínimo obrigatório da urgência (seção 8.3 da [arquitetura](../arquitetura.md#83-escopo-clínico)) e passa pela revisão clínica da tarefa 20.5.
+- O texto próprio das mensagens fixas mantém o conteúdo mínimo obrigatório da urgência (seção 8.3 da [arquitetura](../arquitetura.md#83-escopo-clínico)) e passa pela revisão clínica da tarefa 20.5. (P-054)
 
 ## Revisão de 2026-12-01 (preenchimento pela clínica, com revisão do nosso time)
 
@@ -99,10 +99,10 @@ No futuro, a própria clínica vai preencher os dados dela no sistema, e o nosso
 
 ### Decisão
 
-- As tabelas da clínica e `conhecimento_clinica` guardam só o conteúdo aprovado, que é o que o agente usa. O que a clínica envia fica num registro de revisão separado, criado na etapa 14, e só passa para as tabelas depois de aprovado. Uma proposta pendente não substitui o conteúdo aprovado em uso.
+- As tabelas da clínica e `conhecimento_clinica` guardam só o conteúdo aprovado, que é o que o agente usa. O que a clínica envia fica num registro de revisão separado, criado na etapa 14, e só passa para as tabelas depois de aprovado. Uma proposta pendente não substitui o conteúdo aprovado em uso. (P-041)
 - A categoria `permitido` ou `bloqueado` do texto livre é definida pelo nosso time na revisão, nunca pela clínica. O texto só entra no contexto depois de aprovado.
-- O preenchimento tem limite de tamanho por entrada e no total, alinhado ao gatilho de 8.000 tokens do [ADR 0015](./0015-conteudo-da-clinica-no-contexto.md). A etapa 8 só mede o bloco e avisa na montagem (tarefa 8.7). O limite no preenchimento entra na etapa 14.
-- Cada aprovação fica num histórico com quem aprovou, quando, o valor anterior e o novo, para responder por uma informação errada dada pelo agente.
+- O preenchimento tem limite de tamanho por entrada e no total, alinhado ao gatilho de 8.000 tokens do [ADR 0015](./0015-conteudo-da-clinica-no-contexto.md). A etapa 8 só mede o bloco e avisa na montagem (tarefa 8.7). O limite no preenchimento entra na etapa 14. (P-042)
+- Cada aprovação fica num histórico com quem aprovou, quando, o valor anterior e o novo, para responder por uma informação errada dada pelo agente. (P-043)
 - O estado de revisão (rascunho, pendente e aprovado) não nasce na tarefa 8.6. Até a etapa 14 não há preenchimento pela clínica: o conteúdo é carregado pelo nosso time e já entra aprovado. Em `conhecimento_clinica`, `ativo` diz só se o conteúdo aprovado está em uso.
 
 ### Alternativas consideradas
@@ -117,7 +117,7 @@ O agente só lê conteúdo aprovado, e essa leitura não muda quando a revisão 
 ### Consequências
 
 - Nada nas tarefas 8.5 e 8.6 impede a revisão. As tabelas têm id estável, `tenant_id` e colunas tipadas, que o registro de revisão e o histórico da etapa 14 podem referenciar.
-- As pendências da etapa 14 ficam no [status](../status.md): a revisão com a categoria definida pelo nosso time, o limite de tamanho no preenchimento e o histórico das aprovações.
+- As pendências da etapa 14 ficam no [status](../status.md): a revisão com a categoria definida pelo nosso time, o limite de tamanho no preenchimento e o histórico das aprovações. (P-041, P-042 e P-043)
 
 ## Status
 

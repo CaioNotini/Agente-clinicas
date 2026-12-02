@@ -200,6 +200,13 @@ Os marcos agrupam etapas por objetivo. Eles substituem as fases A a D do plano a
   - a mensagem de urgência sai também numa conversa com `human_mode` ativo, verificado por teste.
   - a mensagem de urgência não depende de nenhuma resposta do paciente e não muda o estado da conversa nesta etapa, verificado por teste.
 - **Fora do escopo:** revisão clínica das mensagens fixas, que acontece na etapa 20.
+- **Resumo do fechamento, movido do status.md em 2026-12-02:**
+  - **O que entrega.** Cada mensagem recebida é classificada pela regra e, sem urgência na regra, pelo LLM, numa lista de intenções com origem e confiança. Uma função pura decide a ordem de tratamento ([ADR 0012](./decisions/0012-saida-da-classificacao.md)). As quatro mensagens fixas têm texto padrão, sem variáveis, em [`fixas.py`](../app/mensagens/fixas.py). Toda mensagem tratada como `urgencia` ou `clinico_bloqueado` gera uma linha em `log_auditoria`, sem o texto nem o telefone ([ADR 0013](./decisions/0013-conteudo-da-auditoria.md)). A urgência é verificada antes do `human_mode`, e com `human_mode` ativo só a regra classifica, sem LLM.
+  - **A mensagem de urgência é gravada, mas não é entregue.** Ela é gravada em `mensagens` como saída, na mesma transação do job. Nenhuma mensagem chega ao paciente até a etapa 17, que liga a entrega pelo canal (revisão de 2026-12-01 do [ADR 0008](./decisions/0008-conclusao-atomica-do-job.md)).
+  - **Decisões principais.** A regra roda primeiro e, com urgência, o LLM não é chamado. Erro permanente do LLM e saída inválida levam ao resultado da regra. Os limites de confiança são 0,5 para `urgencia` e `clinico_bloqueado` e 0,7 para as demais. A auditoria guarda o `mensagem_id`, o caminho e a versão da regra, do prompt e do modelo. Saída e auditoria ficam na mesma transação da conclusão do job, e o id da saída é determinístico por entrada e tipo. Os detalhes estão nas revisões dos ADRs [0012](./decisions/0012-saida-da-classificacao.md), [0013](./decisions/0013-conteudo-da-auditoria.md) e [0008](./decisions/0008-conclusao-atomica-do-job.md).
+  - **O que ficou para outras etapas.** A mensagem de clínico bloqueado, as ofertas e as transições de estado ficam para a 9.5. O contexto das respostas curtas fica para a 9. A calibração dos limites e o recall ficam para a 10. A entrega pelo canal fica para a 17. A revisão clínica dos textos fica para a 20.5.
+  - **Validação.** As chamadas reais ao LLM na etapa foram os testes da 7.2, o smoke da etapa 7 e a avaliação da classificação, executada em duas rodadas, com os resultados em "O que está verificado". O roteiro de ponta a ponta com a API real está implementado e ainda não foi executado, detalhado no [README](../README.md#validação-da-etapa-7-com-a-api-real).
+  - 2026-12-01: etapa 7 fechada, com os critérios de pronto conferidos. As quatro pendências marcadas com 7 foram reetiquetadas: o A4 junto com o grant da `worker_jobs` vai para a 12, o B15 também para a 12, o C4 para a 9.5 e o esforço de raciocínio do LLM para a 10.
 
 ### Etapa 8: conteúdo da clínica no contexto
 
@@ -236,7 +243,7 @@ Os marcos agrupam etapas por objetivo. Eles substituem as fases A a D do plano a
   - 9.6 confirmação do paciente antes de cancelar e de remarcar, citando data, hora e profissional.
   - 9.7 oferta de handoff na terceira repetição da mesma intenção sem solução, com a contagem feita pelo código.
   - 9.8 agrupamento de mensagens seguidas do mesmo contato (seção 8.1 da arquitetura).
-- **Antes das tarefas:** os ADRs da ação pendente e do agrupamento de mensagens, listados nas pendências do [status.md](./status.md).
+- **Antes das tarefas:** os ADRs da ação pendente e do agrupamento de mensagens, [P-001](./pendencias.md#p-001) e [P-002](./pendencias.md#p-002).
 - **Código:** `app/tools/`, `tests/unit/`.
 - **Critério de pronto:** uma chamada fora da lista de ferramentas é rejeitada, e os fluxos de agendamento passam nos testes.
 - **Fora do escopo:** novas ferramentas sem atualização desta lista.
@@ -358,7 +365,7 @@ Os marcos agrupam etapas por objetivo. Eles substituem as fases A a D do plano a
   - 17.3 submissão dos templates de lembrete e de notificação.
   - 17.4 teste com o número de teste da Meta.
   - 17.5 avaliar dedupe de mensagens por `(tenant_id, id)` (Q-19), quando o id passa a vir da Meta.
-  - 17.6 transcrição de áudio. O texto transcrito segue o fluxo normal e passa pela mesma classificação que o texto, inclusive a de urgência. Whisper local no estudo e Amazon Transcribe no MVP. O áudio é apagado logo depois da transcrição, e a transcrição é tratada como dado de saúde. Quando a transcrição falha, o agente pede que o paciente escreva a mensagem, de preferência, ou que reenvie o áudio. O provedor é decidido em ADR antes desta tarefa.
+  - 17.6 transcrição de áudio. O texto transcrito segue o fluxo normal e passa pela mesma classificação que o texto, inclusive a de urgência. Whisper local no estudo e Amazon Transcribe no MVP ([P-049](./pendencias.md#p-049)). O áudio é apagado logo depois da transcrição, e a transcrição é tratada como dado de saúde. Quando a transcrição falha, o agente pede que o paciente escreva a mensagem, de preferência, ou que reenvie o áudio. O provedor é decidido em ADR antes desta tarefa.
   - 17.7 imagens enviadas pelo paciente não são guardadas.
 - **Código:** `app/channels/whatsapp.py`, `tests/unit/`.
 - **Critério de pronto:** uma mensagem recebida pelo webhook percorre o fluxo da etapa 3, uma assinatura inválida é rejeitada em teste, e os templates estão submetidos.

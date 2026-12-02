@@ -49,7 +49,7 @@ Pela decisao 27 do [guia de respostas](../guias_respostas/guia_respostas.md), ne
 
 ### Decisao
 
-- O grafo ganha a aresta `idle -> aguardando_confirmacao`, usada por todas as ofertas da decisao 27.
+- O grafo ganha a aresta `idle -> aguardando_confirmacao`, usada por todas as ofertas da decisao 27. (P-015)
 - Uma conversa `encerrada` passa por `idle` antes, pelas arestas que ja existem.
 - O aceite usa `aguardando_confirmacao -> escalada`. A recusa e a expiracao usam `aguardando_confirmacao -> idle`. As duas ja existem.
 

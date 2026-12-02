@@ -27,7 +27,7 @@ Consultórios de um profissional só, sem secretária nem recepção, fazem part
 - `handoff` (padrão): o pedido vira handoff com motivo `cancelamento_fora_da_janela`. O agendamento só é cancelado depois da decisão humana.
 - `aceitar_e_marcar`: cancela na hora e marca como cancelamento tardio, sem abrir handoff. A marca fica em `agendamentos.cancelado_fora_da_janela` (boolean, default false).
 
-**Q-23 fuso.** Fuso por clínica em `clinicas.fuso` (nome IANA, default `America/Sao_Paulo`). As regras de antecedência, janela de cancelamento e lembretes usam o fuso da clínica. O armazenamento de `agendamentos.inicio` e `agendamentos.fim` continua em UTC (timestamptz), como no [ADR 0004](0004-conflito-de-horario.md). A conversão para o fuso da clínica fica numa função única, e o nome do fuso é validado pela aplicação antes de gravar. Estado atual: a aplicação ainda não grava `clinicas.fuso`, e a validação acontece na leitura, em `regras_da_clinica`. O pacote `tzdata` entra no `requirements.txt`, porque o Windows não traz a base de fusos do sistema.
+**Q-23 fuso.** Fuso por clínica em `clinicas.fuso` (nome IANA, default `America/Sao_Paulo`). As regras de antecedência, janela de cancelamento e lembretes usam o fuso da clínica. O armazenamento de `agendamentos.inicio` e `agendamentos.fim` continua em UTC (timestamptz), como no [ADR 0004](0004-conflito-de-horario.md). A conversão para o fuso da clínica fica numa função única, e o nome do fuso é validado pela aplicação antes de gravar. Estado atual: a aplicação ainda não grava `clinicas.fuso`, e a validação acontece na leitura, em `regras_da_clinica`. O pacote `tzdata` entra no `requirements.txt`, porque o Windows não traz a base de fusos do sistema. (P-045)
 
 **Q-24 quem foi notificado.** `handoffs` ganha `notificado_para` (String) e `notificado_canal` (String, com CHECK dos canais existentes), ao lado do `notificado_em` já existente. O destinatário do aviso continua sendo `clinicas.telefone_plantao`, que pode ser o da recepção ou o do próprio profissional. `notificado_para` registra quem de fato recebeu. Revisto em 2026-11-24: as duas colunas passam a ser o destino previsto, e `notificado_em` confirma o envio (ver Revisão).
 
@@ -68,7 +68,7 @@ A 5.4 grava o handoff, mas o aviso ao responsável só é enviado a partir da et
   - `mensagem_id`: só a referência da mensagem de origem, nunca o conteúdo. FK composta para `mensagens (tenant_id, id)` com `ON DELETE SET NULL (mensagem_id)`. O pedido de exclusão do titular (LGPD) apaga a mensagem e mantém o handoff, sem a referência. A lista de colunas faz o Postgres 15 zerar só `mensagem_id`. Sem ela, zeraria também `tenant_id`, que é NOT NULL, e a exclusão falharia.
 - **UNIQUE `(tenant_id, id)`** em `agendamentos` e `mensagens`, alvo das FKs compostas, pela regra de tabelas novas do [ADR 0007](./0007-fks-compostas-por-tenant.md).
 - **Motivos gravados na etapa 5.** `cancelamento_fora_da_janela`, com o agendamento, e `configuracao_invalida`, no lugar da `ConfiguracaoInvalida` do serviço. Este não referencia o agendamento pedido, porque o id pode não ser do contato e a falha pode ter vindo antes dessa verificação.
-- **Sem mudança de estado.** O handoff não muda `estado_conversa` nem `human_mode`. Por isso a 5.4 não é a primeira etapa em que o processamento altera o estado da conversa, e a conduta depois de uma mensagem morta continua com prazo na etapa 9 ([ADR 0005](./0005-ordem-por-conversa.md)).
+- **Sem mudança de estado.** O handoff não muda `estado_conversa` nem `human_mode`. Por isso a 5.4 não é a primeira etapa em que o processamento altera o estado da conversa, e a conduta depois de uma mensagem morta continua com prazo na etapa 9 ([ADR 0005](./0005-ordem-por-conversa.md)). (P-007)
 - **Confirmação junto com o job.** O handoff é gravado na sessão da conversa travada, sem commit próprio, e é confirmado ou desfeito com a conclusão do job ([ADR 0008](./0008-conclusao-atomica-do-job.md)).
 
 ### Alternativas consideradas
@@ -82,10 +82,10 @@ A 5.4 grava o handoff, mas o aviso ao responsável só é enviado a partir da et
 
 - `handoffs` já tem a policy `isolamento_tenant` e está em `TABELAS_TENANT`. Nenhuma policy, role ou grant muda.
 - O teste de catálogo das FKs cobre as duas FKs novas, e [`test_fk_tenant.py`](../../tests/isolation/test_fk_tenant.py) prova a recusa da referência de outra clínica e a exclusão da mensagem.
-- Um agendamento referenciado por handoff não pode ser apagado. Hoje nenhum caminho apaga agendamentos, que só mudam de status. Um pedido de exclusão do titular (LGPD) que precise apagar agendamentos vai ter de tratar antes os handoffs que apontam para eles. A conduta fica para quando esse pedido for implementado.
-- A FK de `mensagem_id` garante a mesma clínica, mas não o mesmo contato. Hoje só código interno passa o id. Quando o processamento passar a chamar o serviço (etapa 7), o `mensagem_id` deve vir do job, e não de um dado da mensagem.
+- Um agendamento referenciado por handoff não pode ser apagado. Hoje nenhum caminho apaga agendamentos, que só mudam de status. Um pedido de exclusão do titular (LGPD) que precise apagar agendamentos vai ter de tratar antes os handoffs que apontam para eles. A conduta fica para quando esse pedido for implementado. (P-055)
+- A FK de `mensagem_id` garante a mesma clínica, mas não o mesmo contato. Hoje só código interno passa o id. Quando o processamento passar a chamar o serviço (etapa 7), o `mensagem_id` deve vir do job, e não de um dado da mensagem. (P-011)
 - `handoff_texto_paciente` continua `varchar(500)`, então o banco recusa um texto maior já na gravação da configuração. `texto_paciente` tem 600 caracteres para caber o texto da clínica com a frase do prazo.
-- Cada pedido grava uma linha, sem deduplicação. A nova tentativa de um job não duplica, pela atomicidade do ADR 0008. Não abrir um handoff novo quando já houver um aberto para a mesma conversa, motivo e agendamento fica para a etapa 13, registrado em [`status.md`](../status.md).
+- Cada pedido grava uma linha, sem deduplicação. A nova tentativa de um job não duplica, pela atomicidade do ADR 0008. Não abrir um handoff novo quando já houver um aberto para a mesma conversa, motivo e agendamento fica para a etapa 13, registrado em [`status.md`](../status.md). (P-034)
 
 ## Revisão de 2026-11-26 (decisões 5 e 12 do guia de respostas)
 
@@ -108,7 +108,7 @@ O [guia de respostas](../guias_respostas/guia_respostas.md) registra duas decis�
 
 ### Consequências
 
-- O destinatário configurável, descartado na decisão original por adiantar um roteamento que não existia, volta a fazer sentido. O formato no banco, com o telefone por profissional e o destinatário padrão, fica para o ADR de configuração da clínica, previsto antes da etapa 8 em [`status.md`](../status.md).
+- O destinatário configurável, descartado na decisão original por adiantar um roteamento que não existia, volta a fazer sentido. O formato no banco, com o telefone por profissional e o destinatário padrão, fica para o ADR de configuração da clínica, previsto antes da etapa 8 em [`status.md`](../status.md). (P-004)
 - O código não muda nesta revisão. [`app/handoff/abertura.py`](../../app/handoff/abertura.py) continua gravando `clinicas.telefone_plantao` como destino previsto. A mudança é pendência antes da etapa 9.
 - Se um handoff passar a avisar mais de um destinatário, vale a consequência já registrada acima: o registro de notificações vira uma tabela própria.
 - A urgência continua sem depender do handoff.
@@ -121,9 +121,9 @@ Pela decisão 27 do [guia de respostas](../guias_respostas/guia_respostas.md), n
 
 ### Decisão
 
-- Política `handoff` da Q-22: o agente oferece o encaminhamento. Se o paciente aceitar, o pedido vira handoff com motivo `cancelamento_fora_da_janela`, e o agendamento só é cancelado depois da decisão humana. Se ele recusar, o agendamento continua ativo.
+- Política `handoff` da Q-22: o agente oferece o encaminhamento. Se o paciente aceitar, o pedido vira handoff com motivo `cancelamento_fora_da_janela`, e o agendamento só é cancelado depois da decisão humana. Se ele recusar, o agendamento continua ativo. (P-014)
 - O valor `handoff` do CHECK de `politica_cancelamento_fora_janela` continua o mesmo. Não há migration.
-- O handoff com motivo `configuracao_invalida` continua aberto na hora, sem oferta. Ele é um alerta de operação, não uma transferência do paciente: quando a tarefa 13.1 existir, ele não leva a conversa para `escalada` nem para `human_mode`.
+- O handoff com motivo `configuracao_invalida` continua aberto na hora, sem oferta. Ele é um alerta de operação, não uma transferência do paciente: quando a tarefa 13.1 existir, ele não leva a conversa para `escalada` nem para `human_mode`. (P-039)
 - `aceitar_e_marcar` não muda.
 
 ### Alternativas consideradas
@@ -152,7 +152,7 @@ A revisão das decisões 5 e 12 deixou o formato no banco do telefone por profis
 
 ### Consequências
 
-- A pendência antes da etapa 9 no [status](../status.md) continua valendo, agora com o formato definido.
+- A pendência antes da etapa 9 no [status](../status.md) continua valendo, agora com o formato definido. (P-004)
 
 
 ## Status

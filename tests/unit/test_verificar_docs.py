@@ -272,3 +272,42 @@ def test_pasta_com_nome_parecido_nao_e_isenta(tmp_path):
     escrever(tmp_path, "docs/status.md", "[arq](arquitetura.md) D-01 Q-01 [d](diagnosticos_novos.md)\n")
     escrever(tmp_path, "docs/diagnosticos_novos.md", "um — dois\n")
     assert tipos(tmp_path) == [vd.PONTUACAO]
+
+
+def _pendencias(raiz, texto):
+    escrever(raiz, "docs/status.md", "[arq](arquitetura.md) [p](pendencias.md) D-01 Q-01 P-001 P-002\n")
+    escrever(raiz, "docs/pendencias.md", texto)
+
+
+def test_pendencia_ativa_em_titulo_e_resolvida_em_tabela_existem(tmp_path):
+    base(tmp_path)
+    _pendencias(
+        tmp_path,
+        "## Etapa 9\n\n### P-001\n\ntexto\n\n## Resolvidas\n\n"
+        "| ID | Data | Resumo | Resolvida em |\n| --- | --- | --- | --- |\n"
+        "| P-002 | 2026-12-02 | curto | [ADR](status.md) |\n",
+    )
+    assert tipos(tmp_path) == []
+
+
+def test_titulo_com_mais_texto_nao_define_id(tmp_path):
+    base(tmp_path)
+    _pendencias(tmp_path, "### P-001 e mais\n\n| P-002 | x |\n")
+    problemas = vd.verificar(tmp_path)
+    # P-001 fica sem definicao, citado no status.md e no proprio titulo.
+    assert sorted((p.tipo, p.arquivo) for p in problemas) == [
+        (vd.ID_INEXISTENTE, "docs/pendencias.md"),
+        (vd.ID_INEXISTENTE, "docs/status.md"),
+    ]
+
+
+def test_pendencia_ativa_e_resolvida_ao_mesmo_tempo_e_duplicada(tmp_path):
+    base(tmp_path)
+    _pendencias(tmp_path, "### P-001\n\n| P-002 | x |\n\n## Resolvidas\n\n| P-001 | 2026-12-02 | x |\n")
+    assert tipos(tmp_path) == [vd.ID_DUPLICADO]
+
+
+def test_titulo_de_id_fora_do_dono(tmp_path):
+    base(tmp_path)
+    escrever(tmp_path, "docs/sub/a.md", "### Q-01\n")
+    assert tipos(tmp_path) == [vd.ID_FORA_DONO]

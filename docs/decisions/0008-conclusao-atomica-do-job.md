@@ -59,7 +59,7 @@ A regra fica numa única função, usada por todo processamento, sem tabela nova
 
 - A sessão `app_clinicas` passa a atualizar a linha do próprio job. O grant de UPDATE em `jobs` já existe, e a policy `isolamento_tenant` restringe o UPDATE ao tenant do job, que é o `app.tenant_id` da sessão. Nenhum grant, role ou policy muda.
 - O [ADR 0002](./0002-contas-de-banco.md) diz que o worker usa `worker_jobs` só para a fila e escreve dados de clínica por `app_clinicas`. Isso continua valendo. Muda que a conclusão bem-sucedida do job passa a ser feita pela sessão `app_clinicas`. O ADR 0002 ganha uma revisão citando este ADR.
-- O item A4 do plano propõe revisar o UPDATE de `app_clinicas` em `jobs`. Com esta decisão, esse UPDATE precisa continuar, restrito à conclusão do próprio job.
+- O item A4 do plano propõe revisar o UPDATE de `app_clinicas` em `jobs`. Com esta decisão, esse UPDATE precisa continuar, restrito à conclusão do próprio job. (P-030)
 
 **Código.**
 
@@ -73,7 +73,7 @@ A regra fica numa única função, usada por todo processamento, sem tabela nova
 
 **Limites.**
 
-- Vale para efeitos gravados no banco. Um efeito externo, como o envio de WhatsApp da etapa 17, não entra numa transação do Postgres. Ele deve sair do processamento como um job novo, gravado na mesma transação (padrão outbox), e o envio desse job precisa de idempotência própria no provedor. Isso fica para a etapa 17.
+- Vale para efeitos gravados no banco. Um efeito externo, como o envio de WhatsApp da etapa 17, não entra numa transação do Postgres. Ele deve sair do processamento como um job novo, gravado na mesma transação (padrão outbox), e o envio desse job precisa de idempotência própria no provedor. Isso fica para a etapa 17. (P-050)
 - A recaptura de um job vivo continua possível depois de 300 s. Ela passa a desperdiçar trabalho, mas não duplica efeito. O limite de tempo ou o heartbeat podem entrar depois, se a medição mostrar recapturas.
 - O lock da conversa serializa os dois processamentos da mesma conversa. O segundo espera o primeiro confirmar ou desfazer, e então encontra o job já `done` ou com outro dono.
 
@@ -111,12 +111,12 @@ A saída fica atômica com o resto do processamento e verificável por teste. Ne
 
 ### Consequências
 
-- No estudo, nenhuma mensagem de saída chega de fato ao paciente. Só fica gravada. A pendência da entrega está no [status](../status.md), para a etapa 17.
+- No estudo, nenhuma mensagem de saída chega de fato ao paciente. Só fica gravada. A pendência da entrega está no [status](../status.md), para a etapa 17. (P-051)
 - Um segundo processamento da mesma mensagem não grava segunda saída, mas grava uma segunda linha de auditoria, porque cada processamento é auditado.
-- Hoje nada marca se uma saída foi entregue. Toda saída gravada até a etapa 17 é não entregue. A etapa 17 decide em ADR onde fica o estado de entrega, entre duas opções registradas aqui sem decisão:
+- Hoje nada marca se uma saída foi entregue. Toda saída gravada até a etapa 17 é não entregue. A etapa 17 decide em ADR onde fica o estado de entrega, entre duas opções registradas aqui sem decisão: (P-051)
   - O estado do job de envio, criado na mesma transação da saída, com o id da saída no payload. A saída entregue é a que tem job de envio `done`. Não exige migration, mas a retenção de jobs da etapa 12 (C5) apagaria esse histórico.
   - Uma coluna de entrega em `mensagens`, como `entregue_em`, preenchida pelo job de envio. Exige migration e sobrevive à retenção de jobs.
-- Em qualquer opção, as saídas gravadas antes da etapa 17 não têm job de envio. Elas são dados do estudo e não podem ser entregues de uma vez quando o envio for ligado. Uma urgência atrasada em horas ou dias chegaria ao paciente fora de contexto.
+- Em qualquer opção, as saídas gravadas antes da etapa 17 não têm job de envio. Elas são dados do estudo e não podem ser entregues de uma vez quando o envio for ligado. Uma urgência atrasada em horas ou dias chegaria ao paciente fora de contexto. (P-051)
 
 ## Status
 

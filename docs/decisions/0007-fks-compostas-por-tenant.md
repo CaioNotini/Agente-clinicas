@@ -44,7 +44,7 @@ A FK composta faz o próprio banco recusar a referência cruzada, em qualquer ca
 - As colunas envolvidas já são `NOT NULL`, então a FK composta vale sempre, sem o caso de `MATCH SIMPLE` com coluna nula.
 - A FK composta também impede trocar o `tenant_id` de um registro pai que tem filhos.
 - `app/db/models.py` passa a declarar as UNIQUEs e as FKs compostas, para o `alembic check` continuar sem diferença.
-- Índices nas colunas filhas das FKs continuam no item C1 do plano, fora desta decisão.
+- Índices nas colunas filhas das FKs continuam no item C1 do plano, fora desta decisão. (P-032)
 
 **Migration.**
 
@@ -70,7 +70,7 @@ Na tarefa 7.4, a linha de `log_auditoria` passou a guardar o `mensagem_id` da me
 ### Decisão
 
 - `log_auditoria.dados->>'mensagem_id'` é uma exceção registrada a esta decisão: uma referência entre tabelas de clínica sem FK composta.
-- O motivo está no [ADR 0013](./0013-conteudo-da-auditoria.md). A linha de auditoria precisa sobreviver à exclusão da mensagem na exclusão do titular. `NO ACTION` bloquearia a exclusão, e `ON DELETE SET NULL (mensagem_id)` depende do Postgres 15 ou mais no Supabase (C11).
+- O motivo está no [ADR 0013](./0013-conteudo-da-auditoria.md). A linha de auditoria precisa sobreviver à exclusão da mensagem na exclusão do titular. `NO ACTION` bloquearia a exclusão, e `ON DELETE SET NULL (mensagem_id)` depende do Postgres 15 ou mais no Supabase (C11). (P-047)
 - A regra para tabelas novas continua valendo. Uma coluna nova que referencia outra tabela de clínica usa FK composta. Uma referência guardada só dentro de JSON precisa de ADR próprio.
 
 ### Alternativas consideradas
@@ -84,7 +84,7 @@ Quem lê só este ADR precisa saber que existe uma referência entre tabelas de 
 ### Consequências
 
 - O teste do catálogo em [`test_isolation_rls.py`](../../tests/isolation/test_isolation_rls.py) não vê a referência, porque ela não é FK.
-- O banco não garante que o `mensagem_id` é do mesmo tenant da linha de auditoria. Hoje isso depende de o processamento ler a mensagem do job, sob RLS e com o filtro de tenant e contato, antes da gravação ([`processamento.py`](../../app/core/processamento.py)). Um caminho futuro que grave auditoria sem essa leitura não seria detectado. A pendência está no [status](../status.md).
+- O banco não garante que o `mensagem_id` é do mesmo tenant da linha de auditoria. Hoje isso depende de o processamento ler a mensagem do job, sob RLS e com o filtro de tenant e contato, antes da gravação ([`processamento.py`](../../app/core/processamento.py)). Um caminho futuro que grave auditoria sem essa leitura não seria detectado. A pendência está no [status](../status.md). (P-057)
 
 ## Revisão de 2026-12-01 (tarefa 7.5, segunda referência sem FK em log_auditoria)
 
@@ -106,7 +106,7 @@ As duas referências sem FK ficam listadas no mesmo ADR que define a regra.
 
 ### Consequências
 
-- O banco não garante que o `mensagem_saida_id` é do mesmo tenant da linha de auditoria. Hoje isso depende de a saída ser gravada pela [`gravar_saida`](../../app/mensagens/saida.py), no tenant do job e na mesma transação, antes da auditoria. A pendência do `mensagem_id` no [status](../status.md) passa a cobrir as duas referências.
+- O banco não garante que o `mensagem_saida_id` é do mesmo tenant da linha de auditoria. Hoje isso depende de a saída ser gravada pela [`gravar_saida`](../../app/mensagens/saida.py), no tenant do job e na mesma transação, antes da auditoria. A pendência do `mensagem_id` no [status](../status.md) passa a cobrir as duas referências. (P-057)
 
 ## Status
 
