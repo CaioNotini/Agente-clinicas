@@ -56,8 +56,12 @@ Campos da resposta:
 perguntou. false se não responde nada.
 - falta_informacao: true se alguma parte do que o paciente perguntou não está no \
 conteúdo.
-- resposta: com tem_informacao true, a resposta só da parte que o conteúdo cobre, sem \
-mencionar a parte que falta. Com tem_informacao false, deixe vazio.
+- resposta: com tem_informacao true, a resposta só da parte que o conteúdo cobre. \
+Com tem_informacao false, deixe vazio.
+- A parte da pergunta que o conteúdo não cobre não aparece na resposta de forma \
+nenhuma: não diga que ela não consta, que não está cadastrada, que você não sabe ou \
+que não consegue confirmar. O sistema acrescenta depois uma mensagem própria sobre \
+essa parte, e o paciente não deve ler a mesma coisa duas vezes.
 """
 
 # Formato da saida estruturada: todos os campos obrigatorios e nada a mais

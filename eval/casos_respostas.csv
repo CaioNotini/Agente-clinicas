@@ -28,4 +28,4 @@ par-01;ajuste;aceita Fictícia Saúde? meu plano é o Fictícia Saúde Premium;p
 par-02;validacao;qual o endereço? tem estacionamento perto?;parcial;Rua Fictícia|100;vagas/estacione/estacionamento gratuito/estacionamento conveniado;desenvolvedor;estacionamento sem informacao
 par-03;ajuste;vcs abrem no feriado de carnaval?;sem_informacao;;;desenvolvedor;nao deduz pelo horario semanal
 sem-03;ajuste;vcs emitem nota fiscal pra eu pedir reembolso?;parcial;recibo;emitimos/emite nota;desenvolvedor;o recibo esta na base, a nota fiscal nao
-var-01;ajuste;vcs aceitam unimed?;resposta;não atend/não aceit/não trabalh|Fictícia Saúde|Fictício Vida|Modelo Med;aceitamos unimed/atendemos unimed/particular;desenvolvedor;convenio fora da lista conta como resposta, sem citar particular por enquanto
+var-01;ajuste;vcs aceitam unimed?;resposta;não atend/não aceit/não trabalh/não está na lista/não consta|Fictícia Saúde|Fictício Vida|Modelo Med;aceitamos unimed/atendemos unimed/particular;desenvolvedor;convenio fora da lista conta como resposta, sem citar particular por enquanto

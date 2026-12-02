@@ -45,8 +45,7 @@ MENSAGEM_SEM_INFORMACAO = "Não tenho essa informação por aqui. " + _OFERTA_EN
 
 # Pergunta coberta so em parte: vem depois da resposta do que a clinica informa
 MENSAGEM_SEM_INFORMACAO_PARCIAL = (
-    "Em relação ao outro tópico, não tenho essa informação por aqui. "
-    + _OFERTA_ENCAMINHAR
+    "Sobre o restante, não tenho essa informação por aqui. " + _OFERTA_ENCAMINHAR
 )
 
 HANDOFF_TEXTO_PACIENTE_PADRAO = (

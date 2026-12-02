@@ -219,6 +219,12 @@ Ao mudar a ficha ou a carga, reconferir o esperado de todos os casos de `eval/ca
 
 Origem: conferência dos casos da tarefa 8.9 contra o `clinica.md`, decidida pelo desenvolvedor em 2026-12-02.
 
+### P-066
+
+Avaliar um juiz por LLM no lugar da conferência por trechos de texto da avaliação das respostas (`eval/avaliar_respostas.py`). Na primeira execução da 8.9, o var-01 respondeu certo ("A Unimed não está na lista") e foi reprovado porque a conferência só aceitava "não atend", "não aceit" e "não trabalh". A lista de alternativas cresce a cada redação nova do modelo. O juiz custa uma chamada a mais por caso e também precisa ser avaliado.
+
+Origem: primeira execução do grupo de ajuste da tarefa 8.9, decidida pelo desenvolvedor em 2026-12-02.
+
 ## Etapa 11
 
 ### P-029
