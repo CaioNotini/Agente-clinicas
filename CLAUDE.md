@@ -13,6 +13,8 @@ Se algo nesta conversa contradizer esses documentos, eles prevalecem e a contrad
 
 Para o resto, abrir só o que a tarefa exige. Usar os links de `docs/status.md` para ir direto ao arquivo certo. Não navegar por links em cadeia nem varrer `docs/` para "ter contexto".
 
+Em arquivo com mais de 200 linhas, como `docs/estudo.md` e `docs/pendencias.md`, não ler o arquivo inteiro para usar uma seção. Localizar o título da seção com Grep e ler só o trecho com Read, usando offset e limit.
+
 ## Tamanho da tarefa
 
 Classificar a tarefa antes de começar e dizer a classificação em uma linha.
@@ -79,5 +81,3 @@ A numeração é estável porque código, testes e documentos citam as regras pe
 Regras 18 a 21: banco, roles, RLS e policies, em [`.claude/rules/banco.md`](.claude/rules/banco.md), com os mesmos números.
 
 **Regra 22.** Testes ou ações que usem a API da Anthropic exigem aprovação do desenvolvedor na implementação e na execução. O pedido de aprovação explica o que será feito e por quê. Toda tarefa com essa regra é crítica.
-
-## Pendencias Documentação

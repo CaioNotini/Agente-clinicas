@@ -31,9 +31,6 @@ LINHAS_CABECALHO = 12
 ISENTOS_PONTUACAO = (
     # Registro historico, nao deve ser editado. Isencao permanente.
     "docs/arquivo/",
-    # Texto dos principios e do desenvolvedor. Isento ate o desenvolvedor tirar os
-    # pontos e virgulas do principio 2.
-    "docs/principios.md",
 )
 
 RE_LINK = re.compile(r"\]\(\s*<?([^)\s>]+)>?(?:\s+[\"'][^\"']*[\"'])?\s*\)")

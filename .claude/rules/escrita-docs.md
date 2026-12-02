@@ -34,7 +34,7 @@ Relaciona-se com: <links relativos>
 Ele é carregado em toda sessão, então cada linha custa tokens em todas as conversas.
 
 - Manter só a etapa ativa, as pendências atuais, a seção "Pendências de documentação" e os links para os documentos.
-- Histórico de etapas concluídas vai para `docs/etapas.md`, não fica em `status.md`.
+- O histórico de cada etapa fica no arquivo dela em `docs/etapas/`, não em `status.md`.
 
 ## Ao editar
 
