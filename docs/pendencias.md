@@ -412,6 +412,12 @@ No [README](../README.md), deixar explícito que `definir_senhas` deve rodar de 
 
 Origem: P3 do [diagnóstico da instabilidade dos testes de concorrência](./arquivo/diagnosticos/2026-11-25-instabilidade-concorrencia.md).
 
+### P-062
+
+`horarios_funcionamento` e `convenios` não têm `UNIQUE (tenant_id, id)`, porque nenhuma tabela aponta para elas. Se uma tarefa criar FK para uma delas, como um vínculo entre serviço e convênio, a migration e o model acrescentam a UNIQUE (`uq_convenios_tenant_id_id` ou equivalente) e a FK é composta por tenant ([ADR 0007](./decisions/0007-fks-compostas-por-tenant.md)).
+
+Origem: revisão do `rls-reviewer` da tarefa 8.5, em 2026-12-02.
+
 ## Resolvidas
 
 Uma linha por pendência resolvida, no formato `| P-NNN | AAAA-MM-DD | resumo curto | link do commit ou do ADR |`.

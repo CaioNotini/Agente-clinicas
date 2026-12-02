@@ -122,3 +122,7 @@ O agente só lê conteúdo aprovado, e essa leitura não muda quando a revisão 
 ## Status
 
 Aceita em 2026-12-01. Revista em 2026-12-01 (preenchimento pela clínica, com revisão do nosso time).
+
+## Revisões
+
+- 2026-12-02: o tipo do preço é a coluna `servicos.tipo_preco`, com `fixo`, `a_partir_de` ou `sob_avaliacao`. `fixo` e `a_partir_de` exigem preço, `sob_avaliacao` e tipo nulo exigem preço nulo, e o preço não é negativo. Na conversão de `servicos.preco` para `Numeric(10,2)`, o preço já gravado é arredondado em duas casas e passa a `fixo`. Serviço sem preço fica com tipo nulo. A explicação de um preço variável vai para o texto livre, não para uma coluna de observação ([migration da tarefa 8.5](../../migrations/versions/e3b7a1c9d402_dados_administrativos_da_clinica.py)).
