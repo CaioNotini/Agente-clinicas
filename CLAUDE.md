@@ -41,7 +41,7 @@ Documentação e suíte completa acontecem aqui, não a cada tarefa.
 1. Rodar a suíte completa conforme a skill `testes`.
 2. Ler a seção "Pendências de documentação" de `docs/status.md` e atualizar cada documento canônico listado. As regras de escrita carregam automaticamente ao editar `docs/`.
 3. Criar ADR em `docs/decisions/` se houve decisão arquitetural na etapa.
-4. Esvaziar a seção "Pendências de documentação" e atualizar o estado da etapa em `docs/status.md`.
+4. Esvaziar a seção "Pendências de documentação" e atualizar o estado da etapa em `docs/status.md`. Atualizar em `docs/status.md` o link da etapa ativa para o arquivo da próxima etapa.
 5. Fazer o commit da etapa.
 
 Se a sessão acabar antes do fechamento, as pendências continuam em `status.md` e nada se perde.
