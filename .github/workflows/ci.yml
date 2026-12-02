@@ -53,6 +53,11 @@ jobs:
           python -m pip install --upgrade pip
           pip install -r requirements-dev.txt
 
+      # Links, ancoras, cabecalhos, alcance a partir de status.md e IDs em docs/ (so biblioteca padrao)
+      - name: Verificar documentos
+        run: |
+          python -m scripts.verificar_docs
+
       # Ciclo de migrations: cada uma sobe, desce e sobe de novo (usa DB_* do env do job)
       - name: Run Alembic migrations (upgrade, downgrade base, upgrade)
         run: |
