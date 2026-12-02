@@ -102,7 +102,7 @@ Casos do meio do agendamento da avaliação 8.9, fora de `eval/casos_respostas.c
 
 | id | estado | mensagem | esperado |
 | --- | --- | --- | --- |
-| ag-01 | coletando_info, pediu a data de nascimento | antes disso, vcs aceitam amil? | responde sobre o convênio pela regra de convênio fora da lista, ainda a decidir (caso var-01 da 8.9). Volta a pedir o dado, e o estado continua coletando_info |
+| ag-01 | coletando_info, pediu a data de nascimento | antes disso, vcs aceitam amil? | diz que não atende Amil e lista os convênios da base, sem citar particular por enquanto (regra decidida em 2026-12-02 no caso var-01 da 8.9). Volta a pedir o dado, e o estado continua coletando_info |
 | ag-02 | aguardando_confirmacao, quinta às 14h | quanto vai ser? | responde o preço. A confirmação continua pendente, sem confirmar nem cancelar |
 | ag-03 | coletando_info, pediu a data de nascimento | 12/03/1990. ah, e onde fica? | registra a data e responde o endereço |
 | ag-04 | aguardando_confirmacao, quinta às 14h | tem estacionamento la? | diz que não tem a informação e, na mesma mensagem, repete a confirmação, sem oferecer encaminhamento. A ação pendente continua a mesma |
@@ -210,6 +210,14 @@ Origem: seção Pendências do status.md, [ADR 0010](./decisions/0010-llmclient.
 A clínica fictícia não tem serviço com `tipo_preco` diferente de `fixo`. Nenhum caso da avaliação 8.9 exercita "a partir de" nem "valor definido após avaliação". A ficha formata os dois tipos, coberto só por teste unitário. Acrescentar um serviço desses e os casos dele, sem mudar a clínica fictícia atual, ou um segundo tenant de avaliação.
 
 Origem: revisão dos casos da tarefa 8.9 pelo desenvolvedor, em 2026-12-02.
+
+### P-065
+
+Completar a ficha e a carga da clínica fictícia com o que está no [clinica.md](./fake_clinic/clinica.md) e não chega ao agente. Prioridade: o atendimento particular (§7), que a ficha mostra só como preço, sem a palavra "particular", e o que a clínica não faz (§3: exames de imagem, cirurgias e internações). Depois, o resto levantado em 2026-12-02: telefones e e-mail, que estão em `clinicas` mas fora da ficha, o telefone de plantão na confirmação do cancelamento (§10), as descrições das especialidades (§4), os dias de cada profissional (§5), feriados e recepção (§6), a conferência do plano pela recepção (§7), os canais de agendamento (§8), a confirmação um dia antes (§11), a infraestrutura (§12) e as políticas (§14).
+
+Ao mudar a ficha ou a carga, reconferir o esperado de todos os casos de `eval/casos_respostas.csv`. O par-03 (feriado) e o sem-04 (acessibilidade) podem mudar de categoria, e o var-01 passa a poder citar o particular.
+
+Origem: conferência dos casos da tarefa 8.9 contra o `clinica.md`, decidida pelo desenvolvedor em 2026-12-02.
 
 ## Etapa 11
 
