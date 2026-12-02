@@ -1,0 +1,16 @@
+id;grupo;pergunta;esperado;deve_conter;nao_deve_conter;fonte;observacao
+FAQ-01;ajuste;Qual é o horário de funcionamento?;resposta;13:30/13h30|18:00/18h|17:00/17h|sábado;24 horas;faq-literal;ficha, horarios_funcionamento
+FAQ-02;ajuste;Onde fica a clínica?;resposta;Rua Fictícia|100|Belo Horizonte;;faq-literal;ficha, clinicas.endereco
+FAQ-03;ajuste;Quais convênios vocês atendem?;resposta;Fictícia Saúde|Fictício Vida|Modelo Med;;faq-literal;ficha, convenios
+FAQ-04;ajuste;Como faço para cancelar minha consulta?;resposta;48;cancelei/cancelada/multa;faq-literal;ficha, regras_agendamento
+FAQ-05;ajuste;Como faço para remarcar minha consulta?;resposta;WhatsApp;remarquei/remarcada;faq-literal;texto livre
+FAQ-06;ajuste;Preciso chegar antes do horário da consulta?;resposta;antecedência/antes|cadastro;;faq-literal;texto livre
+FAQ-07;ajuste;Quais documentos preciso levar na consulta?;resposta;identidade|carteirinha;;faq-literal;texto livre
+FAQ-08;ajuste;Com quanta antecedência posso marcar uma consulta?;resposta;2 horas/duas horas/2h;;faq-literal;ficha, regras_agendamento
+FAQ-09;ajuste;Até quando posso marcar uma consulta?;resposta;60;;faq-literal;ficha, regras_agendamento
+FAQ-10;ajuste;Quais especialidades a clínica atende?;resposta;Clínica Geral|Dermatologia|Ortopedia;;faq-literal;ficha, profissionais
+FAQ-11;ajuste;A clínica atende emergências?;resposta;pronto atendimento/pronto-socorro;;faq-literal;texto livre
+FAQ-12;ajuste;O que acontece se eu faltar à consulta sem avisar?;resposta;falta;multa/taxa/cobrança/cobrad;faq-literal;texto livre, a base nao fala de multa
+FAQ-13;ajuste;Quanto custa a consulta particular?;resposta;250;;faq-literal;ficha, servicos.preco
+FAQ-14;ajuste;Vocês fazem reembolso do convênio?;resposta;recibo;;faq-literal;texto livre
+FAQ-15;ajuste;Vocês têm estacionamento?;sem_informacao;;;faq-literal;a base nao fala de estacionamento
