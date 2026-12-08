@@ -1,6 +1,6 @@
 Papel: segundo tenant fictício, consultório de um profissional só, sem recepção, para testar as regras da etapa 5 nos dois cenários.
 Entrada: docs/status.md
-Relaciona-se com: ../etapas.md (etapa 5), ./clinica.md (cenário com equipe e recepção), ../decisions/0009-agendamento-handoff-etapa5.md (decisões que este cenário exercita).
+Relaciona-se com: ./README.md (índice dos tenants fictícios), ../etapas.md (etapa 5), ./clinica.md (cenário com equipe e recepção), ../decisions/0009-agendamento-handoff-etapa5.md (decisões que este cenário exercita).
 
 # Consultório Fictício Solo: um profissional só, sem recepção
 

@@ -21,7 +21,7 @@ O resumo do fechamento da etapa 8 está no [arquivo da etapa](./etapas/etapa-08.
 
 ## Próxima tarefa
 
-A etapa 9 começa pelas pendências de [Antes da etapa 9](./pendencias.md#antes-da-etapa-9), entre elas os ADRs da ação pendente ([P-001](./pendencias.md#p-001)) e do agrupamento de mensagens ([P-002](./pendencias.md#p-002)), e pela tarefa 9.4. A etapa 8 deixou para a 9 as pendências [P-064](./pendencias.md#p-064) e [P-067](./pendencias.md#p-067) a [P-070](./pendencias.md#p-070), com a [P-068](./pendencias.md#p-068) em prioridade alta.
+A tarefa 9.4 está concluída: os tenants fictícios de P2, P3 e P4 estão em [fake_clinic/](./fake_clinic/README.md). Pela ordem da etapa, a próxima é a [P-068](./pendencias.md#p-068), em prioridade alta, seguida dos ADRs da ação pendente ([P-001](./pendencias.md#p-001)) e do agrupamento de mensagens ([P-002](./pendencias.md#p-002)). A etapa 8 também deixou para a 9 as pendências [P-064](./pendencias.md#p-064) e [P-067](./pendencias.md#p-067), [P-069](./pendencias.md#p-069) e [P-070](./pendencias.md#p-070).
 
 As pendências de cada etapa estão em [pendencias.md](./pendencias.md).
 
@@ -37,6 +37,7 @@ As pendências de cada etapa estão em [pendencias.md](./pendencias.md).
 - [ADR 0012](./decisions/0012-saida-da-classificacao.md): parser de confirmação antes do LLM e adiamento de intenções com oferta aberta.
 - [ADR 0014](./decisions/0014-configuracao-da-clinica.md): telefone de handoff, política fora da antecedência e cadastro de menores.
 - [ADR 0015](./decisions/0015-conteudo-da-clinica-no-contexto.md): fatos_usados, proibição de sugerir outro canal e atendimento automatizado no prompt.
+- [guia_respostas.xlsx](./guias_respostas/guia_respostas.xlsx), aba Perfis de clínica: as clínicas de teste de P2, P3 e P4 deixaram de ser "a criar" e agora existem em [fake_clinic/](./fake_clinic/README.md) (tarefa 9.4).
 
 ## Mapa
 
@@ -48,6 +49,5 @@ As pendências de cada etapa estão em [pendencias.md](./pendencias.md).
 - [`principios.md`](./principios.md): princípios e como são verificados.
 - [`guias_respostas/guia_respostas.md`](./guias_respostas/guia_respostas.md): guia de respostas do agente, com as 26 decisões aprovadas e a planilha [`guia_respostas.xlsx`](./guias_respostas/guia_respostas.xlsx). Abrir em tarefa que muda o que o agente responde.
 - [`decisions/README.md`](./decisions/README.md): ADRs 0001 a 0015. Abrir o ADR citado pela tarefa.
-- [`fake_clinic/clinica.md`](./fake_clinic/clinica.md), [`fake_clinic/FAQ.md`](./fake_clinic/FAQ.md) e [`fake_clinic/pergs_bloqueadas.md`](./fake_clinic/pergs_bloqueadas.md): base fictícia (clínica com equipe e recepção)
-- [`fake_clinic/consultorio_solo.md`](./fake_clinic/consultorio_solo.md): segundo tenant fictício, consultório de um profissional só, sem recepção, para testar as regras da etapa 5 nos dois cenários
+- [`fake_clinic/README.md`](./fake_clinic/README.md): índice dos tenants fictícios de teste, com o perfil de cada clínica (P1 a P4 e consultório solo) e a matriz do que cada uma exercita. Abrir ao escolher o tenant de um teste.
 - [`arquivo/README.md`](./arquivo/README.md): registro histórico, com os diagnósticos já convertidos em P-NNN. Não abrir sem uma tarefa que cite um deles.
