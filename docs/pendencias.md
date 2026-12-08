@@ -18,11 +18,15 @@ Este arquivo é o dono das pendências. Os outros documentos citam o ID P-NNN e 
 
 ADR da ação pendente da conversa, com a expiração de 15 minutos (decisão 11 do guia).
 
+Decidido em 2026-12-08: a ação pendente fica em colunas tipadas de `conversas` com IDs (tipo, profissional_id, servico_id, inicio, agendamento_id, expira_em), com FKs compostas ([ADR 0007](./decisions/0007-fks-compostas-por-tenant.md)) e CHECK coerente com o tipo. Expira em 15 min. O {resumo_da_acao} é montado pelo código. Na confirmação o código reconfere a disponibilidade, e se o horário estiver ocupado na espera, oferece os próximos horários. O ADR registra o princípio da etapa: o modelo não grava nada, as ferramentas de escrita (propor_agendamento, propor_cancelamento, propor_remarcacao) são propostas, o código valida, grava a ação pendente e responde com texto próprio, e a execução (servico.criar, servico.cancelar, servico.remarcar) acontece só no turno da confirmação feita pelo código, sem chamada ao LLM nesse turno, para não chamar o LLM entre o INSERT e o commit ([ADR 0008](./decisions/0008-conclusao-atomica-do-job.md), [ADR 0011](./decisions/0011-lock-de-agenda-por-profissional.md)). As ferramentas permitidas por estado ficam no registry, e chamada fora da lista do estado é rejeitada pelo código.
+
 Origem: seção Pendências do status.md, [guia de respostas](./guias_respostas/guia_respostas.md), seção 8.1 da [arquitetura](./arquitetura/fluxo-mensagem.md#81-mensagem-recebida), etapa 9 de [etapas.md](./etapas.md).
 
 ### P-002
 
 ADR do agrupamento de mensagens (decisões 10 e 14 do guia). Revê os ADRs [0005](./decisions/0005-ordem-por-conversa.md) e [0008](./decisions/0008-conclusao-atomica-do-job.md).
+
+Decidido em 2026-12-08: com um job pending ainda não capturado do contato, a nova mensagem não cria job e empurra o run_at para least(primeira + 12 s, now() + 4 s), e o job processa o lote. Com o job em processing, cria job novo. A regra de urgência no enfileiramento usa run_at = now(). O ADR trata a corrida pending/processing e revê os [ADR 0005](./decisions/0005-ordem-por-conversa.md) e [ADR 0008](./decisions/0008-conclusao-atomica-do-job.md).
 
 Origem: seção Pendências do status.md, [guia de respostas](./guias_respostas/guia_respostas.md), seção 8.1 da [arquitetura](./arquitetura/fluxo-mensagem.md#81-mensagem-recebida), etapa 9 de [etapas.md](./etapas.md), [ADR 0012](./decisions/0012-saida-da-classificacao.md) (Relação com outras decisões).
 
@@ -30,17 +34,23 @@ Origem: seção Pendências do status.md, [guia de respostas](./guias_respostas/
 
 ADR do paciente separado do contato que escreve (terceiros, menores e privacidade).
 
+Decidido em 2026-12-08: o contato é tratado como possível responsável. Os dados do paciente ficam no agendamento (paciente_nome, paciente_nascimento nulo), sem tabela de pacientes. O ADR registra a consequência de LGPD.
+
 Origem: seção Pendências do status.md, [guia de respostas](./guias_respostas/guia_respostas.md).
 
 ### P-004
 
 Destinatário do handoff por profissional e destinatário padrão em [`app/handoff/abertura.py`](../app/handoff/abertura.py) (revisão de 2026-11-26 do [ADR 0009](./decisions/0009-agendamento-handoff-etapa5.md)). Formato no [ADR 0014](./decisions/0014-configuracao-da-clinica.md): colunas tipadas.
 
+Decidido em 2026-12-08: colunas profissionais.telefone_handoff (nula) e clinicas.telefone_handoff_padrao. Profissional sem telefone cai no padrão. Atualizar o {destino} da mensagem fixa.
+
 Origem: seção Pendências do status.md, [ADR 0009](./decisions/0009-agendamento-handoff-etapa5.md) (revisões de 2026-11-26 e 2026-12-01), [ADR 0014](./decisions/0014-configuracao-da-clinica.md), [guia de respostas](./guias_respostas/guia_respostas.md).
 
 ### P-005
 
 Política para pedidos fora da antecedência (recusar, handoff ou agendar), numa coluna nova de `regras_agendamento` ([ADR 0014](./decisions/0014-configuracao-da-clinica.md)).
+
+Decidido em 2026-12-08: coluna regras_agendamento.politica_fora_antecedencia com os valores recusar, handoff e agendar.
 
 Origem: seção Pendências do status.md, [ADR 0014](./decisions/0014-configuracao-da-clinica.md), [guia de respostas](./guias_respostas/guia_respostas.md).
 
@@ -50,6 +60,8 @@ Origem: seção Pendências do status.md, [ADR 0014](./decisions/0014-configurac
 
 Decidir se as respostas curtas ("sim", "terça") precisam de contexto no classificador ou se o estado da conversa (`aguardando_confirmacao`, `coletando_info`) já resolve. Na 7.2 o classificador recebe só a mensagem atual ([ADR 0012](./decisions/0012-saida-da-classificacao.md)). Se precisar, o contexto vem das últimas N mensagens do contato, direto de `mensagens`, com a avaliação do índice `(tenant_id, contato_telefone, criada_em)`.
 
+Decidido em 2026-12-08: parser determinístico de confirmação ("1", "2", "sim", "não" e variações) no estado aguardando_confirmacao, antes do LLM. A regra de urgência vem antes de tudo. O classificador continua recebendo só a mensagem atual.
+
 Origem: seção Pendências do status.md, [ADR 0012](./decisions/0012-saida-da-classificacao.md) (revisão de 2026-11-26, tarefa 7.2).
 
 ### P-007
@@ -58,11 +70,15 @@ C13 da [rodada 5](./arquivo/diagnosticos/2026-11-25-rodada5.md), resolvido em pa
 
 Decidir a conduta para a conversa depois de uma mensagem morta. Risco aceito até lá ([ADR 0005](./decisions/0005-ordem-por-conversa.md)).
 
+Decidido em 2026-12-08: o consumo pausa no primeiro 401 ou 403, para o worker inteiro, inclusive os lembretes da etapa 11. O alerta é um evento de log dedicado. Mensagem morta por outro erro permanente gera mensagem fixa de indisponibilidade ao paciente mais alerta, sem handoff automático (exceção da decisão 27). O estado e a ação pendente são mantidos, e a ação expira sozinha.
+
 Origem: seção Pendências do status.md (dois itens, fundidos aqui), C13 da [rodada 5](./arquivo/diagnosticos/2026-11-25-rodada5.md), [ADR 0005](./decisions/0005-ordem-por-conversa.md) (Consequências), [ADR 0009](./decisions/0009-agendamento-handoff-etapa5.md) (revisão de 2026-11-24), [ADR 0010](./decisions/0010-llmclient.md) (revisão de 2026-11-26).
 
 ### P-008
 
 Configuração de cadastro, com os campos pedidos e a obrigatoriedade, e atendimento de menores, em colunas e tabela do [ADR 0014](./decisions/0014-configuracao-da-clinica.md).
+
+Decidido em 2026-12-08: tabela campos_cadastro (tenant_id, nome_campo da lista fixa da [P-072](#p-072), obrigatorio, ordem) e coluna clinicas.atende_menores.
 
 Origem: seção Pendências do status.md, [ADR 0014](./decisions/0014-configuracao-da-clinica.md), [guia de respostas](./guias_respostas/guia_respostas.md).
 
@@ -70,11 +86,15 @@ Origem: seção Pendências do status.md, [ADR 0014](./decisions/0014-configurac
 
 Nenhuma chamada ao LLM entre o INSERT de agendamento e o commit da transação. O lock da agenda do profissional fica até o commit, e a espera dos outros pacientes passaria do `lock_timeout` ([ADR 0011](./decisions/0011-lock-de-agenda-por-profissional.md)). O texto de resposta é gerado antes da gravação ou depois do commit.
 
+Decidido em 2026-12-08: resolvida por construção pelo princípio registrado na [P-001](#p-001). Garantida por teste com espião em _travar_agenda.
+
 Origem: seção Pendências do status.md, [ADR 0011](./decisions/0011-lock-de-agenda-por-profissional.md) (Restrições).
 
 ### P-010
 
 O timeout do LLM é por chamada. Um job com várias chamadas (classificação e function calling) pode somar mais que os 300 s do limite de órfão ([ADR 0010](./decisions/0010-llmclient.md)).
+
+Decidido em 2026-12-08: teto de 3 rodadas de ferramenta e prazo total de 200 s por job, medido por relógio monotônico e conferido antes de cada chamada. Se estourar, o job tem falha transitória.
 
 Origem: seção Pendências do status.md, [ADR 0010](./decisions/0010-llmclient.md) (Timeout e nova tentativa do SDK).
 
@@ -82,17 +102,23 @@ Origem: seção Pendências do status.md, [ADR 0010](./decisions/0010-llmclient.
 
 O `mensagem_id` passado ao serviço de agendamento deve vir do job. A FK garante a mesma clínica, mas não o mesmo contato. Na 7.2 a leitura da mensagem já filtra por tenant e contato do job.
 
+Decidido em 2026-12-08: resolvida por construção pelo princípio registrado na [P-001](#p-001).
+
 Origem: seção Pendências do status.md, [ADR 0009](./decisions/0009-agendamento-handoff-etapa5.md) (revisão de 2026-11-24, que ainda cita a etapa 7).
 
 ### P-012
 
 A disponibilidade oferece horários em que o próprio contato já tem consulta com outro profissional, e a criação os recusa depois com `AgendamentoDuplicado`. Decidir junto com a ferramenta `verificar_disponibilidade` (C8 da rodada 4).
 
+Decidido em 2026-12-08: a ferramenta verificar_disponibilidade filtra os horários em que o próprio contato já tem consulta, usando listar_ativos com contato_telefone. A AgendaPropria não muda.
+
 Origem: seção Pendências do status.md, C8 da [rodada 4](./arquivo/diagnosticos/2026-11-24-rodada4.md).
 
 ### P-013
 
 Se as intenções seguintes ao `clinico_bloqueado` saem na mesma resposta ou no turno seguinte fica para a etapa 9.
+
+Decidido em 2026-12-08: com uma oferta aberta, as intenções seguintes ficam para o turno seguinte.
 
 Origem: [ADR 0012](./decisions/0012-saida-da-classificacao.md) (Regra de prioridade).
 
@@ -109,11 +135,15 @@ Casos do meio do agendamento da avaliação 8.9, fora de `eval/casos_respostas.c
 
 Texto do ag-04, decidido em 2026-12-02: "Não tenho essa informação por aqui. Sobre seu agendamento: posso confirmar {resumo_da_acao}?" com as opções "1 Confirmar" e "2 Não confirmar".
 
+Decidido em 2026-12-08: os casos ag-01 a ag-04 viram testes de integração depois das tarefas 9.5 e 9.6.
+
 Origem: casos do desenvolvedor para a tarefa 8.9, em 2026-12-02.
 
 ### P-067
 
 Responder perguntas de convênio por uma ferramenta determinística, com três saídas: aceito, não aceito e plano desconhecido. Avaliar se a tabela `convenios` passa a guardar os planos de cada convênio. Hoje o prompt da resposta administrativa diz que a lista de convênios é completa para o convênio, e que o plano específico de um convênio da lista fica sem informação, mas isso depende de o modelo seguir a regra (caso par-01 da avaliação 8.9).
+
+Decidido em 2026-12-08: verificar_convenio é uma função do código usada na resposta administrativa, não exposta ao modelo. Os planos específicos continuam sem informação.
 
 Origem: terceira execução do grupo de ajuste da tarefa 8.9, decidida pelo desenvolvedor em 2026-12-02.
 
@@ -123,11 +153,15 @@ Prioridade alta. Na 4ª rodada de ajuste da 8.9 (prompt `861f5d635f33`), o par-0
 
 Ideia registrada para a etapa 9, sem implementação: em vez de confiar só na marcação, a saída do modelo traz os fatos da ficha que ele usou. Se nenhum deles cobre a pergunta, o sistema trata a resposta como sem informação.
 
+Decidido em 2026-12-08: os itens do bloco da clínica ganham IDs estáveis, e o esquema de saída ganha fatos_usados (lista de IDs). Se tem_informacao for verdadeiro com lista vazia ou com um ID inexistente, o sistema responde a mensagem fixa de sem informação. Uma chamada só. Executar logo após a tarefa 9.4.
+
 Origem: quarta execução do grupo de ajuste da tarefa 8.9, decidida pelo desenvolvedor em 2026-12-02.
 
 ### P-069
 
 Na 4ª rodada de ajuste da 8.9, a resposta do par-01 sugeriu por conta própria "checar isso direto com a clínica pelo WhatsApp", o que repete a oferta de encaminhamento que o sistema acrescenta. Reprovado na revisão manual, falha leve. O prompt não pede canal de contato, e a etapa 9 decide se a regra entra no prompt ou numa conferência no código.
+
+Decidido em 2026-12-08: regra no prompt proibindo sugerir outro canal, com a [P-068](#p-068) como rede de segurança.
 
 Origem: revisão manual do par-01 pelo desenvolvedor, em 2026-12-02.
 
@@ -135,7 +169,25 @@ Origem: revisão manual do par-01 pelo desenvolvedor, em 2026-12-02.
 
 Pendência leve. Na validação da 8.9, a resposta do FAQ-05 escreveu "o atendente verifica a agenda" onde a base diz "o agente". Isso pode dar a entender que quem responde é uma pessoa. Conferir se fica claro ao paciente que o atendimento é automatizado.
 
+Decidido em 2026-12-08: usar "agente" no prompt, e a primeira mensagem da conversa informa que o atendimento é automatizado.
+
 Origem: validação da tarefa 8.9, decidida pelo desenvolvedor em 2026-12-02.
+
+### P-071
+
+Remarcação ausente da lista de ferramentas da tarefa 9.1.
+
+Decidido em 2026-12-08: ferramenta propor_remarcacao (agendamento_id, novo_inicio), com o mesmo profissional e o mesmo serviço (servico.remarcar). Trocar de profissional é um novo agendamento, e o antigo só é cancelado se o paciente pedir, com confirmação própria.
+
+Origem: revisão do diagnóstico pelo desenvolvedor, em 2026-12-08.
+
+### P-072
+
+Entrega dos dados do paciente coletados durante a conversa.
+
+Decidido em 2026-12-08: ferramenta registrar_dados_paciente, só no estado coletando_info, com lista fixa de campos (nome, data_nascimento, convenio), sem CPF. Os valores são validados pelo código (data válida, convênio do tenant), guardados em colunas da conversa durante a coleta, copiados para o agendamento na confirmação e apagados se a conversa volta a idle ou a ação expira.
+
+Origem: revisão do diagnóstico pelo desenvolvedor, em 2026-12-08.
 
 ## Etapa 9.5
 

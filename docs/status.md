@@ -27,7 +27,16 @@ As pendências de cada etapa estão em [pendencias.md](./pendencias.md).
 
 ## Pendências de documentação
 
-Nenhuma pendência no momento.
+- [etapa-09.md](./etapas/etapa-09.md): lista de ferramentas, ferramentas por estado e plano de testes da etapa 9.
+- [ADR 0003](./decisions/0003-grafo-de-transicoes.md): ferramentas por estado no registry e grafo da etapa 9.
+- [ADR 0005](./decisions/0005-ordem-por-conversa.md): agrupamento de mensagens e conduta depois de uma mensagem morta.
+- [ADR 0008](./decisions/0008-conclusao-atomica-do-job.md): agrupamento e conclusão do job sem chamada ao LLM entre o INSERT e o commit.
+- [ADR 0009](./decisions/0009-agendamento-handoff-etapa5.md): destinatário do handoff por profissional e exceção na mensagem morta.
+- [ADR 0010](./decisions/0010-llmclient.md): pausa do worker no 401 ou 403 e teto de rodadas e prazo por job.
+- [ADR 0011](./decisions/0011-lock-de-agenda-por-profissional.md): nenhuma chamada ao LLM entre o INSERT e o commit da agenda.
+- [ADR 0012](./decisions/0012-saida-da-classificacao.md): parser de confirmação antes do LLM e adiamento de intenções com oferta aberta.
+- [ADR 0014](./decisions/0014-configuracao-da-clinica.md): telefone de handoff, política fora da antecedência e cadastro de menores.
+- [ADR 0015](./decisions/0015-conteudo-da-clinica-no-contexto.md): fatos_usados, proibição de sugerir outro canal e atendimento automatizado no prompt.
 
 ## Mapa
 
