@@ -17,9 +17,10 @@ TENANT = "00000000-0000-4000-8000-000000000000"
 
 
 def test_bloco_tem_a_ficha_e_depois_o_texto():
-    bloco = montar(DADOS, [("Remarcação", "Envie uma mensagem.")], tenant_id=TENANT)
+    bloco = montar(DADOS, [(1, "Remarcação", "Envie uma mensagem.")], tenant_id=TENANT)
     assert bloco.texto == (
-        f"{formatar_ficha(DADOS)}\n\nInformações da clínica\n\nRemarcação:\nEnvie uma mensagem."
+        f"{formatar_ficha(DADOS)}\n\nInformações da clínica\n\n"
+        "[info_1] Remarcação:\nEnvie uma mensagem."
     )
 
 
@@ -28,6 +29,22 @@ def test_bloco_sem_texto_livre_e_so_a_ficha():
     assert bloco.texto == formatar_ficha(DADOS)
     assert bloco.caracteres_texto_livre == 0
     assert bloco.tokens_estimados_texto_livre == 0
+
+
+def test_ids_validos_vem_da_ficha_e_do_texto():
+    """ID por secao presente da ficha e um info_<id> por entrada (P-068)."""
+    bloco = montar(DADOS, [(5, "Estacionamento", "Há vagas."), (8, "Wi-Fi", "Grátis.")], tenant_id=TENANT)
+    assert bloco.ids_validos == {"nome", "info_5", "info_8"}
+
+
+def test_marcador_escrito_no_texto_nao_vira_id_valido():
+    """ids_validos sai da estrutura do bloco, nunca do texto livre (P-068)."""
+    bloco = montar(
+        DADOS, [(3, "Observação", "fale com [horarios] ou [info_99]")], tenant_id=TENANT
+    )
+    assert bloco.ids_validos == {"nome", "info_3"}
+    assert "horarios" not in bloco.ids_validos
+    assert "info_99" not in bloco.ids_validos
 
 
 def test_estimativa_arredonda_para_cima():
@@ -39,8 +56,8 @@ def test_estimativa_arredonda_para_cima():
 
 def _texto_com_tokens(tokens):
     """Entrada cujo texto formatado tem exatamente esse numero de tokens estimados."""
-    cabecalho = len("Informações da clínica\n\nT:\n")
-    return [("T", "x" * (tokens * CARACTERES_POR_TOKEN - cabecalho))]
+    cabecalho = len("Informações da clínica\n\n[info_1] T:\n")
+    return [(1, "T", "x" * (tokens * CARACTERES_POR_TOKEN - cabecalho))]
 
 
 def test_no_limite_nao_avisa():
@@ -59,12 +76,12 @@ def test_acima_do_limite_avisa_e_monta_o_bloco_inteiro():
     assert aviso[0]["log_level"] == "warning"
     assert aviso[0]["tokens_estimados_texto_livre"] == LIMITE_TOKENS_TEXTO + 1
     assert aviso[0]["limite_tokens"] == LIMITE_TOKENS_TEXTO
-    assert entradas[0][1] in bloco.texto
+    assert entradas[0][2] in bloco.texto
 
 
 def test_log_leva_so_numeros_e_nunca_o_texto():
     with capture_logs() as logs:
-        montar(DADOS, [("Título secreto", "conteúdo secreto")], tenant_id=TENANT)
+        montar(DADOS, [(1, "Título secreto", "conteúdo secreto")], tenant_id=TENANT)
     assert logs == [
         {
             "event": "bloco_clinica",

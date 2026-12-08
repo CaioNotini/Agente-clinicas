@@ -182,36 +182,73 @@ def _linhas_regras(regras: Optional[Regras]) -> list[str]:
     return ["Regras de agendamento e cancelamento:", *itens] if itens else []
 
 
-def formatar_ficha(dados: DadosFicha) -> str:
-    """Texto da ficha. Item sem dado fica de fora, para o agente nao ver valor inventado."""
-    linhas = ["Ficha da clínica", f"Nome: {dados.nome}"]
+def _linhas_servicos(servicos: tuple[Servico, ...]) -> list[str]:
+    linhas = ["Serviços:"]
+    for servico in servicos:
+        partes = []
+        if servico.duracao_minutos is not None:
+            partes.append(f"{servico.duracao_minutos} minutos")
+        preco = _preco(servico)
+        if preco is not None:
+            partes.append(preco)
+        linhas.append(
+            f"- {servico.nome}: {', '.join(partes)}" if partes else f"- {servico.nome}"
+        )
+    return linhas
+
+
+def _secoes_ficha(dados: DadosFicha) -> list[tuple[str, list[str]]]:
+    """(id, linhas) de cada secao presente, na ordem fixa do bloco (P-068).
+
+    So entram secoes com dado, igual ao texto da ficha: item sem dado fica de fora,
+    para o agente nao ver valor inventado nem citar um id de algo que nao existe. Os
+    ids sao grossos, um por secao presente, e estaveis para o mesmo dado.
+    """
+    secoes: list[tuple[str, list[str]]] = [("nome", [f"Nome: {dados.nome}"])]
     if dados.endereco:
-        linhas.append(f"Endereço: {dados.endereco}")
-    linhas += _linhas_horario(dados.horarios)
+        secoes.append(("endereco", [f"Endereço: {dados.endereco}"]))
+    horario = _linhas_horario(dados.horarios)
+    if horario:
+        secoes.append(("horarios", horario))
     if dados.convenios:
-        linhas.append(f"Convênios aceitos: {', '.join(dados.convenios)}")
+        secoes.append(("convenios", [f"Convênios aceitos: {', '.join(dados.convenios)}"]))
     especialidades = sorted({esp for _, esp in dados.profissionais if esp})
     if especialidades:
-        linhas.append(f"Especialidades: {', '.join(especialidades)}")
+        secoes.append(("especialidades", [f"Especialidades: {', '.join(especialidades)}"]))
     if dados.profissionais:
-        linhas.append("Profissionais:")
-        linhas += [
-            f"- {nome} ({esp})" if esp else f"- {nome}"
-            for nome, esp in dados.profissionais
-        ]
-    if dados.servicos:
-        linhas.append("Serviços:")
-        for servico in dados.servicos:
-            partes = []
-            if servico.duracao_minutos is not None:
-                partes.append(f"{servico.duracao_minutos} minutos")
-            preco = _preco(servico)
-            if preco is not None:
-                partes.append(preco)
-            linhas.append(
-                f"- {servico.nome}: {', '.join(partes)}"
-                if partes
-                else f"- {servico.nome}"
+        secoes.append(
+            (
+                "profissionais",
+                [
+                    "Profissionais:",
+                    *[
+                        f"- {nome} ({esp})" if esp else f"- {nome}"
+                        for nome, esp in dados.profissionais
+                    ],
+                ],
             )
-    linhas += _linhas_regras(dados.regras)
+        )
+    if dados.servicos:
+        secoes.append(("servicos", _linhas_servicos(dados.servicos)))
+    regras = _linhas_regras(dados.regras)
+    if regras:
+        secoes.append(("regras", regras))
+    return secoes
+
+
+def ids_ficha(dados: DadosFicha) -> list[str]:
+    """IDs das secoes presentes da ficha, na ordem do bloco (P-068)."""
+    return [secao_id for secao_id, _ in _secoes_ficha(dados)]
+
+
+def formatar_ficha(dados: DadosFicha) -> str:
+    """Texto da ficha, com um marcador [id] por secao presente (P-068).
+
+    O marcador fica so na primeira linha de cada secao, para o modelo citar o item
+    em fatos_usados. Item sem dado fica de fora, para o agente nao ver valor inventado.
+    """
+    linhas = ["Ficha da clínica"]
+    for secao_id, secao_linhas in _secoes_ficha(dados):
+        primeira, *resto = secao_linhas
+        linhas += [f"[{secao_id}] {primeira}", *resto]
     return "\n".join(linhas)

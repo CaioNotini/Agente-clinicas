@@ -21,7 +21,7 @@ O resumo do fechamento da etapa 8 está no [arquivo da etapa](./etapas/etapa-08.
 
 ## Próxima tarefa
 
-A tarefa 9.4 está concluída: os tenants fictícios de P2, P3 e P4 estão em [fake_clinic/](./fake_clinic/README.md). Pela ordem da etapa, a próxima é a [P-068](./pendencias.md#p-068), em prioridade alta, seguida dos ADRs da ação pendente ([P-001](./pendencias.md#p-001)) e do agrupamento de mensagens ([P-002](./pendencias.md#p-002)). A etapa 8 também deixou para a 9 as pendências [P-064](./pendencias.md#p-064) e [P-067](./pendencias.md#p-067), [P-069](./pendencias.md#p-069) e [P-070](./pendencias.md#p-070).
+A tarefa 9.4 está concluída (tenants fictícios de P2, P3 e P4 em [fake_clinic/](./fake_clinic/README.md)) e a [P-068](./pendencias.md#p-068) está implementada, com a rede de fatos_usados no código e nos testes unit e de isolamento. Falta só a reexecução da P-068 com LLM real, no fechamento (regra 22). Pela ordem da etapa, a próxima é o ADR da ação pendente ([P-001](./pendencias.md#p-001)), seguido do ADR do agrupamento de mensagens ([P-002](./pendencias.md#p-002)) e das colunas de [P-004](./pendencias.md#p-004), [P-005](./pendencias.md#p-005) e [P-008](./pendencias.md#p-008). A etapa 8 também deixou para a 9 as pendências [P-064](./pendencias.md#p-064), [P-067](./pendencias.md#p-067), [P-069](./pendencias.md#p-069) e [P-070](./pendencias.md#p-070).
 
 As pendências de cada etapa estão em [pendencias.md](./pendencias.md).
 

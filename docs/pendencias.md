@@ -153,7 +153,9 @@ Prioridade alta. Na 4ª rodada de ajuste da 8.9 (prompt `861f5d635f33`), o par-0
 
 Ideia registrada para a etapa 9, sem implementação: em vez de confiar só na marcação, a saída do modelo traz os fatos da ficha que ele usou. Se nenhum deles cobre a pergunta, o sistema trata a resposta como sem informação.
 
-Decidido em 2026-12-08: os itens do bloco da clínica ganham IDs estáveis, e o esquema de saída ganha fatos_usados (lista de IDs). Se tem_informacao for verdadeiro com lista vazia ou com um ID inexistente, o sistema responde a mensagem fixa de sem informação. Uma chamada só. Executar logo após a tarefa 9.4.
+Decidido em 2026-12-08: os itens do bloco da clínica ganham IDs estáveis, e o esquema de saída ganha fatos_usados (lista de IDs). Se tem_informacao for verdadeiro com lista vazia ou com um ID inexistente, o sistema responde a mensagem fixa de sem informação. Uma chamada só. Executar logo após a tarefa 9.4. O prompt passou a dizer que afirmar não ter a informação não é ter informação, e nesse caso tem_informacao é false.
+
+Fechamento: a rede garante que a resposta cite ao menos um fato real do bloco, não o aterramento frase a frase. O par-03 ainda pode citar o ID horarios e dizer que não sabe do feriado, e o sem-04 ainda pode citar o endereço. Critério: se o par-03 ou o sem-04 passarem pela rede na reexecução com LLM real, a P-068 é reaberta.
 
 Origem: quarta execução do grupo de ajuste da tarefa 8.9, decidida pelo desenvolvedor em 2026-12-02.
 

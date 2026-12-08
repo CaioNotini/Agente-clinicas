@@ -17,16 +17,22 @@ from eval import avaliar_respostas as av
 CABECALHO = "id;grupo;pergunta;esperado;deve_conter;nao_deve_conter;fonte;observacao\n"
 PRECO = av.precos("claude-haiku-5-5")
 BLOCO = BlocoClinica(
-    texto="Ficha da clínica\nNome: Clínica Teste",
+    texto="Ficha da clínica\n[nome] Nome: Clínica Teste",
     caracteres_texto_livre=0,
     tokens_estimados_texto_livre=0,
     tokens_estimados=1000,
+    ids_validos=frozenset({"nome"}),
 )
 
 
-def _saida(resposta="", tem=True, falta=False):
+def _saida(resposta="", tem=True, falta=False, fatos=("nome",)):
     return json.dumps(
-        {"resposta": resposta, "tem_informacao": tem, "falta_informacao": falta}
+        {
+            "resposta": resposta,
+            "tem_informacao": tem,
+            "falta_informacao": falta,
+            "fatos_usados": list(fatos),
+        }
     )
 
 

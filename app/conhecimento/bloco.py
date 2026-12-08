@@ -17,7 +17,13 @@ from dataclasses import dataclass
 import structlog
 from sqlalchemy import text
 
-from app.conhecimento.ficha import _DO_TENANT, DadosFicha, formatar_ficha, ler_ficha
+from app.conhecimento.ficha import (
+    _DO_TENANT,
+    DadosFicha,
+    formatar_ficha,
+    ids_ficha,
+    ler_ficha,
+)
 
 log_estruturado = structlog.get_logger(__name__)
 
@@ -31,6 +37,14 @@ class BlocoClinica:
     caracteres_texto_livre: int
     tokens_estimados_texto_livre: int
     tokens_estimados: int
+    # IDs dos itens do bloco, ja normalizados, para a rede da P-068 conferir os
+    # fatos_usados do modelo. Vazio por padrao, para os blocos de teste montados a mao.
+    ids_validos: frozenset = frozenset()
+
+
+def normalizar_id(bruto: str) -> str:
+    """Compara IDs sem colchetes, sem espacos e sem diferenca de maiuscula (P-068)."""
+    return "".join(bruto.split()).strip("[]").lower()
 
 
 def estimar_tokens(caracteres: int) -> int:
@@ -38,38 +52,52 @@ def estimar_tokens(caracteres: int) -> int:
     return -(-caracteres // CARACTERES_POR_TOKEN)
 
 
-def ler_texto_permitido(session) -> list[tuple[str, str]]:
-    """(titulo, conteudo) do texto permitido e ativo do tenant da sessao, em ordem fixa."""
+def ler_texto_permitido(session) -> list[tuple[int, str, str]]:
+    """(id, titulo, conteudo) do texto permitido e ativo do tenant, em ordem fixa."""
     linhas = session.execute(
         text(
-            "SELECT titulo, conteudo FROM conhecimento_clinica "
+            "SELECT id, titulo, conteudo FROM conhecimento_clinica "
             f"WHERE categoria = 'permitido' AND ativo AND {_DO_TENANT} ORDER BY id"
         )
     )
-    return [(linha.titulo, linha.conteudo) for linha in linhas]
+    return [(linha.id, linha.titulo, linha.conteudo) for linha in linhas]
 
 
-def _formatar_texto(entradas: list[tuple[str, str]]) -> str:
+def _id_texto(entrada_id) -> str:
+    """ID estavel de uma entrada de texto livre, pelo id do banco (P-068)."""
+    return f"info_{entrada_id}"
+
+
+def _formatar_texto(entradas: list[tuple[int, str, str]]) -> str:
     if not entradas:
         return ""
     partes = ["Informações da clínica"]
-    partes += [f"{titulo}:\n{conteudo}" for titulo, conteudo in entradas]
+    partes += [
+        f"[{_id_texto(entrada_id)}] {titulo}:\n{conteudo}"
+        for entrada_id, titulo, conteudo in entradas
+    ]
     return "\n\n".join(partes)
 
 
 def montar(
-    dados: DadosFicha, entradas: list[tuple[str, str]], *, tenant_id
+    dados: DadosFicha, entradas: list[tuple[int, str, str]], *, tenant_id
 ) -> BlocoClinica:
-    """Junta a ficha e o texto, mede e avisa acima do limite. tenant_id so vai ao log."""
+    """Junta a ficha e o texto, mede e avisa acima do limite. tenant_id so vai ao log.
+
+    ids_validos sai da estrutura do bloco, nunca do texto: um [horarios] escrito no
+    texto livre de uma clinica nao vira id valido (P-068).
+    """
     texto_livre = _formatar_texto(entradas)
     texto = "\n\n".join(
         parte for parte in (formatar_ficha(dados), texto_livre) if parte
     )
+    ids = [*ids_ficha(dados), *(_id_texto(entrada_id) for entrada_id, _, _ in entradas)]
     bloco = BlocoClinica(
         texto=texto,
         caracteres_texto_livre=len(texto_livre),
         tokens_estimados_texto_livre=estimar_tokens(len(texto_livre)),
         tokens_estimados=estimar_tokens(len(texto)),
+        ids_validos=frozenset(normalizar_id(item_id) for item_id in ids),
     )
     campos = {
         "tenant_id": tenant_id,

@@ -151,6 +151,8 @@ class ResultadoCaso:
     # Texto que o modelo escreveu, antes do texto fixo. None sem texto do modelo.
     texto_modelo: Optional[str]
     modelo: Optional[str]
+    # IDs que o modelo declarou ter usado, para diagnosticar a rede da P-068
+    fatos_usados: tuple = ()
 
     @property
     def obtido(self) -> str:
@@ -382,6 +384,7 @@ def _resultado_caso(caso: Caso, resultado) -> ResultadoCaso:
         parcial=resultado.parcial,
         texto_modelo=_texto_modelo(resultado),
         modelo=resultado.resposta_llm.modelo if resultado.resposta_llm else None,
+        fatos_usados=resultado.fatos_usados,
     )
 
 
@@ -569,6 +572,7 @@ def _jsonl(resultados) -> str:
                 "esperado": r.caso.esperado,
                 "obtido": r.obtido,
                 "motivo": r.motivo,
+                "fatos_usados": list(r.fatos_usados),
                 "modelo": r.modelo,
                 "texto_modelo": r.texto_modelo,
                 "faltando": r.faltando,

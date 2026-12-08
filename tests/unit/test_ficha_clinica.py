@@ -5,7 +5,14 @@ from decimal import Decimal
 
 import pytest
 
-from app.conhecimento.ficha import DadosFicha, Faixa, Regras, Servico, formatar_ficha
+from app.conhecimento.ficha import (
+    DadosFicha,
+    Faixa,
+    Regras,
+    Servico,
+    formatar_ficha,
+    ids_ficha,
+)
 
 COMPLETA = DadosFicha(
     nome="Clínica Teste",
@@ -31,9 +38,9 @@ def test_ficha_completa():
     assert formatar_ficha(COMPLETA) == "\n".join(
         [
             "Ficha da clínica",
-            "Nome: Clínica Teste",
-            "Endereço: Rua Teste, 1",
-            "Horário de funcionamento:",
+            "[nome] Nome: Clínica Teste",
+            "[endereco] Endereço: Rua Teste, 1",
+            "[horarios] Horário de funcionamento:",
             "- segunda-feira: das 08:00 às 12:00 e das 13:30 às 18:00",
             "- terça-feira: fechado",
             "- quarta-feira: fechado",
@@ -41,15 +48,15 @@ def test_ficha_completa():
             "- sexta-feira: fechado",
             "- sábado: das 08:00 às 12:00",
             "- domingo: fechado",
-            "Convênios aceitos: Convênio A, Convênio B",
-            "Especialidades: Clínica Geral, Dermatologia",
-            "Profissionais:",
+            "[convenios] Convênios aceitos: Convênio A, Convênio B",
+            "[especialidades] Especialidades: Clínica Geral, Dermatologia",
+            "[profissionais] Profissionais:",
             "- Dra. Ana (Dermatologia)",
             "- Dr. Beto (Clínica Geral)",
             "- Dr. Caio",
-            "Serviços:",
+            "[servicos] Serviços:",
             "- Consulta: 30 minutos, R$ 250,00",
-            "Regras de agendamento e cancelamento:",
+            "[regras] Regras de agendamento e cancelamento:",
             "- O agendamento precisa ser feito com pelo menos 2 horas de antecedência.",
             "- É possível agendar com até 60 dias de antecedência.",
             "- O cancelamento deve ser feito com pelo menos 48 horas de antecedência.",
@@ -61,7 +68,20 @@ def test_ficha_completa():
 
 def test_ficha_sem_dados_nao_inventa_item():
     """Sem horario cadastrado a ficha nao diz 'fechado': ela nao fala de horario."""
-    assert formatar_ficha(VAZIA) == "Ficha da clínica\nNome: Clínica Vazia"
+    assert formatar_ficha(VAZIA) == "Ficha da clínica\n[nome] Nome: Clínica Vazia"
+
+
+def test_ids_das_secoes_presentes():
+    """Um id por secao presente, na ordem do bloco (P-068)."""
+    assert ids_ficha(COMPLETA) == [
+        "nome", "endereco", "horarios", "convenios",
+        "especialidades", "profissionais", "servicos", "regras",
+    ]
+
+
+def test_id_so_das_secoes_com_dado():
+    """Secao sem dado nao gera id, para o modelo nao citar algo que nao existe."""
+    assert ids_ficha(VAZIA) == ["nome"]
 
 
 def test_ficha_e_deterministica():
