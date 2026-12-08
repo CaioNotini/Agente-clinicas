@@ -45,7 +45,7 @@ A diferença entre estudo e MVP está em três pontos: canal (CLI no estudo, Wha
 ## 2. Princípios para a migração ser simples
 
 1. **Mesmo vocabulário do MVP.** Tabelas, campos, estados, tipos de job, categorias de intenção e ferramentas têm os mesmos nomes. Renomear depois é a migração mais chata e menos útil.
-2. **Tudo que muda entre estudo e MVP fica atrás de uma interface.** Canal, LLM, agenda, lembretes e notificação. A migração troca implementações, não o miolo.
+2. **Tudo que muda entre estudo e MVP fica atrás de uma interface.** Canal, LLM, agenda e lembretes. A migração troca implementações, não o miolo.
 3. **Regra de negócio em Python comum e testado.** Conflito de horário, janela de cancelamento e agendamento duplicado nunca vivem no prompt. A IA interpreta e redige. O código decide.
 4. **Estado explícito no banco, não no prompt.**
 5. **`tenant_id` e RLS desde o primeiro dia**, mesmo com uma clínica só. É o que permite passar para multicliente sem mexer no schema.
@@ -78,22 +78,7 @@ A diferença entre estudo e MVP está em três pontos: canal (CLI no estudo, Wha
 
 ## 4. Stack e arquitetura
 
-Comparação reduzida entre o estudo e o MVP. Detalhes de cada camada, incluindo o ponto de troca na migração, estão em [arquitetura.md, seção 4](./arquitetura/componentes.md#4-stack).
-
-| Camada                                             | No estudo                                                                        | No MVP                                         |
-| -------------------------------------------------- | -------------------------------------------------------------------------------- | ---------------------------------------------- |
-| [Backend](./arquitetura/componentes.md#4-stack)                | Python + FastAPI (`/health` e endpoint de chat de teste)                         | Python + FastAPI                               |
-| [Banco](./arquitetura/componentes.md#4-stack)                  | PostgreSQL em Docker Compose, RLS ativo, pgvector sem uso                        | Supabase (Postgres + RLS), pgvector sem uso    |
-| [Fila](./arquitetura/componentes.md#4-stack)                   | Tabela `jobs` + worker com `SKIP LOCKED`                                         | Igual                                          |
-| [IA](./arquitetura/componentes.md#4-stack)                     | Claude Haiku via API direta da Anthropic (Sonnet só para comparação na etapa 10) | Claude Haiku via Bedrock                       |
-| [Embeddings](./arquitetura/componentes.md#4-stack)             | Não usa ([ADR 0015](./decisions/0015-conteudo-da-clinica-no-contexto.md))                                                                  | Igual                                          |
-| [Canal](./arquitetura/componentes.md#4-stack)                  | CLI                                                                              | WhatsApp Cloud API                             |
-| [Painel](./arquitetura/componentes.md#4-stack)                 | Painel mínimo na etapa 14, na tecnologia definida em Q-17                        | Painel de monitoramento para as clínicas       |
-| [Autenticação do painel](./arquitetura/componentes.md#4-stack) | Igual ao MVP (tabela `usuarios_painel`)                                          | A definir (Q-17)                               |
-| [Execução](./arquitetura/componentes.md#4-stack)               | Docker Compose na máquina local                                                  | Container Docker na Lightsail, instância única |
-| [Segredos](./arquitetura/componentes.md#4-stack)               | Arquivo `.env` fora do repositório                                               | AWS Secrets Manager                            |
-| [Observabilidade](./arquitetura/componentes.md#4-stack)        | Log estruturado no Postgres                                                      | Métricas da Lightsail + log estruturado        |
-| [Testes](./arquitetura/componentes.md#4-stack)                 | pytest, CI, isolamento entre tenants                                             | Igual                                          |
+A comparação de stack entre o estudo e o MVP, camada por camada e com o ponto de troca em cada uma na migração, é canônica em [componentes.md, seção 4](./arquitetura/componentes.md#4-stack).
 
 ### Fluxo de uma mensagem
 
@@ -105,14 +90,7 @@ Estrutura de pastas com comentários: [arquitetura.md, seção 6](./arquitetura/
 
 ### Contratos (interfaces)
 
-O estudo implementa estas interfaces, com a classe concreta entre parênteses.
-
-- `Channel` (`CliChannel`)
-- `LLMClient` (`AnthropicClient`)
-- `AgendaProvider` (`AgendaPropria`)
-- `ReminderService` (igual ao MVP)
-
-Responsabilidade de cada interface e a implementação do MVP estão em [arquitetura.md, seção 6](./arquitetura/componentes.md#interfaces).
+As interfaces do núcleo, com a responsabilidade de cada uma e as classes concretas do estudo e do MVP, são canônicas em [componentes.md, seção 6](./arquitetura/componentes.md#interfaces).
 
 ## 5. Dados
 
@@ -158,8 +136,8 @@ A migração não é uma reescrita. Cada etapa troca uma implementação atrás 
 **Cuidados na migração:**
 
 - **Conteúdo da clínica.** Sem embeddings no MVP, não há nada a reindexar na migração. Se o gatilho do [ADR 0015](./decisions/0015-conteudo-da-clinica-no-contexto.md) disparar, a coluna de embedding entra por migration em `conhecimento_clinica`.
-- **Supabase fora da VPC.** O banco é acessado pela internet com TLS e allowlist de IP quando disponível. Isso precisa constar no contrato com as clínicas como subprocessador.
-- **Worker e RLS.** O worker usa role dedicada com BYPASSRLS, nunca usada em requisição. Validar no Supabase antes da etapa 15 (Q-02).
+- **Supabase fora da VPC.** O acesso ao banco pela internet, com TLS e allowlist de IP, segue as [regras de rede de componentes.md](./arquitetura/componentes.md#5-arquitetura-de-componentes). O cuidado da migração é que isso precisa constar no contrato com as clínicas como subprocessador.
+- **Worker e RLS.** O modelo de credenciais, com a role `worker_jobs` restrita à fila e as escritas de clínica pela role da aplicação sujeita a RLS, é canônico em [componentes.md](./arquitetura/componentes.md#5-arquitetura-de-componentes) e no [ADR 0002](./decisions/0002-contas-de-banco.md). O cuidado da migração é validar o BYPASSRLS da `worker_jobs` no Supabase antes da etapa 15 (Q-02).
 - **Pooler.** Worker e API seguram transações longas por causa dos locks. Confirmar que o pooler em modo transação é compatível (Q-03).
 - **Dados.** O banco de estudo contém só dado fictício e nunca recebe dado real de paciente.
 
