@@ -21,13 +21,13 @@ O resumo do fechamento da etapa 8 está no [arquivo da etapa](./etapas/etapa-08.
 
 ## Próxima tarefa
 
-A tarefa 9.4 está concluída (tenants fictícios de P2, P3 e P4 em [fake_clinic/](./fake_clinic/README.md)) e a [P-068](./pendencias.md#p-068) está implementada, com a rede de fatos_usados no código e nos testes unit e de isolamento. Falta só a reexecução da P-068 com LLM real, no fechamento (regra 22). Pela ordem da etapa, a próxima é o ADR da ação pendente ([P-001](./pendencias.md#p-001)), seguido do ADR do agrupamento de mensagens ([P-002](./pendencias.md#p-002)) e das colunas de [P-004](./pendencias.md#p-004), [P-005](./pendencias.md#p-005) e [P-008](./pendencias.md#p-008). A etapa 8 também deixou para a 9 as pendências [P-064](./pendencias.md#p-064), [P-067](./pendencias.md#p-067), [P-069](./pendencias.md#p-069) e [P-070](./pendencias.md#p-070).
+A tarefa 9.4 está concluída (tenants fictícios de P2, P3 e P4 em [fake_clinic/](./fake_clinic/README.md)) e a [P-068](./pendencias.md#p-068) está implementada, com a rede de fatos_usados no código e nos testes unit e de isolamento. Falta só a reexecução da P-068 com LLM real, no fechamento (regra 22). A decisão da [P-001](./pendencias.md#p-001) está no [ADR 0016](./decisions/0016-acao-pendente-da-conversa.md). O próximo passo é o ADR do agrupamento de mensagens ([P-002](./pendencias.md#p-002)), seguido das colunas de [P-004](./pendencias.md#p-004), [P-005](./pendencias.md#p-005) e [P-008](./pendencias.md#p-008). A etapa 8 também deixou para a 9 as pendências [P-064](./pendencias.md#p-064), [P-067](./pendencias.md#p-067), [P-069](./pendencias.md#p-069) e [P-070](./pendencias.md#p-070).
 
 As pendências de cada etapa estão em [pendencias.md](./pendencias.md).
 
 ## Pendências de documentação
 
-- [etapa-09.md](./etapas/etapa-09.md): lista de ferramentas, ferramentas por estado e plano de testes da etapa 9.
+- [etapa-09.md](./etapas/etapa-09.md): corrigir no fechamento o objetivo e a tarefa 9.1 para refletir as cinco ferramentas, seus efeitos e a matriz por estado como critério de teste do registry, conforme o [ADR 0016](./decisions/0016-acao-pendente-da-conversa.md).
 - [ADR 0003](./decisions/0003-grafo-de-transicoes.md): ferramentas por estado no registry e grafo da etapa 9.
 - [ADR 0005](./decisions/0005-ordem-por-conversa.md): agrupamento de mensagens e conduta depois de uma mensagem morta.
 - [ADR 0008](./decisions/0008-conclusao-atomica-do-job.md): agrupamento e conclusão do job sem chamada ao LLM entre o INSERT e o commit.

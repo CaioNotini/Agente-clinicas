@@ -29,6 +29,7 @@ A data é a do commit que criou o ADR. Revisões posteriores ficam no próprio A
 | [0013](./0013-conteudo-da-auditoria.md) | Conteúdo da auditoria | 2026-12-01 |
 | [0014](./0014-configuracao-da-clinica.md) | Configuração e informações administrativas da clínica | 2026-12-01 |
 | [0015](./0015-conteudo-da-clinica-no-contexto.md) | Conteúdo da clínica no contexto, sem embeddings | 2026-12-01 |
+| [0016](./0016-acao-pendente-da-conversa.md) | Ação pendente da conversa e ferramentas por estado | 2026-12-09 |
 
 ## Convenção de nomes
 
