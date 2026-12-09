@@ -21,7 +21,7 @@ from typing import Optional
 from sqlalchemy import text
 
 from app.agenda.regras import ConfiguracaoInvalida
-from app.mensagens.fixas import montar_texto_handoff_paciente
+from app.mensagens.fixas import DESTINO_PADRAO, montar_texto_handoff_paciente
 
 # Motivo do handoff aberto no lugar de ConfiguracaoInvalida (handoffs.motivo)
 MOTIVO_CONFIGURACAO_INVALIDA = "configuracao_invalida"
@@ -51,6 +51,7 @@ def abrir_handoff(
     agora: datetime,
     agendamento_id: Optional[int] = None,
     mensagem_id: Optional[str] = None,
+    profissional_id: Optional[int] = None,
 ) -> HandoffAberto:
     """Grava o handoff da conversa travada e devolve o que foi informado ao paciente.
 
@@ -75,9 +76,21 @@ def abrir_handoff(
     prazo = clinica.handoff_prazo_resposta_minutos
     if prazo is not None and prazo <= 0:
         prazo = None
-    texto = montar_texto_handoff_paciente(clinica.handoff_texto_paciente, prazo)
     responder_ate = agora + timedelta(minutes=prazo) if prazo is not None else None
     plantao = clinica.telefone_plantao
+    destino = DESTINO_PADRAO
+    if profissional_id is not None:
+        profissional = session.execute(
+            text(
+                f"SELECT nome, telefone_handoff FROM profissionais WHERE {_DO_TENANT} AND id = :id"
+            ),
+            {"id": profissional_id},
+        ).one_or_none()
+        if profissional and profissional.telefone_handoff:
+            plantao = profissional.telefone_handoff
+            destino = profissional.nome
+    texto = montar_texto_handoff_paciente(clinica.handoff_texto_paciente, prazo)
+    texto = texto.replace("{destino}", destino)
 
     handoff_id = session.execute(
         text(

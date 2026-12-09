@@ -543,5 +543,6 @@ def _handoff_fora_da_janela(
         MOTIVO_CANCELAMENTO_FORA_DA_JANELA,
         agora=agora,
         agendamento_id=agendamento.id,
+        profissional_id=agendamento.profissional_id,
         mensagem_id=mensagem_id,
     )

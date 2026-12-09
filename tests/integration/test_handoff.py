@@ -66,6 +66,19 @@ def _handoffs_pela_aplicacao(tenant):
             transacao.rollback()
 
 
+@pytest.mark.parametrize("telefone,destino", [(None, "a equipe da clínica"), ("00001234", "Profissional Teste")])
+def test_destino_do_profissional_ou_plantao(cenarios, telefone, destino):
+    equipe = cenarios["equipe"]
+    tenant = equipe["tenant"]
+    configurar_handoff(tenant, plantao=PLANTAO, texto="Encaminhado para {destino}.")
+    with engine_admin.begin() as conexao:
+        conexao.execute(text("UPDATE profissionais SET nome = 'Profissional Teste', telefone_handoff = :tel WHERE tenant_id = :t AND id = :p"),
+                        {"tel": telefone, "t": tenant, "p": equipe["prof2"]})
+    aberto, _ = _abrir(tenant, profissional_id=equipe["prof2"])
+    assert aberto.texto_paciente == f"Encaminhado para {destino}."
+    assert handoffs(tenant)[0].notificado_para == (telefone or PLANTAO)
+
+
 def test_handoff_gravado_aparece_no_banco_com_destino_previsto(cenarios):
     """Criterio de pronto da etapa 5: um handoff gravado aparece no banco."""
     tenant = cenarios["equipe"]["tenant"]

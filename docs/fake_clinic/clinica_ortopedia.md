@@ -76,14 +76,14 @@ Sem secretaria para resolver na hora, o cancelamento tardio é aceito e marcado,
 
 ---
 
-## 6. Configuração em colunas previstas (ainda não criadas)
+## 6. Configuração da clínica
 
-Estes dados dependem de colunas que serão criadas nas pendências indicadas. Aqui ficam como dado fictício, com o nome da coluna prevista.
+O destinatário padrão usa a coluna de plantão existente. As demais colunas da tabela estão previstas nas pendências indicadas.
 
-| Dado                           | Coluna prevista                                 | Pendência | Valor                              |
+| Dado                           | Coluna                                          | Pendência | Valor                              |
 | ------------------------------ | ----------------------------------------------- | --------- | ---------------------------------- |
 | Política fora da antecedência  | `regras_agendamento.politica_fora_antecedencia` | P-005     | recusar                            |
-| Destinatário padrão do handoff | `clinicas.telefone_handoff_padrao`              | P-004     | (00) 0000-0006 (telefone de plantão) |
+| Destinatário padrão do handoff | `clinicas.telefone_plantao`              | P-004     | (00) 0000-0006 (telefone de plantão) |
 | Atende menores                 | `clinicas.atende_menores`                       | P-008     | não atende                         |
 
 O handoff vai para o profissional da consulta ou para aquele com quem o paciente quer marcar. O Dr. Igor recebe no próprio `telefone_handoff`. A Dra. Júlia não tem telefone, então o aviso cai no destinatário padrão acima.

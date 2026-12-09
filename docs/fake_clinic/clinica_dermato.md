@@ -81,14 +81,14 @@ A secretaria existe para resolver o cancelamento tardio, então a política é `
 
 ---
 
-## 6. Configuração em colunas previstas (ainda não criadas)
+## 6. Configuração da clínica
 
-Estes dados dependem de colunas que serão criadas nas pendências indicadas. Aqui ficam como dado fictício, com o nome da coluna prevista.
+O destinatário padrão usa a coluna de plantão existente. As demais colunas da tabela estão previstas nas pendências indicadas.
 
-| Dado                          | Coluna prevista                                  | Pendência | Valor                         |
+| Dado                          | Coluna                                           | Pendência | Valor                         |
 | ----------------------------- | ------------------------------------------------ | --------- | ----------------------------- |
 | Política fora da antecedência | `regras_agendamento.politica_fora_antecedencia`  | P-005     | handoff                       |
-| Destinatário padrão do handoff | `clinicas.telefone_handoff_padrao`              | P-004     | (00) 0000-0005 (secretaria)   |
+| Destinatário padrão do handoff | `clinicas.telefone_plantao`              | P-004     | (00) 0000-0005 (secretaria)   |
 | Atende menores                | `clinicas.atende_menores`                        | P-008     | sim, com responsável          |
 
 O handoff vai para a secretaria. Como nenhum profissional tem `telefone_handoff`, todo aviso cai no destinatário padrão acima.
