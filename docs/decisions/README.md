@@ -31,6 +31,7 @@ A data é a do commit que criou o ADR. Revisões posteriores ficam no próprio A
 | [0015](./0015-conteudo-da-clinica-no-contexto.md) | Conteúdo da clínica no contexto, sem embeddings | 2026-12-01 |
 | [0016](./0016-acao-pendente-da-conversa.md) | Ação pendente da conversa e ferramentas por estado | 2026-12-09 |
 | [0017](./0017-agrupamento-de-mensagens.md) | Agrupamento de mensagens por conversa | 2026-12-09 |
+| [0018](./0018-paciente-do-agendamento.md) | Paciente do agendamento | 2026-12-09 |
 
 ## Convenção de nomes
 
