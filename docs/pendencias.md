@@ -70,7 +70,7 @@ C13 da [rodada 5](./arquivo/diagnosticos/2026-11-25-rodada5.md), resolvido em pa
 
 Decidir a conduta para a conversa depois de uma mensagem morta. Risco aceito até lá ([ADR 0005](./decisions/0005-ordem-por-conversa.md)).
 
-Decidido em 2026-12-08: o consumo pausa no primeiro 401 ou 403, para o worker inteiro, inclusive os lembretes da etapa 11. O alerta é um evento de log dedicado. Mensagem morta por outro erro permanente gera mensagem fixa de indisponibilidade ao paciente mais alerta, sem handoff automático (exceção da decisão 27). O estado e a ação pendente são mantidos, e a ação expira sozinha.
+Decidido em 2026-12-08: o consumo pausa no primeiro 401 ou 403, inclusive para os lembretes da etapa 11. Risco: a pausa geral pode deixar uma urgência sem a resposta fixa. Direção aprovada em 2026-12-09: a pausa preserva o caminho de urgência detectada pela regra. A implementação desta exceção segue aberta. O alerta é um evento de log dedicado. Mensagem morta por outro erro permanente gera mensagem fixa de indisponibilidade ao paciente mais alerta, sem handoff automático (exceção da decisão 27). O estado e a ação pendente são mantidos, e a ação expira sozinha.
 
 Origem: seção Pendências do status.md (dois itens, fundidos aqui), C13 da [rodada 5](./arquivo/diagnosticos/2026-11-25-rodada5.md), [ADR 0005](./decisions/0005-ordem-por-conversa.md) (Consequências), [ADR 0009](./decisions/0009-agendamento-handoff-etapa5.md) (revisão de 2026-11-24), [ADR 0010](./decisions/0010-llmclient.md) (revisão de 2026-11-26).
 
