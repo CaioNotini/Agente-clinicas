@@ -19,7 +19,7 @@ engine_app = create_engine(DATABASE_URL)
 engine_admin = create_engine(MIGRATION_DATABASE_URL)
 
 TABELAS = (
-    "conhecimento_clinica", "servicos", "profissionais", "convenios",
+    "campos_cadastro", "conhecimento_clinica", "servicos", "profissionais", "convenios",
     "horarios_funcionamento", "regras_agendamento", "clinicas",
 )
 SAIDA = '{"resposta": "ok", "tem_informacao": true, "falta_informacao": false}'

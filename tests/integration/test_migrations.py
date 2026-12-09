@@ -25,7 +25,8 @@ from sqlalchemy.pool import NullPool
 from alembic.config import Config
 from alembic.script import ScriptDirectory
 
-from app.config import MIGRATION_DATABASE_URL
+from app.config import DATABASE_URL, MIGRATION_DATABASE_URL
+from scripts import carregar_clinica_ficticia as carga
 
 RAIZ = Path(__file__).resolve().parents[2]
 
@@ -135,6 +136,34 @@ def _executar(banco, sql, parametros=None):
             conexao.execute(text(sql), parametros or {})
     finally:
         engine.dispose()
+
+
+@pytest.mark.timeout(240)
+def test_cadastro_upgrade_e_downgrade_com_p1_carregada(banco_temporario):
+    banco = banco_temporario
+    anterior = "f6c2d8a4b917"
+    assert _alembic(banco, "upgrade", "head").returncode == 0
+    tenant = carga.TENANT_FICTICIO
+    for url, carregar in ((MIGRATION_DATABASE_URL, carga.criar_clinica), (DATABASE_URL, carga.carregar_dados)):
+        engine = create_engine(make_url(url).set(database=banco), poolclass=NullPool)
+        with engine.begin() as conexao:
+            carregar(conexao, tenant)
+
+    def dados_p1():
+        return _consultar(banco, "SELECT c.nome, p.nome FROM clinicas c JOIN profissionais p USING (tenant_id) WHERE c.tenant_id = :t ORDER BY p.nome", {"t": tenant})
+
+    antes = dados_p1()
+    assert len(antes) == len(carga.PROFISSIONAIS)
+    for direcao, revisao in (("downgrade", anterior), ("upgrade", "head"), ("downgrade", anterior)):
+        resultado = _alembic(banco, direcao, revisao)
+        assert resultado.returncode == 0, resultado.stderr
+        assert dados_p1() == antes
+        if direcao == "upgrade":
+            assert _consultar(banco, "SELECT count(*) FROM campos_cadastro") == [(0,)]
+            assert _consultar(banco, "SELECT atende_menores FROM clinicas") == [(False,)]
+        else:
+            assert _consultar(banco, "SELECT to_regclass('campos_cadastro')") == [(None,)]
+            assert not _consultar(banco, "SELECT 1 FROM information_schema.columns WHERE column_name IN ('atende_menores', 'politica_fora_antecedencia', 'telefone_handoff')")
 
 
 def _precos(banco):

@@ -44,6 +44,7 @@ class Clinica(Base):
     email = Column(String(200))
     telefone = Column(String(20))
     telefone_plantao = Column(String(20))
+    atende_menores = Column(Boolean, nullable=False, server_default=text("false"))
     # Fuso IANA da clinica. As regras de antecedencia, janela e lembretes usam este
     # fuso. O armazenamento continua em UTC (ADR 0009). Validado na leitura
     # (regras_da_clinica): a aplicacao ainda nao grava este campo.
@@ -62,6 +63,24 @@ class Clinica(Base):
     criada_em = Column(DateTime, server_default=func.now())
 
 
+class CampoCadastro(Base):
+    __tablename__ = "campos_cadastro"
+
+    tenant_id = Column(
+        UUID(as_uuid=True), ForeignKey("clinicas.tenant_id"), primary_key=True
+    )
+    nome_campo = Column(String(20), primary_key=True)
+    ordem = Column(Integer, nullable=False)
+    obrigatorio = Column(Boolean, nullable=False)
+    __table_args__ = (
+        CheckConstraint(
+            "nome_campo IN ('data_nascimento', 'convenio')", name="ck_cadastro_campo"
+        ),
+        CheckConstraint("ordem IN (1, 2)", name="ck_cadastro_ordem"),
+        UniqueConstraint("tenant_id", "ordem", name="uq_cadastro_ordem"),
+    )
+
+
 class Profissional(Base):
     __tablename__ = "profissionais"
 
@@ -71,6 +90,7 @@ class Profissional(Base):
     )
     nome = Column(String(200), nullable=False)
     especialidade = Column(String(200))
+    telefone_handoff = Column(String(20))
     ativo = Column(Boolean, default=True)
     criada_em = Column(DateTime, server_default=func.now())
 
@@ -332,6 +352,9 @@ class RegraAgendamento(Base):
         UUID(as_uuid=True), ForeignKey("clinicas.tenant_id"), nullable=False
     )
     antecedencia_minima_horas = Column(Integer)
+    politica_fora_antecedencia = Column(
+        String(20), nullable=False, server_default=text("'recusar'")
+    )
     antecedencia_maxima_dias = Column(Integer)
     janela_cancelamento_horas = Column(Integer)
     # Politica para cancelamento feito com menos antecedencia que a janela (Q-22,
@@ -344,6 +367,10 @@ class RegraAgendamento(Base):
 
     __table_args__ = (
         UniqueConstraint("tenant_id", name="uq_regras_tenant"),
+        CheckConstraint(
+            "politica_fora_antecedencia IN ('recusar', 'handoff', 'agendar')",
+            name="ck_regras_fora_antecedencia",
+        ),
         CheckConstraint(
             "politica_cancelamento_fora_janela IN ('handoff', 'aceitar_e_marcar')",
             name="ck_regras_politica_cancelamento",

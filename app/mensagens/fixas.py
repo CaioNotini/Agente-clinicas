@@ -33,6 +33,10 @@ MENSAGEM_CLINICO_BLOQUEADO = (
 # {destino} e quem recebe o encaminhamento. Ate a P-004 (destinatario padrao do
 # handoff, antes da etapa 9), vale DESTINO_PADRAO.
 DESTINO_PADRAO = "a equipe da clínica"
+CADASTRO_NAO_CONFIGURADO = (
+    "Não consigo concluir o agendamento por aqui. "
+    "Quer que eu encaminhe seu pedido para a equipe da clínica?"
+)
 
 _OFERTA_ENCAMINHAR = (
     "Quer que eu passe sua pergunta para {destino}? "

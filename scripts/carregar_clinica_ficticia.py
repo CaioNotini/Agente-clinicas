@@ -160,6 +160,11 @@ def carregar_dados(conexao, tenant: uuid.UUID) -> None:
         raise ErroCarga("a clinica nao existe: o passo 1 precisa rodar antes")
 
     _garantir(conexao, "regras_agendamento", t, REGRAS)
+    for ordem, (campo, obrigatorio) in enumerate(
+        (("data_nascimento", True), ("convenio", False)), start=1
+    ):
+        _garantir(conexao, "campos_cadastro", {**t, "nome_campo": campo},
+                  {"ordem": ordem, "obrigatorio": obrigatorio})
     for dia, inicio, fim in HORARIOS:
         _garantir(
             conexao, "horarios_funcionamento",

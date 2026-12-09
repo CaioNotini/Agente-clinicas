@@ -42,6 +42,7 @@ EXPEDIENTE_CONTIGUO = [(3, time(8), time(12)), (3, time(12), time(14))]
 
 # Ordem de remocao respeita as FKs
 _TABELAS = (
+    "campos_cadastro",
     "handoffs",
     "agendamentos",
     "jobs",
@@ -157,6 +158,10 @@ def semear():
         _vincular(conexao, tenant, prof, serv, 60)
         _expediente(conexao, tenant, prof, EXPEDIENTE_SOLO)
         solo = {"tenant": tenant, "prof": prof, "serv": serv}
+        conexao.execute(text(
+            "INSERT INTO campos_cadastro (tenant_id, nome_campo, obrigatorio, ordem) "
+            "VALUES (:t, 'data_nascimento', false, 1), (:t, 'convenio', false, 2)"
+        ), {"t": tenant})
 
         tenant = _clinica(conexao, "America/Sao_Paulo", None)
         prof = _profissional(conexao, tenant)

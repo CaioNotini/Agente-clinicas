@@ -7,18 +7,24 @@ como o script. O passo 2 e todas as conferencias usam a app_clinicas (regra 19).
 import re
 import uuid
 from contextlib import contextmanager
+from types import SimpleNamespace
+from unittest.mock import Mock
 
 import pytest
 from sqlalchemy import create_engine, text
 from sqlalchemy.exc import IntegrityError
 
 from app.config import DATABASE_URL, MIGRATION_DATABASE_URL
+from app.tools.agendamento import propor_agendamento
+from app.mensagens.fixas import CADASTRO_NAO_CONFIGURADO
+from structlog.testing import capture_logs
 from scripts import carregar_clinica_ficticia as carga
 
 engine_app = create_engine(DATABASE_URL)
 engine_admin = create_engine(MIGRATION_DATABASE_URL)
 
 TABELAS = (
+    "campos_cadastro",
     "conhecimento_clinica",
     "servicos",
     "profissionais",
@@ -66,6 +72,7 @@ def _contagens(tenant):
 
 
 ESPERADO = {
+    "campos_cadastro": 2,
     "conhecimento_clinica": 7,
     "servicos": 3,
     "profissionais": 4,
@@ -80,6 +87,9 @@ def test_carga_cria_os_dados_da_clinica(tenant):
     _carregar(tenant)
     assert _contagens(tenant) == ESPERADO
     with _sessao(tenant) as conexao:
+        assert conexao.execute(text(
+            "SELECT nome_campo, obrigatorio, ordem FROM campos_cadastro ORDER BY ordem"
+        )).all() == [("data_nascimento", True, 1), ("convenio", False, 2)]
         clinica = conexao.execute(
             text("SELECT nome, endereco, telefone_plantao FROM clinicas")
         ).one()
@@ -99,6 +109,48 @@ def test_carga_rodada_duas_vezes_nao_duplica(tenant):
     _carregar(tenant)
     _carregar(tenant)
     assert _contagens(tenant) == ESPERADO
+
+
+def test_nome_nao_e_configuravel(tenant):
+    with engine_admin.begin() as conexao:
+        carga.criar_clinica(conexao, tenant)
+    with pytest.raises(IntegrityError) as falha, _sessao(tenant) as conexao:
+        conexao.execute(text(
+            "INSERT INTO campos_cadastro VALUES (:t, 'nome', 1, true)"
+        ), {"t": tenant})
+    assert falha.value.orig.diag.constraint_name == "ck_cadastro_campo"
+
+
+def test_p1_exige_nascimento_e_permite_omitir_convenio(tenant):
+    _carregar(tenant)
+    gravar = Mock()
+    with _sessao(tenant) as conexao:
+        travada = SimpleNamespace(tenant_id=str(tenant), session=conexao)
+        dados = {"nome": "Paciente Teste"}
+        assert propor_agendamento(travada, dados, gravar_proposta=gravar) == "Qual é a data de nascimento do paciente?"
+        gravar.assert_not_called()
+        dados["data_nascimento"] = "2000-01-01"
+        assert propor_agendamento(travada, dados, gravar_proposta=gravar) == gravar.return_value
+        gravar.assert_called_once_with()
+
+
+def test_proposta_bloqueia_so_por_configuracao_do_proprio_tenant(tenant):
+    with engine_admin.begin() as conexao:
+        carga.criar_clinica(conexao, tenant)
+    gravar = Mock()
+    with _sessao(tenant) as conexao, capture_logs() as eventos:
+        travada = SimpleNamespace(tenant_id=str(tenant), session=conexao)
+        dados = {"nome": "Paciente Teste", "data_nascimento": "2000-01-01"}
+        assert propor_agendamento(travada, dados, gravar_proposta=gravar) == CADASTRO_NAO_CONFIGURADO
+        gravar.assert_not_called()
+        assert any(e["event"] == "cadastro não configurado" and e["tenant_id"] == str(tenant) for e in eventos)
+        conexao.execute(text(
+            "INSERT INTO campos_cadastro VALUES (:t, 'convenio', 2, false)"
+        ), {"t": tenant})
+        assert propor_agendamento(travada, {}, gravar_proposta=gravar) == "Qual é o nome completo do paciente?"
+        gravar.assert_not_called()
+        assert propor_agendamento(travada, {"nome": "Paciente Teste"}, gravar_proposta=gravar) == gravar.return_value
+        gravar.assert_called_once_with()
 
 
 def test_carga_restaura_valor_alterado(tenant):
