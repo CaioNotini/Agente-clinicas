@@ -1,0 +1,15 @@
+{
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Read|Edit|Write|Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python 'c:\\Estudos\\Pessoal\\Agente-clinicas\\.codex\\hooks\\block_env.py'"
+          }
+        ]
+      }
+    ]
+  }
+}
