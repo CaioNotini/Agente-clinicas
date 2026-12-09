@@ -42,7 +42,7 @@ Origem: seção Pendências do status.md, [guia de respostas](./guias_respostas/
 
 Destinatário do handoff por profissional e destinatário padrão em [`app/handoff/abertura.py`](../app/handoff/abertura.py) (revisão de 2026-11-26 do [ADR 0009](./decisions/0009-agendamento-handoff-etapa5.md)). Formato no [ADR 0014](./decisions/0014-configuracao-da-clinica.md): colunas tipadas.
 
-Decidido em 2026-12-08: colunas profissionais.telefone_handoff (nula) e clinicas.telefone_handoff_padrao. Profissional sem telefone cai no padrão. Atualizar o {destino} da mensagem fixa.
+Decidido em 2026-12-09: acrescentar apenas `profissionais.telefone_handoff`, que aceita nulo. Quando houver telefone do profissional, usar esse destino e mostrar o nome dele em `{destino}`. Caso contrário, usar `clinicas.telefone_plantao` e mostrar “a equipe da clínica”. O telefone fica fora da mensagem ao paciente. P-004 aberta.
 
 Origem: seção Pendências do status.md, [ADR 0009](./decisions/0009-agendamento-handoff-etapa5.md) (revisões de 2026-11-26 e 2026-12-01), [ADR 0014](./decisions/0014-configuracao-da-clinica.md), [guia de respostas](./guias_respostas/guia_respostas.md).
 
@@ -78,7 +78,9 @@ Origem: seção Pendências do status.md (dois itens, fundidos aqui), C13 da [ro
 
 Configuração de cadastro, com os campos pedidos e a obrigatoriedade, e atendimento de menores, em colunas e tabela do [ADR 0014](./decisions/0014-configuracao-da-clinica.md).
 
-Decidido em 2026-12-08: tabela campos_cadastro (tenant_id, nome_campo da lista fixa da [P-072](#p-072), obrigatorio, ordem) e coluna clinicas.atende_menores.
+Decisão atualizada em 2026-12-09. A tabela `campos_cadastro` registra `tenant_id`, `nome_campo`, `obrigatorio` e `ordem`. A ferramenta `registrar_dados_paciente` aceita nome, nascimento e convênio ([P-072](./pendencias.md#p-072)). O nome fica fora da tabela. Zero linhas bloqueiam a proposta e qualquer linha configura o cadastro. P1 e solo usam nascimento na ordem 1 e convênio na ordem 2. Os campos configuráveis são `data_nascimento` e `convenio`. Cada linha indica um campo pedido. Com `obrigatorio = false`, o agente pergunta e aceita a omissão. Testar que `propor_agendamento` segue normalmente quando falta somente um campo opcional. O código sempre exige o nome, conforme o [ADR 0018](./decisions/0018-paciente-do-agendamento.md). A coluna `clinicas.atende_menores` registra a política de atendimento a menores.
+
+Critério de teste para `propor_agendamento`: com zero linhas do tenant, mesmo que a chamada traga todos os dados do paciente, o código bloqueia a proposta, devolve mensagem fixa com oferta de handoff, registra o evento operacional “cadastro não configurado” com o `tenant_id` autorizado e não cria ação pendente. A migration cria o schema sem inserir dados de tenant. O carregador idempotente configura P1 e a fixture da etapa 5 configura o solo. A P-008 segue aberta até a integração ao fluxo de coleta.
 
 Origem: seção Pendências do status.md, [ADR 0014](./decisions/0014-configuracao-da-clinica.md), [guia de respostas](./guias_respostas/guia_respostas.md).
 

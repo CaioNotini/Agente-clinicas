@@ -21,12 +21,15 @@ O resumo do fechamento da etapa 8 está no [arquivo da etapa](./etapas/etapa-08.
 
 ## Próxima tarefa
 
-A tarefa 9.4 está concluída (tenants fictícios de P2, P3 e P4 em [fake_clinic/](./fake_clinic/README.md)) e a [P-068](./pendencias.md#p-068) está implementada, com a rede de fatos_usados no código e nos testes unit e de isolamento. Falta só a reexecução da P-068 com LLM real, no fechamento (regra 22). A decisão da [P-001](./pendencias.md#p-001) está no [ADR 0016](./decisions/0016-acao-pendente-da-conversa.md). O próximo passo é o ADR do agrupamento de mensagens ([P-002](./pendencias.md#p-002)), seguido das colunas de [P-004](./pendencias.md#p-004), [P-005](./pendencias.md#p-005) e [P-008](./pendencias.md#p-008). A etapa 8 também deixou para a 9 as pendências [P-064](./pendencias.md#p-064), [P-067](./pendencias.md#p-067), [P-069](./pendencias.md#p-069) e [P-070](./pendencias.md#p-070).
+A tarefa 9.4 está concluída (tenants fictícios de P2, P3 e P4 em [fake_clinic/](./fake_clinic/README.md)) e a [P-068](./pendencias.md#p-068) está implementada, com a rede de fatos_usados no código e nos testes unit e de isolamento. Falta só a reexecução da P-068 com LLM real, no fechamento (regra 22). A decisão da [P-001](./pendencias.md#p-001) está no [ADR 0016](./decisions/0016-acao-pendente-da-conversa.md). O agrupamento da [P-002](./pendencias.md#p-002) está no [ADR 0017](./decisions/0017-agrupamento-de-mensagens.md) para implementação na 9.8. O [ADR 0018](./decisions/0018-paciente-do-agendamento.md) registra a P-003, pré-requisito da P-008. O schema e a carga fictícia foram implementados. Seguem abertas as integrações de [P-004](./pendencias.md#p-004), [P-005](./pendencias.md#p-005) e [P-008](./pendencias.md#p-008). A etapa 8 também deixou para a 9 as pendências [P-064](./pendencias.md#p-064), [P-067](./pendencias.md#p-067), [P-069](./pendencias.md#p-069) e [P-070](./pendencias.md#p-070).
 
 As pendências de cada etapa estão em [pendencias.md](./pendencias.md).
 
+A próxima tarefa de implementação é a 9.1. A [especificação e o plano do registry](./etapas/plano-09-1-registry.md) aguardam aprovações separadas.
+
 ## Pendências de documentação
 
+- Alinhar as tabelas de cadastro nas [fichas fictícias](./fake_clinic/README.md) à [P-008](./pendencias.md#p-008): nome obrigatório pelo código, nascimento e convênio configuráveis e dispensa expressa com linha opcional.
 - [etapa-09.md](./etapas/etapa-09.md): corrigir no fechamento o objetivo e a tarefa 9.1 para refletir as cinco ferramentas, seus efeitos e a matriz por estado como critério de teste do registry, conforme o [ADR 0016](./decisions/0016-acao-pendente-da-conversa.md).
 - [ADR 0003](./decisions/0003-grafo-de-transicoes.md): ferramentas por estado no registry e grafo da etapa 9.
 - [ADR 0005](./decisions/0005-ordem-por-conversa.md): agrupamento de mensagens e conduta depois de uma mensagem morta.

@@ -36,8 +36,10 @@ O que cada clínica exercita nas tarefas da etapa 9. As pendências citadas est�
 | Profissional sem `telefone_handoff` cai no padrão (P-004) | não        | sim (todos) | sim (Dra. Júlia) | não         | não  |
 | Política fora da antecedência (P-005)                  | -             | handoff    | recusar      | agendar         | -    |
 | Cancelamento fora da janela                            | handoff       | handoff    | aceitar_e_marcar | aceitar_e_marcar | aceitar_e_marcar |
-| Atende menores (P-008)                                 | -             | sim        | não          | sim             | -    |
-| Campos de cadastro diferentes (P-008, P-072)           | -             | nome, nascimento, convênio (todos obrigatórios) | nome, nascimento | nome, nascimento, convênio (convênio opcional) | - |
+| Atende menores (P-008)                                 | não definido nas fichas, default false | sim        | não          | sim             | não definido nas fichas, default false |
+| Campos pedidos na tabela, em ordem (P-008) | nascimento obrigatório, convênio opcional | nascimento e convênio obrigatórios | nascimento obrigatório | nascimento obrigatório, convênio opcional | nascimento e convênio opcionais |
 | `servicos.tipo_preco` diferente de fixo                | não           | não        | não          | sim (a_partir_de e sob_avaliacao) | não |
+
+O nome é obrigatório pelo código para todos os perfis. A tabela configura somente nascimento e convênio. Uma linha opcional indica que o agente pergunta e aceita a omissão.
 
 A Dra. Júlia, sem `telefone_handoff`, está na Ortopedia Fictícia (P3), que é uma clínica sem secretaria. É o caso principal da [P-004](../pendencias.md#p-004): numa clínica sem secretaria, o aviso de um handoff ligado a ela cai no destinatário padrão da clínica.
