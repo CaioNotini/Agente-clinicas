@@ -1,4 +1,7 @@
+import hashlib
+import json
 from dataclasses import replace
+from datetime import date
 from types import SimpleNamespace
 from unittest.mock import Mock
 
@@ -10,6 +13,7 @@ from app.jobs.worker import LIMITE_LOCK_SEGUNDOS
 from app.llm.base import ChamadaFerramenta, RespostaLLM
 from app.mensagens.fixas import MENSAGEM_LIMITE_FERRAMENTAS
 from app.tools import turno_disponibilidade as turno
+from app.tools.registry import ferramentas_disponiveis
 
 
 ENTRADA = {"profissional_id": 1, "servico_id": 2, "dia": "2027-03-04"}
@@ -24,13 +28,63 @@ def _pedir(nome="verificar_disponibilidade", entrada=ENTRADA):
     )
 
 
-def _rodar(estado, cliente, monkeypatch, *, human_mode=False):
+def _rodar(estado, cliente, monkeypatch, *, human_mode=False, catalogo=None):
     travada = SimpleNamespace(estado_conversa=estado, human_mode=human_mode, tenant_id="teste")
-    monkeypatch.setattr(turno, "_ler_catalogo", lambda _: [])
+    monkeypatch.setattr(turno, "_ler_catalogo", lambda _: catalogo or [])
     return turno.consultar_no_turno(
         travada, "Texto fictício do paciente", "mensagem-teste",
         cliente=prazo_job.ClienteComPrazo(cliente), job_id=42,
     )
+
+
+@pytest.mark.parametrize(
+    "estado,instrucao",
+    [
+        ("idle", "Se faltarem profissional, serviço ou data"),
+        ("coletando_info", "peça só o próximo dado necessário à consulta"),
+        ("aguardando_confirmacao", "sem interferir na confirmação pendente"),
+    ],
+)
+def test_prompt_por_estado_com_contexto_atual_e_versao_por_rodada(estado, instrucao, monkeypatch):
+    pares = [{
+        "profissional_id": 1, "profissional": "Profissional Fictício",
+        "servico_id": 2, "servico": "Consulta", "fuso": "America/Sao_Paulo",
+    }]
+    cliente = Mock()
+    cliente.completar.side_effect = [_pedir("propor_agendamento"), RESPOSTA]
+    with capture_logs() as logs:
+        _rodar(estado, cliente, monkeypatch, catalogo=pares)
+
+    primeira, segunda = (chamada.kwargs for chamada in cliente.completar.call_args_list)
+    prompt = primeira["system"]
+    assert instrucao in prompt
+    assert segunda["system"] == prompt
+    assert "Você é o agente da clínica" in prompt
+    assert "Na primeira apresentação, diga que o atendimento é automatizado" in prompt
+    assert "Não sugira outro canal de contato" in prompt
+
+    permitidas = {f["name"] for f in primeira["ferramentas"]}
+    conhecidas = {
+        f["name"]
+        for estado_autorizado in ("idle", "coletando_info", "aguardando_confirmacao")
+        for f in ferramentas_disponiveis(SimpleNamespace(estado_conversa=estado_autorizado))
+    }
+    assert permitidas == {"verificar_disponibilidade"}
+    assert {nome for nome in conhecidas if nome in prompt} == permitidas
+
+    catalogo, mensagem = primeira["mensagens"]
+    assert catalogo["role"] == "user"
+    dados = json.loads(catalogo["content"])
+    assert dados == {"hoje": date.fromisoformat(dados["hoje"]).isoformat(), "catalogo": pares}
+    assert mensagem == {"role": "user", "content": "Texto fictício do paciente"}
+    assert segunda["mensagens"][:2] == primeira["mensagens"]
+    assert [item["role"] for item in segunda["mensagens"][2:]] == ["assistant", "user"]
+    assert segunda["mensagens"][-1]["content"][0]["type"] == "tool_result"
+
+    versao = hashlib.sha256(prompt.encode("utf-8")).hexdigest()[:12]
+    assert [(log["estado_conversa"], log["versao_prompt"]) for log in logs] == [
+        (estado, versao), (estado, versao),
+    ]
 
 
 @pytest.mark.parametrize("estado", ["idle", "coletando_info", "aguardando_confirmacao"])

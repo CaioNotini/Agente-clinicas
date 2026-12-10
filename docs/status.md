@@ -25,9 +25,13 @@ A tarefa 9.4 está concluída (tenants fictícios de P2, P3 e P4 em [fake_clinic
 
 As pendências de cada etapa estão em [pendencias.md](./pendencias.md).
 
-A 9.1 entregou o registry das cinco ferramentas. A 9.2 ligou ao motor apenas `verificar_disponibilidade`, aplicou o filtro da P-012 e tratou o teto de rodadas e o prazo da P-010. Passaram 368 testes afetados, em PostgreSQL descartável e com SDK simulado. A próxima tarefa é a 9.3, de prompt reduzido por estado. P-004 e P-005 seguem para a integração da etapa 9. O aceite da oferta de encaminhamento fica na 9.5. O tratamento da última tentativa por prazo já grava a indisponibilidade ao paciente e marca o job como `dead` na mesma transação. As demais ações da P-007 seguem abertas.
+A 9.1 entregou o registry das cinco ferramentas. A 9.2 ligou ao motor apenas `verificar_disponibilidade`, aplicou o filtro da P-012 e tratou o teto de rodadas e o prazo da P-010. Passaram 368 testes afetados, em PostgreSQL descartável e com SDK simulado. P-004 e P-005 seguem para a integração da etapa 9. O aceite da oferta de encaminhamento fica na 9.5. O tratamento da última tentativa por prazo já grava a indisponibilidade ao paciente e marca o job como `dead` na mesma transação. As demais ações da P-007 seguem abertas.
+
+A 9.3 entregou prompts por estado, com instruções comuns, regras de P-069 e P-070 no turno de disponibilidade e versão no log de cada rodada. Os prompts de `coletando_info` e `aguardando_confirmacao` são provisórios e serão revistos na 9.5/9.6, quando o fluxo passar a alcançar esses estados e habilitar as demais ferramentas. Os 101 testes afetados passaram com PostgreSQL descartável e LLM simulado. Os testes verificam seleção e composição. O comportamento do modelo e a apresentação como atendimento automatizado ficam para a execução real do fechamento, com aprovação pela regra 22. A próxima tarefa é a 9.5, pois a 9.4 já está concluída.
 
 ## Pendências de documentação
+
+- [Etapa 9](./etapas/etapa-09.md), [P-069](./pendencias.md#p-069) e [P-070](./pendencias.md#p-070): registrar a composição e o versionamento dos prompts do turno de ferramentas, as regras incluídas e o resultado da validação do comportamento no fechamento.
 
 - Alinhar as tabelas de cadastro nas [fichas fictícias](./fake_clinic/README.md) à [P-008](./pendencias.md#p-008): nome obrigatório pelo código, nascimento e convênio configuráveis e dispensa expressa com linha opcional.
 - [etapa-09.md](./etapas/etapa-09.md): corrigir no fechamento o objetivo e a tarefa 9.1 para refletir as cinco ferramentas, seus efeitos e a matriz por estado como critério de teste do registry, conforme o [ADR 0016](./decisions/0016-acao-pendente-da-conversa.md).
