@@ -51,6 +51,15 @@ MENSAGEM_SEM_INFORMACAO = "Não tenho essa informação por aqui. " + _OFERTA_EN
 # forma neutra que nao tem a parte que falta. Por isso o texto fixo e so a oferta.
 MENSAGEM_SEM_INFORMACAO_PARCIAL = _OFERTA_ENCAMINHAR
 
+MENSAGEM_LIMITE_FERRAMENTAS = (
+    "Não consegui concluir a consulta de horários. "
+    "Quer que eu encaminhe seu pedido para a equipe da clínica?"
+)
+
+MENSAGEM_ATENDIMENTO_INDISPONIVEL = (
+    "O atendimento está indisponível no momento. Por favor, tente novamente mais tarde."
+)
+
 HANDOFF_TEXTO_PACIENTE_PADRAO = (
     "Vou encaminhar seu atendimento para uma pessoa da equipe. "
     "Em breve você recebe um retorno por aqui."
@@ -65,6 +74,8 @@ MENSAGENS_FIXAS = {
     "HANDOFF_TEXTO_PACIENTE_PADRAO": HANDOFF_TEXTO_PACIENTE_PADRAO,
     "MENSAGEM_SEM_INFORMACAO": MENSAGEM_SEM_INFORMACAO,
     "MENSAGEM_SEM_INFORMACAO_PARCIAL": MENSAGEM_SEM_INFORMACAO_PARCIAL,
+    "MENSAGEM_LIMITE_FERRAMENTAS": MENSAGEM_LIMITE_FERRAMENTAS,
+    "MENSAGEM_ATENDIMENTO_INDISPONIVEL": MENSAGEM_ATENDIMENTO_INDISPONIVEL,
 }
 
 

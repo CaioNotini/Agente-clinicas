@@ -13,6 +13,7 @@ from datetime import date, datetime, timedelta, timezone
 
 import pytest
 from structlog.testing import capture_logs
+from unittest.mock import Mock
 
 from app.agenda import servico
 from app.agenda.agenda_propria import AgendaPropria
@@ -28,6 +29,8 @@ from app.agenda.regras import (
 from app.core.conversas import conversa_travada
 from app.handoff.abertura import MOTIVO_CONFIGURACAO_INVALIDA
 from app.mensagens.fixas import HANDOFF_TEXTO_PACIENTE_PADRAO
+from app.llm.base import ChamadaFerramenta
+from app.tools.turno_disponibilidade import _executar
 from tests.cenarios_etapa5 import (
     AGORA,
     agendamento_direto,
@@ -660,6 +663,50 @@ def test_disponibilidade_junta_faixas_contiguas(cenarios):
         cenarios["equipe"], date(2027, 3, 4), prof="prof_contiguo"
     )
     assert livres == [_sp(4, 8), _sp(4, 9, 30), _sp(4, 11), _sp(4, 12, 30)]
+
+
+def test_disponibilidade_filtra_conflito_do_contato_por_intervalo_e_tenant(cenarios):
+    equipe = cenarios["equipe"]
+    solo = cenarios["solo"]
+    # Novo horário tem 90 min. A consulta de 30 min ocupa apenas o fim do
+    # intervalo 09:30–11:00, e é adjacente ao próximo horário às 11:00.
+    agendamento_direto(
+        equipe["tenant"], equipe["prof2"], equipe["serv"], CONTATO, _sp(4, 10, 30), _sp(4, 11),
+    )
+    agendamento_direto(
+        equipe["tenant"], equipe["prof2"], equipe["serv"], OUTRO_CONTATO, _sp(4, 11), _sp(4, 11, 30),
+    )
+    agendamento_direto(
+        solo["tenant"], solo["prof"], solo["serv"], CONTATO, _sp(4, 12, 30), _sp(4, 13),
+    )
+    with conversa_travada(equipe["tenant"], CONTATO) as travada:
+        resultado = servico.disponibilidade(
+            travada, profissional_id=equipe["prof_contiguo"], servico_id=equipe["serv"],
+            dia=date(2027, 3, 4), agora=AGORA, excluir_conflitos_do_contato=True,
+        )
+    assert resultado.horarios == [_sp(4, 8), _sp(4, 11), _sp(4, 12, 30)]
+
+
+@pytest.mark.parametrize("ids_estrangeiros", [("prof",), ("serv",), ("prof", "serv")])
+def test_ids_de_outro_tenant_retornam_nao_encontrado_sem_consultar_agenda(
+    cenarios, ids_estrangeiros, monkeypatch,
+):
+    equipe, solo = cenarios["equipe"], cenarios["solo"]
+    consultar_agenda = Mock()
+    listar_ativos = Mock()
+    monkeypatch.setattr(AgendaPropria, "disponibilidade", consultar_agenda)
+    monkeypatch.setattr(AgendaPropria, "listar_ativos", listar_ativos)
+    entrada = {
+        "profissional_id": (solo if "prof" in ids_estrangeiros else equipe)["prof"],
+        "servico_id": (solo if "serv" in ids_estrangeiros else equipe)["serv"],
+        "dia": "2027-03-04",
+    }
+    chamada = ChamadaFerramenta("toolu_teste", "verificar_disponibilidade", entrada)
+    with conversa_travada(equipe["tenant"], CONTATO) as travada:
+        motivo, horarios, _ = _executar(travada, chamada, "mensagem-teste", AGORA, UTC)
+    assert (motivo, horarios) == ("não encontrado", None)
+    consultar_agenda.assert_not_called()
+    listar_ativos.assert_not_called()
 
 
 # --- provider: sem regras de negocio ----------------------------------------------

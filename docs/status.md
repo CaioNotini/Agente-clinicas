@@ -25,7 +25,7 @@ A tarefa 9.4 está concluída (tenants fictícios de P2, P3 e P4 em [fake_clinic
 
 As pendências de cada etapa estão em [pendencias.md](./pendencias.md).
 
-A tarefa 9.1 está concluída. O registry expõe e valida as cinco ferramentas pela matriz do ADR 0016. Os 59 testes unitários da tarefa passaram. A próxima tarefa é a 9.2, que liga o registry ao motor e aplica o filtro de disponibilidade da P-012. P-004 e P-005 seguem para a integração da etapa 9.
+A 9.1 entregou o registry das cinco ferramentas. A 9.2 ligou ao motor apenas `verificar_disponibilidade`, aplicou o filtro da P-012 e tratou o teto de rodadas e o prazo da P-010. Passaram 368 testes afetados, em PostgreSQL descartável e com SDK simulado. A próxima tarefa é a 9.3, de prompt reduzido por estado. P-004 e P-005 seguem para a integração da etapa 9. O aceite da oferta de encaminhamento fica na 9.5. O tratamento da última tentativa por prazo já grava a indisponibilidade ao paciente e marca o job como `dead` na mesma transação. As demais ações da P-007 seguem abertas.
 
 ## Pendências de documentação
 
@@ -35,7 +35,7 @@ A tarefa 9.1 está concluída. O registry expõe e valida as cinco ferramentas p
 - [ADR 0005](./decisions/0005-ordem-por-conversa.md): agrupamento de mensagens e conduta depois de uma mensagem morta.
 - [ADR 0008](./decisions/0008-conclusao-atomica-do-job.md): agrupamento e conclusão do job sem chamada ao LLM entre o INSERT e o commit.
 - [ADR 0009](./decisions/0009-agendamento-handoff-etapa5.md): destinatário do handoff por profissional e exceção na mensagem morta.
-- [ADR 0010](./decisions/0010-llmclient.md): pausa do worker no 401 ou 403 e teto de rodadas e prazo por job.
+- [ADR 0010](./decisions/0010-llmclient.md) e [P-010](./pendencias.md#p-010): manter o registro da pausa do worker por 401 ou 403 e documentar a revisão da 9.2. A quarta rodada pedida produz oferta fixa sem retry. O prazo de 200 s inclui a classificação, com timeout por chamada de até 60 s limitado ao saldo e mínimo de 5 s para iniciar. Prazo esgotado gera retry e, na última tentativa, resposta de indisponibilidade e alerta da P-007.
 - [ADR 0011](./decisions/0011-lock-de-agenda-por-profissional.md): nenhuma chamada ao LLM entre o INSERT e o commit da agenda.
 - [ADR 0012](./decisions/0012-saida-da-classificacao.md): parser de confirmação antes do LLM e adiamento de intenções com oferta aberta.
 - [ADR 0014](./decisions/0014-configuracao-da-clinica.md): telefone de handoff, política fora da antecedência e cadastro de menores.

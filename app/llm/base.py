@@ -76,6 +76,7 @@ class LLMClient(ABC):
         ferramentas: Optional[list] = None,
         esquema_saida: Optional[dict] = None,
         contexto_cacheado: Optional[str] = None,
+        timeout_segundos: Optional[float] = None,
     ) -> RespostaLLM:
         """Faz uma chamada ao modelo e devolve a resposta normalizada.
 
@@ -84,6 +85,7 @@ class LLMClient(ABC):
         API. system e o prompt de sistema. mensagens e a lista de mensagens no
         formato do projeto, cada uma com papel e conteudo. ferramentas e
         esquema_saida sao opcionais e so entram em uso nas etapas 7 e 9.
+        timeout_segundos limita a espera no transporte quando o chamador tem prazo próprio.
 
         contexto_cacheado e um texto que vai antes das mensagens, numa mensagem do
         usuario, com o marcador de prompt caching depois dele (tarefa 8.8, ADR 0015).

@@ -49,8 +49,8 @@ class JobPerdido(Exception):
     """O job nao pertence mais a este worker: foi recapturado por outro (ADR 0008)."""
 
 
-def concluir_job(session, job) -> None:
-    """Marca o job como done na sessao app_clinicas que gravou os efeitos (ADR 0008).
+def concluir_job(session, job, *, erro_permanente: Optional[str] = None) -> None:
+    """Marca done ou dead na sessao app_clinicas que gravou a saida (ADR 0008).
 
     Roda antes do commit da sessao, para efeito e conclusao serem confirmados
     juntos. So conclui se o job ainda estiver em processing com este worker. Se
@@ -59,11 +59,15 @@ def concluir_job(session, job) -> None:
     """
     resultado = session.execute(
         text(
-            "UPDATE jobs SET status = 'done', last_error = NULL "
+            "UPDATE jobs SET status = :status, last_error = :erro "
             "WHERE id = :id AND tenant_id = current_setting('app.tenant_id')::uuid "
             "AND locked_by = :w AND status = 'processing'"
         ),
-        {"id": job.id, "w": job.worker_id},
+        {
+            "id": job.id, "w": job.worker_id,
+            "status": "done" if erro_permanente is None else "dead",
+            "erro": erro_permanente,
+        },
     )
     if resultado.rowcount != 1:
         raise JobPerdido(f"job {job.id} nao pertence mais ao worker {job.worker_id}")

@@ -30,6 +30,7 @@ conversa. A oferta de aviso e a transicao ficam para a tarefa 9.5.
 """
 import json
 import time
+from contextlib import contextmanager
 
 import structlog
 from sqlalchemy import text
@@ -39,13 +40,15 @@ from app.classification.classificador import (
     classificar_com_caminho,
     classificar_so_regra,
 )
-from app.classification.resultado import URGENCIA, aplicar_limites, decidir
+from app.classification.resultado import AGENDAMENTO, URGENCIA, aplicar_limites, decidir
 from app.core.conversas import conversa_travada
 from app.core.erros import ErroPermanente
+from app.core.prazo_job import ClienteComPrazo, PrazoJobEsgotado
 from app.db.database import SessionLocal
 from app.jobs.queue import concluir_job
-from app.mensagens.fixas import MENSAGEM_URGENCIA
+from app.mensagens.fixas import MENSAGEM_ATENDIMENTO_INDISPONIVEL, MENSAGEM_URGENCIA
 from app.mensagens.saida import TIPO_URGENCIA, gravar_saida
+from app.tools.turno_disponibilidade import consultar_no_turno
 
 log_estruturado = structlog.get_logger(__name__)
 
@@ -108,6 +111,24 @@ def _intencoes_para_log(resultado):
     ]
 
 
+@contextmanager
+def _tratar_prazo(travada, job, mensagem_id):
+    try:
+        yield
+    except PrazoJobEsgotado:
+        if job.attempts < job.max_attempts:
+            raise
+        gravar_saida(
+            travada.session, travada.tenant_id, travada.contato_telefone, mensagem_id,
+            "atendimento_indisponivel", MENSAGEM_ATENDIMENTO_INDISPONIVEL,
+        )
+        concluir_job(travada.session, job, erro_permanente="PrazoJobEsgotado")
+        log_estruturado.error(
+            "job_erro_permanente", tenant_id=travada.tenant_id,
+            job_id=job.id, erro="PrazoJobEsgotado",
+        )
+
+
 def processar_mensagem(conexao, job, *, cliente_llm, session_factory=SessionLocal):
     """Processa um PROCESS_INBOUND_MESSAGE travando a conversa via sessao app_clinicas.
 
@@ -116,11 +137,12 @@ def processar_mensagem(conexao, job, *, cliente_llm, session_factory=SessionLoca
     buscada-ou-criada e travada em app_clinicas, com RLS e app.tenant_id do proprio
     job. O filtro por tenant_id dentro de conversa_travada e a segunda barreira.
     """
+    cliente = ClienteComPrazo(cliente_llm)
     contato = _contato_do_payload(job.payload)
     mensagem_id = _mensagem_do_payload(job.payload)
     with conversa_travada(
         job.tenant_id, contato, session_factory=session_factory
-    ) as travada:
+    ) as travada, _tratar_prazo(travada, job, mensagem_id):
         conteudo = _ler_conteudo(travada.session, job.tenant_id, mensagem_id, contato)
 
         # A chamada ao LLM acontece com a conversa travada, na ordem da secao 8.1.
@@ -131,7 +153,7 @@ def processar_mensagem(conexao, job, *, cliente_llm, session_factory=SessionLoca
             classificacao = classificar_so_regra(conteudo)
         else:
             classificacao = classificar_com_caminho(
-                conteudo, cliente_llm=cliente_llm, tenant_id=job.tenant_id
+                conteudo, cliente_llm=cliente, tenant_id=job.tenant_id
             )
         resultado = classificacao.resultado
         log_estruturado.info(
@@ -158,6 +180,20 @@ def processar_mensagem(conexao, job, *, cliente_llm, session_factory=SessionLoca
                 TIPO_URGENCIA,
                 MENSAGEM_URGENCIA,
             )
+        elif (
+            not travada.human_mode
+            and not decisao.ambiguo
+            and decisao.itens[0].categoria == AGENDAMENTO
+        ):
+            resposta = consultar_no_turno(
+                travada, conteudo, mensagem_id, cliente=cliente, job_id=job.id,
+            )
+            cliente.conferir()
+            if resposta:
+                gravar_saida(
+                    travada.session, travada.tenant_id, travada.contato_telefone,
+                    mensagem_id, "disponibilidade", resposta,
+                )
 
         registro = montar_registro(
             classificacao,

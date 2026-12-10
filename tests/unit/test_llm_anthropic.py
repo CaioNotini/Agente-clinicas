@@ -105,6 +105,18 @@ def _erro_status(status_code):
 _CONFIG = ConfigLLM(modelo="claude-haiku", max_tokens=1024)
 
 
+@pytest.mark.parametrize("saldo,conexao", [(17, 5), (3, 3)])
+def test_repassa_timeout_por_chamada_ao_sdk(saldo, conexao):
+    sdk = _SdkFalso(resposta=_Mensagem([_BlocoTexto("Resposta fictícia")]))
+    AnthropicClient(sdk, _CONFIG).completar(
+        tenant_id="teste", system="s", mensagens=[], timeout_segundos=saldo,
+    )
+    timeout = sdk.chamada["timeout"]
+    assert (timeout.connect, timeout.read, timeout.write, timeout.pool) == (
+        conexao, saldo, saldo, saldo,
+    )
+
+
 # --- normalizacao ----------------------------------------------------------
 
 

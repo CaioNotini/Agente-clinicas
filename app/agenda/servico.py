@@ -56,6 +56,7 @@ from app.agenda.regras import (
     ServicoNaoOferecido,
     calcular_fim,
     classificar_cancelamento,
+    intervalos_conflitam,
     pedido_repetido,
     regras_da_clinica,
     resolver_duracao_minutos,
@@ -498,18 +499,21 @@ def disponibilidade(
     agora: datetime,
     mensagem_id: Optional[str] = None,
     agenda: Optional[AgendaProvider] = None,
+    excluir_conflitos_do_contato: bool = False,
+    abrir_handoff_em_configuracao_invalida: bool = True,
 ) -> ResultadoDisponibilidade:
     """Inicios livres do dia local que tambem passam nas regras da clinica.
 
     O provider responde expediente e ocupacao. A antecedencia minima e maxima e
-    aplicada aqui, por cima.
+    aplicada aqui, por cima. O turno de ferramentas pode excluir conflitos do
+    contato e tratar configuracao invalida sem abrir um handoff.
     """
     agenda = agenda or AgendaPropria()
     session = travada.session
 
     def operacao():
-        regras = _regras(session)
         duracao = _duracao(session, profissional_id, servico_id)
+        regras = _regras(session)
         livres = []
         for inicio in agenda.disponibilidade(
             session,
@@ -523,7 +527,24 @@ def disponibilidade(
             except RegraViolada:
                 continue
             livres.append(inicio)
+        if excluir_conflitos_do_contato and livres:
+            ocupados = agenda.listar_ativos(
+                session,
+                min(livres),
+                calcular_fim(max(livres), duracao),
+                contato_telefone=travada.contato_telefone,
+            )
+            livres = [
+                inicio for inicio in livres
+                if not any(
+                    intervalos_conflitam(inicio, calcular_fim(inicio, duracao), consulta.inicio, consulta.fim)
+                    for consulta in ocupados
+                )
+            ]
         return ResultadoDisponibilidade(DISPONIVEL, livres)
+
+    if not abrir_handoff_em_configuracao_invalida:
+        return operacao()
 
     return _handoff_se_configuracao_invalida(
         travada,

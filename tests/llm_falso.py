@@ -22,6 +22,7 @@ class ClienteFalso(LLMClient):
         ferramentas=None,
         esquema_saida=None,
         contexto_cacheado=None,
+        timeout_segundos=None,
     ):
         self.chamadas.append(
             {

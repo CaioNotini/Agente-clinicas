@@ -12,6 +12,8 @@ chamar o LLM, entao o conteudo de outra clinica nunca chega ao modelo.
 import functools
 import json
 import uuid
+from dataclasses import replace
+from unittest.mock import Mock
 
 import pytest
 from sqlalchemy import create_engine, text
@@ -40,15 +42,21 @@ from app.classification.resultado import (
     URGENCIA,
 )
 from app.config import MIGRATION_DATABASE_URL
-from app.core import processamento
+from app.core import prazo_job, processamento
 from app.core.estados import AGUARDANDO_CONFIRMACAO, ESCALADA, IDLE
 from app.core.processamento import MensagemNaoEncontrada, processar_mensagem
 from app.db.database import SessionLocal
 from app.jobs import worker
 from app.jobs.worker import JobCapturado, processar_um
+from app.llm.base import ChamadaFerramenta
 from app.llm.erros import ErroLLMPermanente, ErroLLMTransitorio
-from app.mensagens.fixas import MENSAGEM_URGENCIA
+from app.mensagens.fixas import (
+    MENSAGEM_ATENDIMENTO_INDISPONIVEL,
+    MENSAGEM_LIMITE_FERRAMENTAS,
+    MENSAGEM_URGENCIA,
+)
 from app.mensagens.saida import TIPO_URGENCIA, ColisaoIdSaida, gravar_saida, id_saida
+from app.tools import turno_disponibilidade
 from tests.llm_falso import ClienteFalso, saida_json
 from tests.unit.test_classificacao_regra import PERGS_BLOQUEADAS
 
@@ -126,6 +134,66 @@ def _estado_conversa(tenant_id, contato):
 def _processar(cliente):
     processamento = functools.partial(processar_mensagem, cliente_llm=cliente)
     return processar_um(uuid.uuid4().hex, processamento=processamento)
+
+
+@pytest.mark.parametrize("ultima", [False, True])
+def test_job_com_prazo_esgotado_tenta_de_novo_ou_grava_indisponibilidade(
+    tenant, ultima, monkeypatch,
+):
+    job_id = _enfileirar(tenant, CONTATO, _gravar_mensagem(tenant, CONTATO, CONTEUDO))
+    if ultima:
+        with engine_admin.begin() as conexao:
+            conexao.execute(text("UPDATE jobs SET attempts = 2 WHERE id = :id"), {"id": job_id})
+    agora = 0
+    monkeypatch.setattr(prazo_job, "monotonic", lambda: agora)
+
+    class ClienteLento(ClienteFalso):
+        def completar(self, **argumentos):
+            nonlocal agora
+            agora = prazo_job.PRAZO_SEGUNDOS + 1
+            return super().completar(**argumentos)
+
+    cliente = ClienteLento(saida_json(_item(AGENDAMENTO, 0.9)))
+    with capture_logs() as logs:
+        _processar(cliente)
+
+    job = _job(job_id)
+    assert len(cliente.chamadas) == 1
+    assert (job.status, job.adiado) == (("dead", False) if ultima else ("pending", True))
+    assert [saida.conteudo for saida in _saidas(tenant)] == (
+        [MENSAGEM_ATENDIMENTO_INDISPONIVEL] if ultima else []
+    )
+    assert any(log["event"] == "job_erro_permanente" for log in logs) == ultima
+
+
+def test_job_conclui_com_oferta_quando_modelo_pede_quarta_rodada(tenant, monkeypatch):
+    mensagem_id = _gravar_mensagem(tenant, CONTATO, "Há horários para consulta?")
+    job_id = _enfileirar(tenant, CONTATO, mensagem_id)
+    servico = turno_disponibilidade.servico
+    agenda = Mock(return_value=servico.ResultadoDisponibilidade(servico.DISPONIVEL))
+    monkeypatch.setattr(servico, "disponibilidade", agenda)
+
+    class ClienteQueSemprePedeFerramenta(ClienteFalso):
+        def completar(self, **argumentos):
+            resposta = super().completar(**argumentos)
+            if argumentos.get("esquema_saida"):
+                return resposta
+            chamada = ChamadaFerramenta(
+                f"toolu_{len(self.chamadas)}", "verificar_disponibilidade",
+                {"profissional_id": 1, "servico_id": 2, "dia": "2027-03-04"},
+            )
+            return replace(resposta, chamadas_ferramenta=(chamada,))
+
+    cliente = ClienteQueSemprePedeFerramenta(saida_json(_item(AGENDAMENTO, 0.9)))
+    _processar(cliente)
+
+    job = _job(job_id)
+    assert (job.status, job.attempts, job.adiado) == ("done", 1, False)
+    assert [saida.conteudo for saida in _saidas(tenant)] == [MENSAGEM_LIMITE_FERRAMENTAS]
+    assert agenda.call_count == 3
+    assert agenda.call_args.kwargs["mensagem_id"] == mensagem_id
+    travada = agenda.call_args.args[0]
+    assert (travada.tenant_id, travada.contato_telefone) == (tenant, CONTATO)
 
 
 @pytest.fixture

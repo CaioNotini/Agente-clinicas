@@ -11,7 +11,7 @@ dados da requisicao (ADR 0010). O worker grava a mensagem em jobs.last_error.
 import time
 
 import structlog
-from anthropic import APIConnectionError, APIError, APIStatusError
+from anthropic import APIConnectionError, APIError, APIStatusError, Timeout
 
 from app.llm.base import ChamadaFerramenta, ConfigLLM, LLMClient, RespostaLLM
 from app.llm.erros import ErroLLM, ErroLLMPermanente, ErroLLMTransitorio
@@ -69,6 +69,7 @@ class AnthropicClient(LLMClient):
         ferramentas=None,
         esquema_saida=None,
         contexto_cacheado=None,
+        timeout_segundos=None,
     ) -> RespostaLLM:
         parametros = {
             "model": self._config.modelo,
@@ -84,6 +85,10 @@ class AnthropicClient(LLMClient):
             parametros["output_config"] = {
                 "format": {"type": "json_schema", "schema": esquema_saida}
             }
+        if timeout_segundos is not None:
+            # O SDK aplica o timeout por fase do HTTP. O prazo do job também
+            # é conferido pelo chamador após o retorno.
+            parametros["timeout"] = Timeout(timeout_segundos, connect=min(5.0, timeout_segundos))
         inicio = time.perf_counter()
         try:
             resposta = self._sdk.messages.create(**parametros)
