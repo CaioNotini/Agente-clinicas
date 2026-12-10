@@ -25,7 +25,7 @@ A tarefa 9.4 está concluída (tenants fictícios de P2, P3 e P4 em [fake_clinic
 
 As pendências de cada etapa estão em [pendencias.md](./pendencias.md).
 
-A próxima tarefa de implementação é a 9.1. A [especificação e o plano do registry](./etapas/plano-09-1-registry.md) aguardam aprovações separadas.
+A tarefa 9.1 está concluída. O registry expõe e valida as cinco ferramentas pela matriz do ADR 0016. Os 59 testes unitários da tarefa passaram. A próxima tarefa é a 9.2, que liga o registry ao motor e aplica o filtro de disponibilidade da P-012. P-004 e P-005 seguem para a integração da etapa 9.
 
 ## Pendências de documentação
 
