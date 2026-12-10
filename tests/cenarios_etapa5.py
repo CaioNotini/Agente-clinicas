@@ -43,11 +43,12 @@ EXPEDIENTE_CONTIGUO = [(3, time(8), time(12)), (3, time(12), time(14))]
 # Ordem de remocao respeita as FKs
 _TABELAS = (
     "campos_cadastro",
+    "convenios",
     "handoffs",
-    "agendamentos",
     "jobs",
     "mensagens",
     "conversas",
+    "agendamentos",
     "log_auditoria",
     "horarios_trabalho",
     "regras_agendamento",

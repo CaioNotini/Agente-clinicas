@@ -22,15 +22,14 @@ em log_auditoria (app/auditoria/registro.py, ADR 0013) na sessao app_clinicas da
 conversa, na mesma transacao da conclusao do job (ADR 0008). Um retry nao duplica a
 linha, porque a tentativa que falha desfaz tudo.
 
-Tarefa 7.5: a urgencia e verificada antes do human_mode (decisao 13). Com
-human_mode ativo, so a regra classifica, sem LLM (ADR 0012). Com urgencia na
-decisao, a mensagem fixa de urgencia e gravada como saida (app/mensagens/saida.py),
-na mesma transacao, sem depender de resposta do paciente e sem mudar o estado da
-conversa. A oferta de aviso e a transicao ficam para a tarefa 9.5.
+Tarefa 9.5: a regra de urgência precede o parser determinístico. A confirmação
+consome a pendência, grava o efeito e conclui o job sob o mesmo lock, sem LLM.
 """
 import json
+import re
 import time
 from contextlib import contextmanager
+from datetime import datetime, timezone
 
 import structlog
 from sqlalchemy import text
@@ -40,17 +39,30 @@ from app.classification.classificador import (
     classificar_com_caminho,
     classificar_so_regra,
 )
-from app.classification.resultado import AGENDAMENTO, URGENCIA, aplicar_limites, decidir
-from app.core.conversas import conversa_travada
+from app.classification.resultado import ADMINISTRATIVO, AGENDAMENTO, CLINICO_BLOQUEADO, URGENCIA, aplicar_limites, decidir
+from app.conhecimento.resposta import responder_duvida
+from app.core.conversas import conversa_travada, gravar_estado
 from app.core.erros import ErroPermanente
+from app.core.estados import COLETANDO_INFO, ENCERRADA, ESCALADA, IDLE
+from app.core.pendencias_conversa import oferecer_handoff, texto_confirmacao, texto_opcoes_urgencia
 from app.core.prazo_job import ClienteComPrazo, PrazoJobEsgotado
+from app.core.turno_confirmacao import tratar_confirmacao
 from app.db.database import SessionLocal
 from app.jobs.queue import concluir_job
-from app.mensagens.fixas import MENSAGEM_ATENDIMENTO_INDISPONIVEL, MENSAGEM_URGENCIA
-from app.mensagens.saida import TIPO_URGENCIA, gravar_saida
+from app.mensagens.fixas import (
+    MENSAGEM_ATENDIMENTO_INDISPONIVEL,
+    MENSAGEM_BLOQUEIO_CLINICO_BASE,
+    MENSAGEM_OFERTA_AVISO_URGENCIA,
+    MENSAGEM_OFERTA_HANDOFF,
+    MENSAGEM_SEM_INFORMACAO_BASE,
+    MENSAGEM_URGENCIA,
+    montar_sem_informacao,
+)
+from app.mensagens.saida import TIPO_URGENCIA, gravar_saida, id_saida
 from app.tools.turno_disponibilidade import consultar_no_turno
 
 log_estruturado = structlog.get_logger(__name__)
+_PEDIDO_NOVO = re.compile(r"\b(?:agendar|marcar|agende|marque)\b", re.IGNORECASE)
 
 
 class MensagemNaoEncontrada(ErroPermanente):
@@ -114,7 +126,9 @@ def _intencoes_para_log(resultado):
 @contextmanager
 def _tratar_prazo(travada, job, mensagem_id):
     try:
-        yield
+        # Na última tentativa, o aviso é gravado após desfazer a coleta parcial.
+        with travada.session.begin_nested():
+            yield
     except PrazoJobEsgotado:
         if job.attempts < job.max_attempts:
             raise
@@ -129,7 +143,65 @@ def _tratar_prazo(travada, job, mensagem_id):
         )
 
 
-def processar_mensagem(conexao, job, *, cliente_llm, session_factory=SessionLocal):
+def _saida(travada, mensagem_id, tipo, conteudo, *, depois_de=None):
+    return gravar_saida(
+        travada.session, travada.tenant_id, travada.contato_telefone, mensagem_id,
+        tipo, conteudo, depois_de=depois_de,
+    )
+
+
+def _urgencia(travada, mensagem_id, agora):
+    saida_id = id_saida(travada.tenant_id, mensagem_id, TIPO_URGENCIA)
+    repetida = travada.session.execute(
+        text(
+            "SELECT 1 FROM mensagens WHERE id = :id AND tenant_id = :tenant "
+            "AND contato_telefone = :contato AND direcao = 'saida'"
+        ),
+        {"id": saida_id, "tenant": travada.tenant_id, "contato": travada.contato_telefone},
+    ).first()
+    _saida(travada, mensagem_id, TIPO_URGENCIA, MENSAGEM_URGENCIA)
+    if repetida is None and oferecer_handoff(travada, "urgencia", agora):
+        oferta = texto_opcoes_urgencia(travada) if travada.acao else MENSAGEM_OFERTA_AVISO_URGENCIA
+        _saida(travada, mensagem_id, "oferta_urgencia", oferta, depois_de=saida_id)
+    return saida_id
+
+
+def _responder_intencao(travada, categoria, conteudo, mensagem_id, cliente, job_id, agora):
+    if categoria == CLINICO_BLOQUEADO:
+        if travada.acao:
+            return f"{MENSAGEM_BLOQUEIO_CLINICO_BASE}\n\n{texto_confirmacao(travada)}"
+        oferecer_handoff(travada, "clinico_bloqueado", agora)
+        return f"{MENSAGEM_BLOQUEIO_CLINICO_BASE}\n\n{MENSAGEM_OFERTA_HANDOFF}"
+    if categoria == ADMINISTRATIVO:
+        resposta = responder_duvida(
+            travada.session, conteudo, cliente_llm=cliente, tenant_id=travada.tenant_id,
+        )
+        if resposta.motivo is None and not resposta.parcial:
+            return resposta.texto
+        texto = (
+            resposta.texto.removesuffix("\n\n" + montar_sem_informacao(parcial=True))
+            if resposta.parcial else MENSAGEM_SEM_INFORMACAO_BASE
+        )
+        if travada.acao:
+            return f"{texto}\n\n{texto_confirmacao(travada)}"
+        oferecer_handoff(travada, "sem_informacao", agora)
+        return f"{texto}\n\n{MENSAGEM_OFERTA_HANDOFF}"
+    if categoria == AGENDAMENTO or (categoria is None and travada.estado_conversa == COLETANDO_INFO):
+        if travada.estado_conversa == ENCERRADA:
+            gravar_estado(travada, IDLE)
+        if travada.estado_conversa == IDLE and _PEDIDO_NOVO.search(conteudo):
+            gravar_estado(travada, COLETANDO_INFO)
+        return consultar_no_turno(
+            travada, conteudo, mensagem_id, cliente=cliente, job_id=job_id, agora=agora,
+        )
+    return None
+
+
+def _agora_utc():
+    return datetime.now(timezone.utc)
+
+
+def processar_mensagem(conexao, job, *, cliente_llm, session_factory=SessionLocal, relogio=_agora_utc):
     """Processa um PROCESS_INBOUND_MESSAGE travando a conversa via sessao app_clinicas.
 
     `conexao` e a conexao worker_jobs (so para a tabela jobs) e nao e usada aqui
@@ -144,13 +216,22 @@ def processar_mensagem(conexao, job, *, cliente_llm, session_factory=SessionLoca
         job.tenant_id, contato, session_factory=session_factory
     ) as travada, _tratar_prazo(travada, job, mensagem_id):
         conteudo = _ler_conteudo(travada.session, job.tenant_id, mensagem_id, contato)
+        agora = relogio()
 
         # A chamada ao LLM acontece com a conversa travada, na ordem da secao 8.1.
         # Nao ha gravacao de agendamento aqui, entao nenhum lock de agenda fica
         # esperando a rede (ADR 0011).
         inicio = time.perf_counter()
+        regra = classificar_so_regra(conteudo)
+        urgente = any(intencao.categoria == URGENCIA for intencao in regra.resultado.intencoes)
+        if not urgente and not travada.human_mode and travada.estado_conversa != ESCALADA:
+            resposta = tratar_confirmacao(travada, conteudo, agora, mensagem_id)
+            if resposta:
+                _saida(travada, mensagem_id, "confirmacao_pendencia", resposta)
+                concluir_job(travada.session, job)
+                return
         if travada.human_mode:
-            classificacao = classificar_so_regra(conteudo)
+            classificacao = regra
         else:
             classificacao = classificar_com_caminho(
                 conteudo, cliente_llm=cliente, tenant_id=job.tenant_id
@@ -168,32 +249,17 @@ def processar_mensagem(conexao, job, *, cliente_llm, session_factory=SessionLoca
 
         decisao = decidir(aplicar_limites(resultado))
 
-        # Com urgencia, a decisao so tem ela, e so a mensagem de urgencia sai
-        # (decisoes 13 e 23). Vale tambem com human_mode ativo.
         saida_id = None
-        if not decisao.ambiguo and decisao.itens[0].categoria == URGENCIA:
-            saida_id = gravar_saida(
-                travada.session,
-                job.tenant_id,
-                contato,
-                mensagem_id,
-                TIPO_URGENCIA,
-                MENSAGEM_URGENCIA,
-            )
-        elif (
-            not travada.human_mode
-            and not decisao.ambiguo
-            and decisao.itens[0].categoria == AGENDAMENTO
-        ):
-            resposta = consultar_no_turno(
-                travada, conteudo, mensagem_id, cliente=cliente, job_id=job.id,
+        categoria = None if decisao.ambiguo else decisao.itens[0].categoria
+        if categoria == URGENCIA:
+            saida_id = _urgencia(travada, mensagem_id, agora)
+        elif not travada.human_mode and travada.estado_conversa != ESCALADA:
+            resposta = _responder_intencao(
+                travada, categoria, conteudo, mensagem_id, cliente, job.id, agora,
             )
             cliente.conferir()
             if resposta:
-                gravar_saida(
-                    travada.session, travada.tenant_id, travada.contato_telefone,
-                    mensagem_id, "disponibilidade", resposta,
-                )
+                _saida(travada, mensagem_id, "resposta_turno", resposta)
 
         registro = montar_registro(
             classificacao,
@@ -205,6 +271,5 @@ def processar_mensagem(conexao, job, *, cliente_llm, session_factory=SessionLoca
         if registro is not None:
             gravar_registro(travada.session, job.tenant_id, registro)
 
-        # O estado da conversa nao muda ate a tarefa 9.5, nem com urgencia.
         # Conclusao na mesma transacao dos efeitos, antes do commit (ADR 0008)
         concluir_job(travada.session, job)

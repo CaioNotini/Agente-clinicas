@@ -53,6 +53,8 @@ from app.llm.erros import ErroLLMPermanente, ErroLLMTransitorio
 from app.mensagens.fixas import (
     MENSAGEM_ATENDIMENTO_INDISPONIVEL,
     MENSAGEM_LIMITE_FERRAMENTAS,
+    MENSAGEM_OFERTA_AVISO_URGENCIA,
+    MENSAGEM_OFERTA_HANDOFF,
     MENSAGEM_URGENCIA,
 )
 from app.mensagens.saida import TIPO_URGENCIA, ColisaoIdSaida, gravar_saida, id_saida
@@ -78,7 +80,7 @@ def _criar_clinica(tenant_id):
 
 def _limpar(tenant_id):
     with engine_admin.begin() as conexao:
-        for tabela in ("log_auditoria", "jobs", "mensagens", "conversas", "clinicas"):
+        for tabela in ("log_auditoria", "handoffs", "jobs", "mensagens", "conversas", "clinicas"):
             conexao.execute(text(f"DELETE FROM {tabela} WHERE tenant_id = :t"), {"t": tenant_id})
 
 
@@ -194,6 +196,15 @@ def test_job_conclui_com_oferta_quando_modelo_pede_quarta_rodada(tenant, monkeyp
     assert agenda.call_args.kwargs["mensagem_id"] == mensagem_id
     travada = agenda.call_args.args[0]
     assert (travada.tenant_id, travada.contato_telefone) == (tenant, CONTATO)
+    _enfileirar(tenant, CONTATO, _gravar_mensagem(tenant, CONTATO, "sim"))
+    aceita = _llm_que_nao_pode_ser_chamado()
+    _processar(aceita)
+    assert aceita.chamadas == []
+    assert _estado_conversa(tenant, CONTATO) == ESCALADA
+    with engine_admin.begin() as conexao:
+        assert conexao.execute(
+            text("SELECT motivo FROM handoffs WHERE tenant_id = :t"), {"t": tenant},
+        ).scalar_one() == "teto_rodadas"
 
 
 @pytest.fixture
@@ -221,7 +232,7 @@ def _item(categoria, confianca, subtipo=None):
 # --- caminho feliz ---------------------------------------------------------
 
 
-def test_classifica_a_mensagem_do_job_e_conclui_sem_mudar_o_estado(tenant):
+def test_classifica_a_mensagem_do_job_e_conclui_conforme_o_fluxo(tenant):
     job_id = _enfileirar(tenant, CONTATO, _gravar_mensagem(tenant, CONTATO, CONTEUDO))
     cliente = ClienteFalso(saida_json(_item(ADMINISTRATIVO, 0.9)))
 
@@ -230,10 +241,10 @@ def test_classifica_a_mensagem_do_job_e_conclui_sem_mudar_o_estado(tenant):
 
     assert job.id == job_id
     assert _job(job_id).status == "done"
-    assert _estado_conversa(tenant, CONTATO) == IDLE
+    assert _estado_conversa(tenant, CONTATO) == AGUARDANDO_CONFIRMACAO
 
     # O LLM recebeu o conteudo da mensagem do job, e so ele
-    assert len(cliente.chamadas) == 1
+    assert len(cliente.chamadas) == 2
     assert cliente.chamadas[0]["mensagens"] == [{"role": "user", "content": CONTEUDO}]
     assert cliente.chamadas[0]["tenant_id"] == tenant
 
@@ -785,7 +796,7 @@ def test_urgencia_grava_a_mensagem_fixa_como_saida(tenant):
     )
 
     saidas = _saidas(tenant)
-    assert len(saidas) == 1
+    assert [s.conteudo for s in saidas] == [MENSAGEM_URGENCIA, MENSAGEM_OFERTA_AVISO_URGENCIA]
     saida = saidas[0]
     assert saida.id == id_saida(tenant, mensagem_id, TIPO_URGENCIA)
     assert str(saida.tenant_id) == tenant
@@ -800,24 +811,28 @@ def test_urgencia_so_do_llm_tambem_grava_a_saida(tenant):
 
     _processar_e_auditar(tenant, "me sinto estranho", cliente)
 
-    assert [s.conteudo for s in _saidas(tenant)] == [MENSAGEM_URGENCIA]
+    assert [s.conteudo for s in _saidas(tenant)] == [MENSAGEM_URGENCIA, MENSAGEM_OFERTA_AVISO_URGENCIA]
 
 
 @pytest.mark.parametrize(
-    "saida",
+    "saida,oferta",
     [
-        saida_json(_item(CLINICO_BLOQUEADO, 0.9, PERGUNTA)),
-        saida_json(_item(ADMINISTRATIVO, 0.9)),
-        saida_json(_item(URGENCIA, 0.49)),
-        saida_json(),
+        (saida_json(_item(CLINICO_BLOQUEADO, 0.9, PERGUNTA)), True),
+        (saida_json(_item(ADMINISTRATIVO, 0.9)), True),
+        (saida_json(_item(URGENCIA, 0.49)), False),
+        (saida_json(), False),
     ],
     ids=["clinico", "administrativo", "urgencia_abaixo", "ambiguo"],
 )
-def test_sem_urgencia_aceita_nenhuma_mensagem_sai(tenant, saida):
-    """O clinico_bloqueado tambem nao sai na 7.5: a oferta dele fica para a 9.5."""
+def test_oferta_clinica_ou_administrativa_sem_urgencia(tenant, saida, oferta):
     _processar_e_auditar(tenant, "oi", ClienteFalso(saida))
 
-    assert _saidas(tenant) == []
+    saidas = _saidas(tenant)
+    if oferta:
+        assert len(saidas) == 1
+        assert saidas[0].conteudo.endswith(MENSAGEM_OFERTA_HANDOFF)
+    else:
+        assert saidas == []
 
 
 def test_human_mode_urgencia_sai_pela_regra_sem_chamar_o_llm(tenant):
@@ -881,17 +896,16 @@ def test_urgencias_bloqueadas_saem_com_human_mode(tenant, pergunta):
     "estado, human_mode",
     [(IDLE, False), (AGUARDANDO_CONFIRMACAO, False), (ESCALADA, True)],
 )
-def test_urgencia_nao_muda_o_estado_nem_o_human_mode(tenant, estado, human_mode):
-    """A mensagem de urgencia nao depende de resposta e nao abre fluxo nenhum."""
+def test_urgencia_abre_oferta_quando_a_conversa_permite(tenant, estado, human_mode):
     _criar_conversa(tenant, human_mode=human_mode, estado=estado)
 
     _processar_e_auditar(tenant, URGENTE, ClienteFalso())
 
-    assert len(_saidas(tenant)) == 1
-    assert _conversa(tenant) == (estado, human_mode)
+    assert len(_saidas(tenant)) == (1 if human_mode else 2)
+    assert _conversa(tenant) == (estado if human_mode else AGUARDANDO_CONFIRMACAO, human_mode)
 
 
-def test_falha_antes_do_commit_nao_deixa_saida_e_o_retry_grava_uma(tenant, monkeypatch):
+def test_falha_antes_do_commit_nao_deixa_saidas_e_o_retry_grava_as_duas(tenant, monkeypatch):
     job_id = _enfileirar(tenant, CONTATO, _gravar_mensagem(tenant, CONTATO, URGENTE))
     concluir_original = processamento.concluir_job
 
@@ -912,10 +926,10 @@ def test_falha_antes_do_commit_nao_deixa_saida_e_o_retry_grava_uma(tenant, monke
     _processar(ClienteFalso())
 
     assert _job(job_id).status == "done"
-    assert len(_saidas(tenant)) == 1
+    assert [s.conteudo for s in _saidas(tenant)] == [MENSAGEM_URGENCIA, MENSAGEM_OFERTA_AVISO_URGENCIA]
 
 
-def test_mesma_mensagem_processada_duas_vezes_sai_uma_vez(tenant):
+def test_mesma_mensagem_processada_duas_vezes_nao_duplica_saidas(tenant):
     """Dois jobs para a mesma mensagem de entrada: o id deterministico da saida
     impede a segunda mensagem ao paciente. A auditoria registra os dois
     processamentos."""
@@ -927,7 +941,7 @@ def test_mesma_mensagem_processada_duas_vezes_sai_uma_vez(tenant):
 
     assert _job(primeiro).status == "done"
     assert _job(segundo).status == "done"
-    assert len(_saidas(tenant)) == 1
+    assert [s.conteudo for s in _saidas(tenant)] == [MENSAGEM_URGENCIA, MENSAGEM_OFERTA_AVISO_URGENCIA]
     assert len(_auditoria(tenant)) == 2
 
 
@@ -1069,15 +1083,15 @@ def test_a_saida_e_gravada_pela_conta_app_clinicas(tenant, monkeypatch):
     contas = []
     gravar_original = processamento.gravar_saida
 
-    def gravar_espiao(session, *args):
+    def gravar_espiao(session, *args, **kwargs):
         contas.append(session.execute(text("SELECT current_user")).scalar())
-        return gravar_original(session, *args)
+        return gravar_original(session, *args, **kwargs)
 
     monkeypatch.setattr(processamento, "gravar_saida", gravar_espiao)
     _processar_e_auditar(tenant, URGENTE, ClienteFalso())
 
-    assert contas == ["app_clinicas"]
-    assert len(_saidas(tenant)) == 1
+    assert contas == ["app_clinicas", "app_clinicas"]
+    assert len(_saidas(tenant)) == 2
 
 
 def test_log_da_urgencia_nao_tem_texto_nem_telefone(tenant):
@@ -1096,7 +1110,7 @@ def test_saida_fica_so_no_tenant_do_job_vista_pela_app_clinicas(dois_tenants):
 
     _processar_e_auditar(tenant_a, URGENTE, ClienteFalso())
 
-    assert _contar_saidas_como_app_clinicas(tenant_a) == 1
+    assert _contar_saidas_como_app_clinicas(tenant_a) == 2
     assert _contar_saidas_como_app_clinicas(tenant_b) == 0
 
 
@@ -1123,7 +1137,7 @@ def test_sem_rls_a_saida_usa_o_tenant_e_o_contato_do_job(dois_tenants, monkeypat
     )
 
     assert [(s.contato_telefone, s.conteudo) for s in _saidas(tenant_a)] == [
-        (CONTATO, MENSAGEM_URGENCIA)
+        (CONTATO, MENSAGEM_URGENCIA), (CONTATO, MENSAGEM_OFERTA_AVISO_URGENCIA)
     ]
     assert _saidas(tenant_b) == []
 
@@ -1143,8 +1157,10 @@ def test_human_mode_vale_so_na_clinica_da_conversa(dois_tenants, ligado_em):
 
     _processar_e_auditar(tenant_a, ADMINISTRATIVA, cliente)
 
-    assert len(cliente.chamadas) == (0 if ligado_em == "a" else 1)
-    assert _conversa(tenant_a) == (IDLE, ligado_em == "a")
+    assert len(cliente.chamadas) == (0 if ligado_em == "a" else 2)
+    assert _conversa(tenant_a) == (
+        IDLE if ligado_em == "a" else AGUARDANDO_CONFIRMACAO, ligado_em == "a",
+    )
     assert _conversa(tenant_b) == (IDLE, ligado_em == "b")
 
 
@@ -1180,7 +1196,7 @@ def test_sem_rls_o_human_mode_vem_da_conversa_do_tenant_do_job(
         session_factory=sessionmaker(bind=engine_admin),
     )
 
-    assert len(cliente.chamadas) == (0 if ligado_em == "a" else 1)
+    assert len(cliente.chamadas) == (0 if ligado_em == "a" else 2)
 
 
 @pytest.mark.parametrize(

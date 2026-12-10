@@ -18,7 +18,7 @@ Identificar o paciente pelo telefone atribuiria ao contato as consultas de terce
 
 O código exige o nome do paciente em toda proposta de agendamento. A ferramenta `registrar_dados_paciente` aceita nome, nascimento e convênio ([P-072](../pendencias.md#p-072)). O nome fica fora da tabela. Zero linhas bloqueiam a proposta e qualquer linha configura o cadastro. P1 e solo usam nascimento na ordem 1 e convênio na ordem 2. Somente `data_nascimento` e `convenio` são configuráveis por clínica. Cada linha de `campos_cadastro` indica um campo que o agente pede. Com `obrigatorio = false`, o paciente pode omitir a resposta e a proposta pode prosseguir. O código pede primeiro o nome. A ordem da tabela se aplica somente aos dois campos configuráveis. A migration cria apenas o schema. A configuração fictícia de P1 cabe ao carregador idempotente e a do consultório solo à fixture do cenário.
 
-O telefone identifica o contato da conversa. O agendamento guarda o nome do paciente em `paciente_nome` e sua data de nascimento, quando coletada, em `paciente_nascimento`, que aceita nulo. A confirmação copia os dados coletados para aquele agendamento, conforme a [P-072](../pendencias.md#p-072).
+O telefone identifica o contato da conversa. A confirmação copia o nome para `paciente_nome`, a data de nascimento, quando coletada, para `paciente_nascimento` e o nome do convênio, quando coletado, para `paciente_convenio`. O código resolve o convênio com base no cadastro do tenant e grava o nome autorizado na confirmação, conforme a [P-072](../pendencias.md#p-072). Registros anteriores podem ter esses campos nulos.
 
 ## Justificativa
 

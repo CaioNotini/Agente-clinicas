@@ -9,6 +9,7 @@ import pytest
 from structlog.testing import capture_logs
 
 from app.core import prazo_job
+from app.core.conversas import Coleta
 from app.jobs.worker import LIMITE_LOCK_SEGUNDOS
 from app.llm.base import ChamadaFerramenta, RespostaLLM
 from app.mensagens.fixas import MENSAGEM_LIMITE_FERRAMENTAS
@@ -29,8 +30,10 @@ def _pedir(nome="verificar_disponibilidade", entrada=ENTRADA):
 
 
 def _rodar(estado, cliente, monkeypatch, *, human_mode=False, catalogo=None):
-    travada = SimpleNamespace(estado_conversa=estado, human_mode=human_mode, tenant_id="teste")
+    travada = SimpleNamespace(estado_conversa=estado, human_mode=human_mode, tenant_id="teste", coleta=Coleta())
     monkeypatch.setattr(turno, "_ler_catalogo", lambda _: catalogo or [])
+    monkeypatch.setattr(turno, "_ler_agendamentos", lambda *_: [])
+    monkeypatch.setattr(turno, "ler_campos_cadastro", lambda *_: [])
     return turno.consultar_no_turno(
         travada, "Texto fictício do paciente", "mensagem-teste",
         cliente=prazo_job.ClienteComPrazo(cliente), job_id=42,
@@ -41,7 +44,7 @@ def _rodar(estado, cliente, monkeypatch, *, human_mode=False, catalogo=None):
     "estado,instrucao",
     [
         ("idle", "Se faltarem profissional, serviço ou data"),
-        ("coletando_info", "peça só o próximo dado necessário à consulta"),
+        ("coletando_info", "peça só o próximo dado necessário"),
         ("aguardando_confirmacao", "sem interferir na confirmação pendente"),
     ],
 )
@@ -51,7 +54,7 @@ def test_prompt_por_estado_com_contexto_atual_e_versao_por_rodada(estado, instru
         "servico_id": 2, "servico": "Consulta", "fuso": "America/Sao_Paulo",
     }]
     cliente = Mock()
-    cliente.completar.side_effect = [_pedir("propor_agendamento"), RESPOSTA]
+    cliente.completar.side_effect = [_pedir("ferramenta_inexistente"), RESPOSTA]
     with capture_logs() as logs:
         _rodar(estado, cliente, monkeypatch, catalogo=pares)
 
@@ -69,13 +72,19 @@ def test_prompt_por_estado_com_contexto_atual_e_versao_por_rodada(estado, instru
         for estado_autorizado in ("idle", "coletando_info", "aguardando_confirmacao")
         for f in ferramentas_disponiveis(SimpleNamespace(estado_conversa=estado_autorizado))
     }
-    assert permitidas == {"verificar_disponibilidade"}
+    assert permitidas == {
+        f["name"] for f in ferramentas_disponiveis(SimpleNamespace(estado_conversa=estado))
+    }
     assert {nome for nome in conhecidas if nome in prompt} == permitidas
 
     catalogo, mensagem = primeira["mensagens"]
     assert catalogo["role"] == "user"
     dados = json.loads(catalogo["content"])
-    assert dados == {"hoje": date.fromisoformat(dados["hoje"]).isoformat(), "catalogo": pares}
+    contexto_estado = (
+        {"campos_ja_coletados": [], "campos_cadastro": []}
+        if estado == "coletando_info" else {"agendamentos_do_contato": []}
+    )
+    assert dados == {"hoje": date.fromisoformat(dados["hoje"]).isoformat(), "catalogo": pares, **contexto_estado}
     assert mensagem == {"role": "user", "content": "Texto fictício do paciente"}
     assert segunda["mensagens"][:2] == primeira["mensagens"]
     assert [item["role"] for item in segunda["mensagens"][2:]] == ["assistant", "user"]
@@ -87,25 +96,30 @@ def test_prompt_por_estado_com_contexto_atual_e_versao_por_rodada(estado, instru
     ]
 
 
-@pytest.mark.parametrize("estado", ["idle", "coletando_info", "aguardando_confirmacao"])
 @pytest.mark.parametrize(
-    "nome",
-    ["propor_agendamento", "propor_cancelamento", "propor_remarcacao", "registrar_dados_paciente"],
+    "estado,nome,entrada",
+    [
+        ("idle", "propor_agendamento", {"profissional_id": 1, "servico_id": 2, "inicio": "2027-03-04T09:00:00-03:00"}),
+        ("idle", "registrar_dados_paciente", {"nome": "Fictício"}),
+        ("coletando_info", "propor_cancelamento", {"agendamento_id": 1}),
+        ("coletando_info", "propor_remarcacao", {"agendamento_id": 1, "novo_inicio": "2027-03-04T09:00:00-03:00"}),
+        ("aguardando_confirmacao", "registrar_dados_paciente", {"nome": "Fictício"}),
+    ],
 )
-def test_nunca_expoe_ou_executa_ferramentas_das_proximas_tarefas(estado, nome, monkeypatch):
-    agenda = Mock()
-    monkeypatch.setattr(turno.servico, "disponibilidade", agenda)
+def test_nunca_expoe_ou_executa_ferramenta_de_outro_estado(estado, nome, entrada, monkeypatch):
+    executar = Mock()
+    monkeypatch.setattr(turno, "executar_ferramenta_agenda", executar)
     cliente = Mock()
-    cliente.completar.side_effect = [_pedir(nome), RESPOSTA]
+    cliente.completar.side_effect = [_pedir(nome, entrada), RESPOSTA]
 
     _rodar(estado, cliente, monkeypatch)
 
     for chamada in cliente.completar.call_args_list:
-        assert [f["name"] for f in chamada.kwargs["ferramentas"]] == ["verificar_disponibilidade"]
+        assert nome not in {f["name"] for f in chamada.kwargs["ferramentas"]}
     retorno = cliente.completar.call_args.kwargs["mensagens"][-1]["content"][0]
     assert retorno["is_error"]
     assert "chamada_rejeitada" in retorno["content"]
-    agenda.assert_not_called()
+    executar.assert_not_called()
 
 
 @pytest.mark.parametrize(
@@ -120,6 +134,8 @@ def test_nao_abre_laco_fora_dos_estados_autorizados(estado, human_mode, monkeypa
 def test_teto_de_rodadas_grava_motivo_e_retorna_oferta(monkeypatch):
     agenda = Mock(return_value=turno.servico.ResultadoDisponibilidade(turno.servico.DISPONIVEL))
     monkeypatch.setattr(turno.servico, "disponibilidade", agenda)
+    oferta = Mock()
+    monkeypatch.setattr(turno, "oferecer_handoff", oferta)
     cliente = Mock()
     cliente.completar.return_value = _pedir()
 
@@ -128,6 +144,7 @@ def test_teto_de_rodadas_grava_motivo_e_retorna_oferta(monkeypatch):
 
     assert resposta == MENSAGEM_LIMITE_FERRAMENTAS
     assert agenda.call_count == 3
+    assert oferta.call_args.args[1] == "teto_rodadas"
     assert cliente.completar.call_count == 4
     assert agenda.call_args.kwargs["mensagem_id"] == "mensagem-teste"
     assert agenda.call_args.kwargs["excluir_conflitos_do_contato"]

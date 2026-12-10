@@ -35,7 +35,7 @@ MENSAGEM_CLINICO_BLOQUEADO = (
 DESTINO_PADRAO = "a equipe da clínica"
 CADASTRO_NAO_CONFIGURADO = (
     "Não consigo concluir o agendamento por aqui. "
-    "Quer que eu encaminhe seu pedido para a equipe da clínica?"
+    "Responda sim para encaminhar seu pedido à equipe da clínica ou não para recusar."
 )
 
 _OFERTA_ENCAMINHAR = (
@@ -53,8 +53,32 @@ MENSAGEM_SEM_INFORMACAO_PARCIAL = _OFERTA_ENCAMINHAR
 
 MENSAGEM_LIMITE_FERRAMENTAS = (
     "Não consegui concluir a consulta de horários. "
-    "Quer que eu encaminhe seu pedido para a equipe da clínica?"
+    "Responda sim para encaminhar seu pedido à equipe da clínica ou não para recusar."
 )
+
+MENSAGEM_CONFIRMACAO_AGENDA = "Posso confirmar {resumo}?\n1 Confirmar\n2 Não confirmar"
+MENSAGEM_CONFIRMACAO_VENCIDA = (
+    "O prazo de confirmação terminou. Escolha o horário novamente para eu pedir uma nova confirmação."
+)
+MENSAGEM_HORARIO_OCUPADO = "Esse horário ficou indisponível."
+MENSAGEM_PROXIMOS_HORARIOS = " Outros horários disponíveis no dia: {horarios}."
+MENSAGEM_AGENDAMENTO_CONFIRMADO = "Agendamento confirmado: {resumo}."
+MENSAGEM_ALTERACAO_AGENDA_PENDENTE = "Ainda não posso confirmar essa alteração por aqui."
+MENSAGEM_CONFIRMACAO_RECUSADA = "Tudo bem, a solicitação não foi confirmada."
+MENSAGEM_OFERTA_URGENCIA_COM_AGENDA = (
+    "1 para avisar o profissional\n2 para continuar com {resumo}"
+)
+MENSAGEM_OFERTA_HANDOFF = "Responda sim para avisar a equipe da clínica ou não para recusar."
+MENSAGEM_CANCELAMENTO_FORA_JANELA = (
+    "O cancelamento precisa ser avaliado pela equipe. " + MENSAGEM_OFERTA_HANDOFF
+)
+MENSAGEM_SEM_INFORMACAO_BASE = "Não tenho essa informação por aqui."
+MENSAGEM_BLOQUEIO_CLINICO_BASE = "Não consigo responder dúvidas sobre sintomas, remédios ou tratamentos por aqui."
+MENSAGEM_DADOS_INVALIDOS = "Preciso que você confira os dados informados."
+MENSAGEM_CONVENIO_NAO_LOCALIZADO = "Não encontrei esse convênio no cadastro da clínica."
+MENSAGEM_AGENDAMENTO_NAO_LOCALIZADO = "Não encontrei um agendamento ativo para esse pedido."
+MENSAGEM_CLINICA_NAO_ATENDE_MENORES = "A clínica não atende menores de idade."
+MENSAGEM_RESPONSAVEL_ACOMPANHA = "O paciente deve vir acompanhado de um responsável."
 
 MENSAGEM_ATENDIMENTO_INDISPONIVEL = (
     "O atendimento está indisponível no momento. Por favor, tente novamente mais tarde."
@@ -76,6 +100,24 @@ MENSAGENS_FIXAS = {
     "MENSAGEM_SEM_INFORMACAO_PARCIAL": MENSAGEM_SEM_INFORMACAO_PARCIAL,
     "MENSAGEM_LIMITE_FERRAMENTAS": MENSAGEM_LIMITE_FERRAMENTAS,
     "MENSAGEM_ATENDIMENTO_INDISPONIVEL": MENSAGEM_ATENDIMENTO_INDISPONIVEL,
+    "CADASTRO_NAO_CONFIGURADO": CADASTRO_NAO_CONFIGURADO,
+    "MENSAGEM_CONFIRMACAO_AGENDA": MENSAGEM_CONFIRMACAO_AGENDA,
+    "MENSAGEM_CONFIRMACAO_VENCIDA": MENSAGEM_CONFIRMACAO_VENCIDA,
+    "MENSAGEM_HORARIO_OCUPADO": MENSAGEM_HORARIO_OCUPADO,
+    "MENSAGEM_PROXIMOS_HORARIOS": MENSAGEM_PROXIMOS_HORARIOS,
+    "MENSAGEM_AGENDAMENTO_CONFIRMADO": MENSAGEM_AGENDAMENTO_CONFIRMADO,
+    "MENSAGEM_ALTERACAO_AGENDA_PENDENTE": MENSAGEM_ALTERACAO_AGENDA_PENDENTE,
+    "MENSAGEM_CONFIRMACAO_RECUSADA": MENSAGEM_CONFIRMACAO_RECUSADA,
+    "MENSAGEM_OFERTA_URGENCIA_COM_AGENDA": MENSAGEM_OFERTA_URGENCIA_COM_AGENDA,
+    "MENSAGEM_OFERTA_HANDOFF": MENSAGEM_OFERTA_HANDOFF,
+    "MENSAGEM_CANCELAMENTO_FORA_JANELA": MENSAGEM_CANCELAMENTO_FORA_JANELA,
+    "MENSAGEM_SEM_INFORMACAO_BASE": MENSAGEM_SEM_INFORMACAO_BASE,
+    "MENSAGEM_BLOQUEIO_CLINICO_BASE": MENSAGEM_BLOQUEIO_CLINICO_BASE,
+    "MENSAGEM_DADOS_INVALIDOS": MENSAGEM_DADOS_INVALIDOS,
+    "MENSAGEM_CONVENIO_NAO_LOCALIZADO": MENSAGEM_CONVENIO_NAO_LOCALIZADO,
+    "MENSAGEM_AGENDAMENTO_NAO_LOCALIZADO": MENSAGEM_AGENDAMENTO_NAO_LOCALIZADO,
+    "MENSAGEM_CLINICA_NAO_ATENDE_MENORES": MENSAGEM_CLINICA_NAO_ATENDE_MENORES,
+    "MENSAGEM_RESPONSAVEL_ACOMPANHA": MENSAGEM_RESPONSAVEL_ACOMPANHA,
 }
 
 

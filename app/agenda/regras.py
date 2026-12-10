@@ -30,7 +30,7 @@ ABRIR_HANDOFF = "abrir_handoff"
 CANCELAR_TARDIO = "cancelar_tardio"
 
 # Motivo de handoff aberto por cancelamento fora da janela (handoffs.motivo)
-MOTIVO_CANCELAMENTO_FORA_DA_JANELA = "cancelamento_fora_da_janela"
+MOTIVO_CANCELAMENTO_FORA_DA_JANELA = "cancelamento_fora_janela"
 
 
 # --- erros --------------------------------------------------------------------

@@ -230,6 +230,20 @@ def _ativo_do_contato(
     return agendamento
 
 
+def agendamento_ativo(travada, agendamento_id: int) -> Agendamento:
+    return _ativo_do_contato(
+        travada.session, AgendaPropria(), agendamento_id, travada.contato_telefone,
+    )
+
+
+def cancelamento_exige_handoff(travada, agendamento: Agendamento, agora: datetime) -> bool:
+    regras = _regras(travada.session)
+    return classificar_cancelamento(
+        agora, agendamento.inicio, regras.janela_cancelamento_horas,
+        regras.politica_cancelamento_fora_janela,
+    ) == ABRIR_HANDOFF
+
+
 # --- insercao (ADR 0004) ----------------------------------------------------------
 
 
@@ -273,6 +287,7 @@ def _criar_na_sessao(
     inicio: datetime,
     agora: datetime,
     aceitar_repetido: bool = True,
+    dados_paciente: Optional[dict] = None,
 ) -> Agendamento:
     """Valida e grava. aceitar_repetido=False (remarcacao) recusa o pedido repetido
     com AgendamentoDuplicado, na verificacao previa e no 23P01, em vez de devolver o
@@ -320,6 +335,15 @@ def _criar_na_sessao(
         },
     )
     if novo is not None:
+        if dados_paciente is not None:
+            session.execute(
+                text(
+                    "UPDATE agendamentos SET paciente_nome = :nome, "
+                    "paciente_nascimento = :nascimento, paciente_convenio = :convenio "
+                    f"WHERE {_DO_TENANT} AND id = :id AND contato_telefone = :contato"
+                ),
+                {**dados_paciente, "id": novo.id, "contato": contato},
+            )
         return novo
 
     # 23P01: outra transacao confirmou um agendamento sobreposto depois da leitura
@@ -346,6 +370,7 @@ def criar(
     agora: datetime,
     mensagem_id: Optional[str] = None,
     agenda: Optional[AgendaProvider] = None,
+    dados_paciente: Optional[dict] = None,
 ) -> ResultadoCriacao:
     """Cria o agendamento do contato da conversa, ou devolve o pedido repetido."""
     agenda = agenda or AgendaPropria()
@@ -361,6 +386,7 @@ def criar(
             servico_id=servico_id,
             inicio=inicio,
             agora=agora,
+            dados_paciente=dados_paciente,
         )
         return ResultadoCriacao(CRIADO, novo)
 
@@ -384,7 +410,7 @@ def cancelar(
     """Cancela conforme a janela e a politica da clinica (Q-22, ADR 0009).
 
     Com a politica handoff fora da janela, nada e cancelado: o handoff
-    cancelamento_fora_da_janela e gravado com o agendamento e a situacao e
+    cancelamento_fora_janela e gravado com o agendamento e a situacao e
     AGUARDA_HANDOFF.
     """
     agenda = agenda or AgendaPropria()

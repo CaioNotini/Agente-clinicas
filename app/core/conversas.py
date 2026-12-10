@@ -20,10 +20,11 @@ nasce no ESTADO_INICIAL e nenhuma aresta do grafo e decidida.
 """
 from contextlib import contextmanager
 from dataclasses import dataclass, field
+from datetime import date, datetime
 
 from sqlalchemy import text
 
-from app.core.estados import ESTADO_INICIAL
+from app.core.estados import ESTADO_INICIAL, validar_transicao
 from app.db.database import SessionLocal
 
 # Limite de espera pelo lock da conversa, em milissegundos. Uma segunda mensagem
@@ -41,6 +42,30 @@ class ConversaNaoEncontrada(Exception):
 
 
 @dataclass(frozen=True)
+class AcaoAgenda:
+    tipo: str
+    expira_em: datetime
+    profissional_id: int | None = None
+    servico_id: int | None = None
+    inicio: datetime | None = None
+    agendamento_id: int | None = None
+
+
+@dataclass(frozen=True)
+class OfertaHandoff:
+    motivo: str
+    em: datetime
+    agendamento_id: int | None = None
+
+
+@dataclass(frozen=True)
+class Coleta:
+    nome: str | None = None
+    data_nascimento: date | None = None
+    convenio: str | None = None
+
+
+@dataclass
 class ConversaTravada:
     """Conversa cuja linha esta travada pela transacao aberta no bloco."""
 
@@ -53,6 +78,45 @@ class ConversaTravada:
     # Sessao da transacao que segura o lock. Efeitos de clinica e a conclusao do job
     # (ADR 0008) usam esta sessao, para serem confirmados ou desfeitos juntos.
     session: object = field(default=None, repr=False, compare=False)
+    acao: AcaoAgenda | None = field(default=None, repr=False)
+    oferta: OfertaHandoff | None = field(default=None, repr=False)
+    coleta: Coleta = field(default_factory=Coleta, repr=False)
+
+
+def gravar_estado(travada, estado, *, acao=None, oferta=None, coleta=Coleta()):
+    """Persiste o estado e toda a pendência na linha que a transação já travou."""
+    mudanca_estado = ""
+    if estado != travada.estado_conversa:
+        validar_transicao(travada.estado_conversa, estado)
+        mudanca_estado = "estado_conversa = :estado, "
+    resultado = travada.session.execute(
+        text(
+            f"UPDATE conversas SET {mudanca_estado}atualizada_em = now(), "
+            "acao_tipo = :tipo, acao_profissional_id = :prof, acao_servico_id = :serv, "
+            "acao_inicio = :inicio, acao_agendamento_id = :agenda, acao_expira_em = :expira, "
+            "oferta_handoff_motivo = :motivo, oferta_handoff_em = :ofertado, "
+            "oferta_handoff_agendamento_id = :agenda_handoff, coleta_paciente_nome = :nome, "
+            "coleta_paciente_nascimento = :nascimento, coleta_convenio = :convenio "
+            "WHERE id = :id AND tenant_id = :tenant AND contato_telefone = :contato"
+        ),
+        {
+            "estado": estado, "id": travada.id, "tenant": travada.tenant_id,
+            "contato": travada.contato_telefone,
+            "tipo": acao.tipo if acao else None,
+            "prof": acao.profissional_id if acao else None,
+            "serv": acao.servico_id if acao else None,
+            "inicio": acao.inicio if acao else None,
+            "agenda": acao.agendamento_id if acao else None,
+            "expira": acao.expira_em if acao else None,
+            "motivo": oferta.motivo if oferta else None,
+            "ofertado": oferta.em if oferta else None,
+            "agenda_handoff": oferta.agendamento_id if oferta else None,
+            "nome": coleta.nome, "nascimento": coleta.data_nascimento, "convenio": coleta.convenio,
+        },
+    )
+    if resultado.rowcount != 1:
+        raise ConversaNaoEncontrada("conversa travada não encontrada para atualização")
+    travada.estado_conversa, travada.acao, travada.oferta, travada.coleta = estado, acao, oferta, coleta
 
 
 @contextmanager
@@ -103,7 +167,11 @@ def conversa_travada(
         # Trava a linha. FOR UPDATE sem SKIP/NOWAIT: a segunda transacao espera aqui.
         linha = session.execute(
             text(
-                "SELECT id, tenant_id, contato_telefone, estado_conversa, human_mode "
+                "SELECT id, tenant_id, contato_telefone, estado_conversa, human_mode, "
+                "acao_tipo, acao_expira_em, acao_profissional_id, acao_servico_id, acao_inicio, "
+                "acao_agendamento_id, oferta_handoff_motivo, oferta_handoff_em, "
+                "oferta_handoff_agendamento_id, coleta_paciente_nome, coleta_paciente_nascimento, "
+                "coleta_convenio "
                 "FROM conversas "
                 "WHERE tenant_id = :t AND contato_telefone = :tel "
                 "FOR UPDATE"
@@ -124,6 +192,16 @@ def conversa_travada(
             estado_conversa=linha.estado_conversa,
             human_mode=linha.human_mode,
             session=session,
+            acao=AcaoAgenda(
+                linha.acao_tipo, linha.acao_expira_em, linha.acao_profissional_id,
+                linha.acao_servico_id, linha.acao_inicio, linha.acao_agendamento_id,
+            ) if linha.acao_tipo else None,
+            oferta=OfertaHandoff(
+                linha.oferta_handoff_motivo, linha.oferta_handoff_em, linha.oferta_handoff_agendamento_id,
+            ) if linha.oferta_handoff_motivo else None,
+            coleta=Coleta(
+                linha.coleta_paciente_nome, linha.coleta_paciente_nascimento, linha.coleta_convenio,
+            ),
         )
 
         yield travada

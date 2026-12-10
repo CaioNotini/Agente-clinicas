@@ -26,7 +26,7 @@ ESTADOS = frozenset({IDLE, COLETANDO_INFO, AGUARDANDO_CONFIRMACAO, ESCALADA, ENC
 # Grafo de transicoes validas: origem -> destinos permitidos.
 # Ver docs/decisions/0003-grafo-de-transicoes.md para a justificativa de cada aresta.
 TRANSICOES = {
-    IDLE: frozenset({COLETANDO_INFO, ESCALADA}),
+    IDLE: frozenset({COLETANDO_INFO, AGUARDANDO_CONFIRMACAO, ESCALADA}),
     COLETANDO_INFO: frozenset({AGUARDANDO_CONFIRMACAO, ESCALADA, ENCERRADA, IDLE}),
     AGUARDANDO_CONFIRMACAO: frozenset({COLETANDO_INFO, ESCALADA, ENCERRADA, IDLE}),
     ESCALADA: frozenset({IDLE, ENCERRADA}),

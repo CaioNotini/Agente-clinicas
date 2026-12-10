@@ -431,7 +431,7 @@ def test_cancelar_fora_da_janela_com_politica_handoff_grava_o_handoff(cenarios):
     linha = linhas[0]
     assert linha.id == resultado.handoff.id
     assert (linha.motivo, linha.agendamento_id, linha.mensagem_id) == (
-        "cancelamento_fora_da_janela",
+        "cancelamento_fora_janela",
         ag.id,
         msg,
     )
@@ -514,7 +514,7 @@ def test_remarcar_fora_da_janela_com_handoff_nao_muda_nada(cenarios):
     assert [linha.status for linha in agendamentos(equipe["tenant"])] == ["agendado"]
     linhas = handoffs(equipe["tenant"])
     assert [(linha.id, linha.motivo, linha.agendamento_id) for linha in linhas] == [
-        (resultado.handoff.id, "cancelamento_fora_da_janela", antigo.id)
+        (resultado.handoff.id, "cancelamento_fora_janela", antigo.id)
     ]
 
 

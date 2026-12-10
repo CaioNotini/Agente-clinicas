@@ -34,7 +34,7 @@ Origem: seção Pendências do status.md, [guia de respostas](./guias_respostas/
 
 ADR do paciente separado do contato que escreve (terceiros, menores e privacidade).
 
-Decidido em 2026-12-08: o contato é tratado como possível responsável. Os dados do paciente ficam no agendamento (paciente_nome, paciente_nascimento nulo), sem tabela de pacientes. O ADR registra a consequência de LGPD.
+Decidido em 2026-12-08: o contato é tratado como possível responsável. O agendamento guarda `paciente_nome`, `paciente_nascimento` quando coletado e `paciente_convenio` com o nome resolvido no cadastro do tenant quando coletado. O ADR 0018 registra a consequência de LGPD.
 
 Origem: seção Pendências do status.md, [guia de respostas](./guias_respostas/guia_respostas.md).
 
@@ -80,7 +80,7 @@ Configuração de cadastro, com os campos pedidos e a obrigatoriedade, e atendim
 
 Decisão atualizada em 2026-12-09. A tabela `campos_cadastro` registra `tenant_id`, `nome_campo`, `obrigatorio` e `ordem`. A ferramenta `registrar_dados_paciente` aceita nome, nascimento e convênio ([P-072](./pendencias.md#p-072)). O nome fica fora da tabela. Zero linhas bloqueiam a proposta e qualquer linha configura o cadastro. P1 e solo usam nascimento na ordem 1 e convênio na ordem 2. Os campos configuráveis são `data_nascimento` e `convenio`. Cada linha indica um campo pedido. Com `obrigatorio = false`, o agente pergunta e aceita a omissão. Testar que `propor_agendamento` segue normalmente quando falta somente um campo opcional. O código sempre exige o nome, conforme o [ADR 0018](./decisions/0018-paciente-do-agendamento.md). A coluna `clinicas.atende_menores` registra a política de atendimento a menores.
 
-Critério de teste para `propor_agendamento`: com zero linhas do tenant, mesmo que a chamada traga todos os dados do paciente, o código bloqueia a proposta, devolve mensagem fixa com oferta de handoff, registra o evento operacional “cadastro não configurado” com o `tenant_id` autorizado e não cria ação pendente. A migration cria o schema sem inserir dados de tenant. O carregador idempotente configura P1 e a fixture da etapa 5 configura o solo. A P-008 segue aberta até a integração ao fluxo de coleta.
+Critério de teste para `propor_agendamento`: com zero linhas do tenant, mesmo que a chamada traga todos os dados do paciente, o código bloqueia a ação pendente de agendamento, registra o evento operacional “cadastro não configurado” com o `tenant_id` autorizado e cria uma oferta confirmável de handoff com mensagem fixa. A migration cria o schema sem inserir dados de tenant. O carregador idempotente configura P1 e a fixture da etapa 5 configura o solo. A P-008 segue aberta até a integração ao fluxo de coleta.
 
 Origem: seção Pendências do status.md, [ADR 0014](./decisions/0014-configuracao-da-clinica.md), [guia de respostas](./guias_respostas/guia_respostas.md).
 
@@ -190,6 +190,8 @@ Origem: revisão do diagnóstico pelo desenvolvedor, em 2026-12-08.
 Entrega dos dados do paciente coletados durante a conversa.
 
 Decidido em 2026-12-08: ferramenta registrar_dados_paciente, só no estado coletando_info, com lista fixa de campos (nome, data_nascimento, convenio), sem CPF. Os valores são validados pelo código (data válida, convênio do tenant), guardados em colunas da conversa durante a coleta, copiados para o agendamento na confirmação e apagados se a conversa volta a idle ou a ação expira.
+
+Na confirmação, o código resolve o convênio no cadastro do tenant e grava o nome autorizado em `paciente_convenio`. O ciclo de limpeza e retenção durante a suspensão segue o [ADR 0016](./decisions/0016-acao-pendente-da-conversa.md).
 
 Origem: revisão do diagnóstico pelo desenvolvedor, em 2026-12-08.
 
@@ -484,6 +486,10 @@ O texto próprio das mensagens fixas mantém o conteúdo mínimo obrigatório da
 Origem: [ADR 0014](./decisions/0014-configuracao-da-clinica.md) (Consequências), resumo da etapa 7 no status.md ("a revisão clínica dos textos fica para a 20.5"). Relacionada à P-040.
 
 ## Sem etapa definida
+
+### P-073
+
+Criar um varredor de pendências expiradas que nunca receberam outra mensagem. Elas são limpas quando a conversa volta a ser processada, mas, enquanto permanecerem gravadas, podem impedir a exclusão de profissional ou serviço pelas FKs. Candidata à etapa 11.
 
 ### P-055
 

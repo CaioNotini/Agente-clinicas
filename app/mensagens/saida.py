@@ -47,7 +47,7 @@ def id_saida(tenant_id, mensagem_id: str, tipo: str) -> str:
 
 
 def gravar_saida(
-    session, tenant_id, contato_telefone, mensagem_id, tipo: str, conteudo: str
+    session, tenant_id, contato_telefone, mensagem_id, tipo: str, conteudo: str, *, depois_de=None,
 ) -> str:
     """Grava a mensagem como saida, sem commit. Devolve o id.
 
@@ -60,11 +60,14 @@ def gravar_saida(
         "t": str(tenant_id),
         "tel": contato_telefone,
         "c": conteudo,
+        "anterior": depois_de,
     }
     inserida = session.execute(
         text(
-            "INSERT INTO mensagens (id, tenant_id, contato_telefone, conteudo, direcao) "
-            "VALUES (:id, :t, :tel, :c, 'saida') "
+            "INSERT INTO mensagens (id, tenant_id, contato_telefone, conteudo, direcao, criada_em) "
+            "VALUES (:id, :t, :tel, :c, 'saida', COALESCE("
+            "(SELECT GREATEST(clock_timestamp(), criada_em + interval '1 microsecond') FROM mensagens "
+            "WHERE id = :anterior AND tenant_id = :t AND contato_telefone = :tel AND direcao = 'saida'), now())) "
             "ON CONFLICT (id) DO NOTHING "
             "RETURNING id"
         ),

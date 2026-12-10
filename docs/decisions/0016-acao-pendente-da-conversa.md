@@ -28,9 +28,21 @@ O código obtém `tenant_id`, `contato_telefone` e `mensagem_id` do contexto aut
 
 ### Ação pendente e confirmação
 
-A conversa guarda uma ação pendente de agendar, cancelar, remarcar ou abrir handoff. As colunas tipadas de `conversas` registram tipo, profissional, serviço, início, agendamento e expiração. Um `CHECK` garante a coerência dos campos com o tipo e as referências usam [FKs compostas por tenant](./0007-fks-compostas-por-tenant.md). O código monta o resumo apresentado ao paciente.
+Há quatro tipos lógicos de ação pendente: agendar, cancelar, remarcar e abrir handoff. Os três tipos de agenda usam as colunas `acao_*` da conversa. O handoff usa `oferta_handoff_motivo` e `oferta_handoff_em` na mesma linha. Somente a oferta por cancelamento fora da janela tem `oferta_handoff_agendamento_id`. Seu aceite abre o handoff e a recusa encerra a oferta. Em ambos os casos, o agendamento continua ativo. O motivo `configuracao_invalida` é um alerta operacional exclusivo de `handoffs.motivo`.
 
-Em `aguardando_confirmacao`, uma nova proposta aceita substitui a ação pendente. A confirmação passa a valer para a nova proposta. A ação expira em 15 minutos. Depois da expiração, o código pede nova confirmação. Respeitada a prioridade da urgência, o parser reconhece a confirmação antes do LLM, conforme a [P-006](../pendencias.md#p-006). Nesse turno, o código executa a ação confirmada sem chamar o modelo. Para criar ou remarcar, reconfere a disponibilidade e oferece os próximos horários se a vaga tiver sido ocupada.
+Ação e oferta exigem `aguardando_confirmacao`. Dados de coleta exigem `coletando_info` ou `aguardando_confirmacao`. O código valida a transição e grava estado e campos em um único `UPDATE`. As referências usam [FKs compostas por tenant](./0007-fks-compostas-por-tenant.md). O código valida o vínculo do agendamento com o contato autorizado antes de gravar a referência e antes do efeito. Efeito, consumo da pendência, saída e conclusão do job ficam na mesma transação, sob o lock da conversa.
+
+O parser usa o tipo da pendência e roda após a regra de urgência, conforme a [P-006](../pendencias.md#p-006). Sem pendência, `sim` segue como mensagem comum. Uma proposta válida substitui a anterior. Quando a ação de agenda expira em 15 minutos, exige nova confirmação. Na confirmação, o código monta a resposta sem chamar o LLM. Para criar ou remarcar, reconfere a vaga e oferece os próximos horários se ela tiver sido ocupada. Agendamento e handoff são executados na 9.5. Cancelamento e remarcação são executados na 9.6.
+
+A oferta de handoff vale por uma hora desde `oferta_handoff_em`. Em uma oferta simples vigente, `sim` aceita, `não` ou `2` recusa, e outra mensagem descarta a oferta e segue o fluxo normal. Depois de uma hora, a próxima mensagem limpa a pendência, volta a `idle` e segue como mensagem comum.
+
+Na urgência, o código grava a orientação e depois a oferta, em ordem na mesma transação. Reprocessar o job não duplica a orientação. Com `human_mode` ativo ou em `escalada`, sai somente a orientação. Só a oferta de urgência pode coexistir com uma ação de agenda, que fica suspensa e conserva o vencimento. Com duas opções, `1` aceita o aviso e `2` restaura a ação vigente e repete a confirmação padrão sem executar a agenda. `Sim` sozinho repete as opções como ambiguidade para a contagem da 9.7. Outra resposta descarta a suspensão. Se a ação estiver vencida ao escolher `2`, é descartada e aplica-se a decisão 11, que exige nova confirmação.
+
+Os dados do paciente pertencem à coleta, são mantidos na substituição de propostas de agendamento e durante a suspensão. Descartar a suspensão, abrir handoff ou expirar definitivamente limpa ação, oferta e coleta junto à escrita de estado. Voltar a `idle` ou propor cancelamento ou remarcação também limpa a coleta. Se uma urgência interromper a coleta sem ação de agenda, recusar o aviso volta a `idle` e apaga a coleta.
+
+Cadastro sem configuração bloqueia a proposta de agendamento, mas permite oferta confirmável de handoff. O teto de rodadas também gera oferta confirmável. Com agenda pendente, a falta de informação administrativa e o bloqueio clínico geram a respectiva mensagem fixa e reapresentam a confirmação sem oferecer handoff ou renovar o vencimento. A revisão da decisão 27 e da P-013 está em Pendências de documentação. O gatilho de ambiguidade persistente entra na 9.7.
+
+O downgrade do schema retorna a `idle` as conversas com ação ou oferta e remove os dados de coleta e pendências. O motivo `cancelamento_fora_janela` já normalizado não volta à grafia legada.
 
 ### Critérios de teste do registry
 

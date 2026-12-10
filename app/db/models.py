@@ -15,6 +15,7 @@ from sqlalchemy import (
     Boolean,
     CheckConstraint,
     Column,
+    Date,
     DateTime,
     ForeignKey,
     ForeignKeyConstraint,
@@ -312,6 +313,18 @@ class Conversa(Base):
     # Estados de app/core/estados.py e do ADR 0003
     estado_conversa = Column(String(30), nullable=False, server_default=text("'idle'"))
     human_mode = Column(Boolean, nullable=False, server_default=text("false"))
+    acao_tipo = Column(String(20))
+    acao_profissional_id = Column(Integer)
+    acao_servico_id = Column(Integer)
+    acao_inicio = Column(DateTime(timezone=True))
+    acao_agendamento_id = Column(Integer)
+    acao_expira_em = Column(DateTime(timezone=True))
+    oferta_handoff_motivo = Column(String(50))
+    oferta_handoff_em = Column(DateTime(timezone=True))
+    oferta_handoff_agendamento_id = Column(Integer)
+    coleta_paciente_nome = Column(String(200))
+    coleta_paciente_nascimento = Column(Date)
+    coleta_convenio = Column(String(200))
     criada_em = Column(DateTime, server_default=func.now())
     atualizada_em = Column(DateTime, server_default=func.now(), onupdate=func.now())
 
@@ -321,6 +334,74 @@ class Conversa(Base):
         ),
         # Alvo das FKs compostas por tenant (ADR 0007)
         UniqueConstraint("tenant_id", "id", name="uq_conversas_tenant_id_id"),
+        CheckConstraint(
+            """acao_tipo IN ('agendar', 'cancelar', 'remarcar')""",
+            name="ck_conversas_acao_tipo",
+        ),
+        CheckConstraint(
+            """CASE acao_tipo
+                WHEN 'agendar' THEN
+                    acao_profissional_id IS NOT NULL AND acao_servico_id IS NOT NULL
+                    AND acao_inicio IS NOT NULL AND acao_agendamento_id IS NULL
+                    AND acao_expira_em IS NOT NULL
+                WHEN 'cancelar' THEN
+                    acao_profissional_id IS NULL AND acao_servico_id IS NULL
+                    AND acao_inicio IS NULL AND acao_agendamento_id IS NOT NULL
+                    AND acao_expira_em IS NOT NULL
+                WHEN 'remarcar' THEN
+                    acao_profissional_id IS NULL AND acao_servico_id IS NULL
+                    AND acao_inicio IS NOT NULL AND acao_agendamento_id IS NOT NULL
+                    AND acao_expira_em IS NOT NULL
+                ELSE
+                    acao_tipo IS NULL AND acao_profissional_id IS NULL
+                    AND acao_servico_id IS NULL AND acao_inicio IS NULL
+                    AND acao_agendamento_id IS NULL AND acao_expira_em IS NULL
+            END""",
+            name="ck_conversas_acao_campos",
+        ),
+        CheckConstraint(
+            "oferta_handoff_motivo IN ('urgencia', 'teto_rodadas', 'cadastro_nao_configurado', "
+            "'cancelamento_fora_janela', 'clinico_bloqueado', 'ambiguo_persistente', 'sem_informacao')",
+            name="ck_conversas_oferta_motivo",
+        ),
+        CheckConstraint(
+            """(oferta_handoff_motivo IS NULL) = (oferta_handoff_em IS NULL)
+            AND (oferta_handoff_agendamento_id IS NOT NULL) =
+                (oferta_handoff_motivo IS NOT DISTINCT FROM 'cancelamento_fora_janela')""",
+            name="ck_conversas_oferta_campos",
+        ),
+        CheckConstraint(
+            """oferta_handoff_motivo IS NULL OR oferta_handoff_motivo = 'urgencia' OR acao_tipo IS NULL""",
+            name="ck_conversas_oferta_coexistencia",
+        ),
+        CheckConstraint(
+            """(acao_tipo IS NULL AND oferta_handoff_motivo IS NULL)
+            OR estado_conversa = 'aguardando_confirmacao'""",
+            name="ck_conversas_pendencia_em_confirmacao",
+        ),
+        CheckConstraint(
+            "(coleta_paciente_nome IS NULL AND coleta_paciente_nascimento IS NULL "
+            "AND coleta_convenio IS NULL) "
+            "OR estado_conversa IN ('coletando_info', 'aguardando_confirmacao')",
+            name="ck_conversas_coleta_estado",
+        ),
+        ForeignKeyConstraint(
+            ["tenant_id", "acao_profissional_id"], ["profissionais.tenant_id", "profissionais.id"],
+            name="fk_conversas_acao_profissional",
+        ),
+        ForeignKeyConstraint(
+            ["tenant_id", "acao_servico_id"], ["servicos.tenant_id", "servicos.id"],
+            name="fk_conversas_acao_servico",
+        ),
+        ForeignKeyConstraint(
+            ["tenant_id", "acao_agendamento_id"], ["agendamentos.tenant_id", "agendamentos.id"],
+            name="fk_conversas_acao_agendamento",
+        ),
+        ForeignKeyConstraint(
+            ["tenant_id", "oferta_handoff_agendamento_id"],
+            ["agendamentos.tenant_id", "agendamentos.id"],
+            name="fk_conversas_oferta_agendamento",
+        ),
         CheckConstraint(
             "estado_conversa IN ('idle', 'coletando_info', 'aguardando_confirmacao', 'escalada', 'encerrada')",
             name="ck_conversas_estado",
@@ -462,6 +543,12 @@ class Handoff(Base):
         Index("idx_handoffs_tenant", "tenant_id"),
         Index("idx_handoffs_conversa", "conversa_id"),
         CheckConstraint(
+            "motivo IN ('urgencia', 'teto_rodadas', 'cadastro_nao_configurado', "
+            "'cancelamento_fora_janela', 'clinico_bloqueado', 'ambiguo_persistente', "
+            "'sem_informacao', 'configuracao_invalida')",
+            name="ck_handoffs_motivo",
+        ),
+        CheckConstraint(
             "notificado_canal IN ('cli', 'whatsapp')",
             name="ck_handoffs_notificado_canal",
         ),
@@ -539,6 +626,9 @@ class Agendamento(Base):
     profissional_id = Column(Integer, nullable=False)
     servico_id = Column(Integer, nullable=False)
     contato_telefone = Column(String(20), nullable=False)
+    paciente_nome = Column(String(200))
+    paciente_nascimento = Column(Date)
+    paciente_convenio = Column(String(200))
     inicio = Column(DateTime(timezone=True), nullable=False)
     fim = Column(DateTime(timezone=True), nullable=False)
     status = Column(

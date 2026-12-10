@@ -27,7 +27,7 @@ from app.core.estados import (
 # Grafo esperado, escrito a mao a partir do ADR 0003. Nao e importado de
 # estados.py de proposito: se o codigo mudar o grafo, este teste tem que acusar.
 GRAFO_ESPERADO = {
-    IDLE: {COLETANDO_INFO, ESCALADA},
+    IDLE: {COLETANDO_INFO, AGUARDANDO_CONFIRMACAO, ESCALADA},
     COLETANDO_INFO: {AGUARDANDO_CONFIRMACAO, ESCALADA, ENCERRADA, IDLE},
     AGUARDANDO_CONFIRMACAO: {COLETANDO_INFO, ESCALADA, ENCERRADA, IDLE},
     ESCALADA: {IDLE, ENCERRADA},

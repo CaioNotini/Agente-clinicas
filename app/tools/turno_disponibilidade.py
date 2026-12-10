@@ -12,8 +12,10 @@ from sqlalchemy import text
 from app.agenda import servico
 from app.agenda.regras import ConfiguracaoInvalida, ServicoNaoOferecido
 from app.core import estados
+from app.core.pendencias_conversa import oferecer_handoff
 from app.core.prazo_job import PrazoJobEsgotado
 from app.mensagens.fixas import MENSAGEM_ATENDIMENTO_INDISPONIVEL, MENSAGEM_LIMITE_FERRAMENTAS
+from app.tools.agendamento import executar_ferramenta_agenda, ler_campos_cadastro
 from app.tools.registry import (
     ChamadaFerramentaInvalida,
     ferramentas_disponiveis,
@@ -34,18 +36,23 @@ _INSTRUCOES_COMUNS = (
 )
 _INSTRUCOES_POR_ESTADO = {
     estados.IDLE: (
-        "Ajude somente a consultar horários da clínica. Se faltarem profissional, serviço ou data, "
-        "peça o necessário."
+        "Se faltarem profissional, serviço ou data para consultar horários, peça o necessário. "
+        "Para pedidos de cancelamento ou remarcação, use propor_cancelamento ou propor_remarcacao "
+        "apenas se o agendamento tiver sido identificado pelo contexto."
     ),
-    # Provisórios até o fluxo de coleta e confirmação das tarefas 9.5 e 9.6.
     estados.COLETANDO_INFO: (
-        "Para consultar horários, aproveite profissional, serviço e data informados na mensagem "
-        "atual. Se faltar algo, peça só o próximo dado necessário à consulta."
+        "Aproveite profissional, serviço e data informados na mensagem atual. "
+        "Use registrar_dados_paciente só com dados fornecidos pelo paciente. "
+        "Se houver campos de cadastro configurados, peça o nome primeiro e siga a ordem dos demais. "
+        "Aceite a omissão de um campo opcional. "
+        "Quando ele escolher o horário, use propor_agendamento com o horário escolhido. "
+        "Se faltar algo, peça só o próximo dado necessário."
     ),
     estados.AGUARDANDO_CONFIRMACAO: (
         "Responda ao pedido de disponibilidade do turno sem interferir na confirmação pendente. "
         "Use apenas a mensagem atual para identificar profissional, serviço e data. "
-        "Se faltar algo para a consulta, peça só o necessário."
+        "Só use propor_agendamento, propor_cancelamento ou propor_remarcacao se houver "
+        "um novo pedido explícito e os dados necessários estiverem disponíveis."
     ),
 }
 _PROMPT_POR_ESTADO = {
@@ -76,9 +83,22 @@ def _ler_catalogo(travada):
     return [dict(linha) for linha in linhas]
 
 
+def _ler_agendamentos(travada, agora, fuso):
+    linhas = travada.session.execute(
+        text(
+            "SELECT a.id, a.inicio, p.nome AS profissional, s.nome AS servico "
+            "FROM agendamentos a "
+            "JOIN profissionais p ON p.tenant_id = a.tenant_id AND p.id = a.profissional_id "
+            "JOIN servicos s ON s.tenant_id = a.tenant_id AND s.id = a.servico_id "
+            "WHERE a.tenant_id = :tenant AND a.contato_telefone = :contato "
+            "AND a.status = 'agendado' AND a.inicio >= :agora ORDER BY a.inicio, a.id"
+        ),
+        {"tenant": travada.tenant_id, "contato": travada.contato_telefone, "agora": agora},
+    ).mappings().all()
+    return [{**linha, "inicio": linha["inicio"].astimezone(fuso).isoformat()} for linha in linhas]
+
+
 def _entrada_permitida(travada, chamada):
-    if chamada.nome != _FERRAMENTA:
-        return None
     try:
         validar_chamada(travada, chamada)
     except ChamadaFerramentaInvalida:
@@ -90,6 +110,9 @@ def _executar(travada, chamada, mensagem_id, agora, fuso):
     entrada = _entrada_permitida(travada, chamada)
     if entrada is None:
         return "chamada_rejeitada", None, {}
+    if chamada.nome != _FERRAMENTA:
+        resposta = executar_ferramenta_agenda(travada, chamada, agora)
+        return ("encerrar_turno", resposta, {}) if resposta else ("registrado", None, {})
     try:
         resultado = servico.disponibilidade(
             travada,
@@ -111,17 +134,14 @@ def _executar(travada, chamada, mensagem_id, agora, fuso):
 
 def _evento_chamada(chamada, entrada, motivo):
     return {
-        "ferramenta": _FERRAMENTA if chamada.nome == _FERRAMENTA else "indisponivel",
+        "ferramenta": "indisponivel" if motivo == "chamada_rejeitada" else chamada.nome,
         "motivo": motivo,
         **entrada,
     }
 
 
-def consultar_no_turno(travada, conteudo, mensagem_id, *, cliente, job_id):
-    ferramentas = [
-        definicao for definicao in ferramentas_disponiveis(travada)
-        if definicao["name"] == _FERRAMENTA
-    ]
+def consultar_no_turno(travada, conteudo, mensagem_id, *, cliente, job_id, agora=None):
+    ferramentas = ferramentas_disponiveis(travada)
     if travada.human_mode or not ferramentas:
         return None
 
@@ -134,13 +154,23 @@ def consultar_no_turno(travada, conteudo, mensagem_id, *, cliente, job_id):
         "versao_prompt": VERSAO_PROMPT[estado],
     }
     catalogo = _ler_catalogo(travada)
-    agora = datetime.now(timezone.utc)
+    agora = agora if agora is not None else datetime.now(timezone.utc)
     try:
         fuso = ZoneInfo(catalogo[0]["fuso"]) if catalogo else timezone.utc
     except (ValueError, ZoneInfoNotFoundError):
         _log.error("fuso_invalido_disponibilidade", **contexto_log)
         return MENSAGEM_ATENDIMENTO_INDISPONIVEL
     dados = {"hoje": agora.astimezone(fuso).date().isoformat(), "catalogo": catalogo}
+    if estado == estados.COLETANDO_INFO:
+        dados["campos_ja_coletados"] = [
+            campo for campo, valor in vars(travada.coleta).items() if valor is not None
+        ]
+        dados["campos_cadastro"] = [
+            {"campo": campo, "obrigatorio": obrigatorio}
+            for campo, obrigatorio in ler_campos_cadastro(travada)
+        ]
+    else:
+        dados["agendamentos_do_contato"] = _ler_agendamentos(travada, agora, fuso)
     mensagens = [
         {"role": "user", "content": json.dumps(dados, ensure_ascii=False)},
         {"role": "user", "content": conteudo},
@@ -163,11 +193,13 @@ def consultar_no_turno(travada, conteudo, mensagem_id, *, cliente, job_id):
             _logar_rodada(cliente, contexto_log, rodada, inicio, [], "resposta_final")
             return resposta.texto.strip() or None
         if indice == _MAX_RODADAS:
-            chamadas = [
-                _evento_chamada(chamada, _entrada_permitida(travada, chamada) or {}, "limite_rodadas")
-                for chamada in resposta.chamadas_ferramenta
-            ]
+            chamadas = []
+            for chamada in resposta.chamadas_ferramenta:
+                entrada = _entrada_permitida(travada, chamada)
+                motivo = "limite_rodadas" if entrada is not None else "chamada_rejeitada"
+                chamadas.append(_evento_chamada(chamada, (entrada or {}) if chamada.nome == _FERRAMENTA else {}, motivo))
             _logar_rodada(cliente, contexto_log, rodada, inicio, chamadas, "limite_rodadas")
+            oferecer_handoff(travada, "teto_rodadas", agora)
             return MENSAGEM_LIMITE_FERRAMENTAS
 
         usos, resultados, eventos = [], [], []
@@ -181,15 +213,19 @@ def consultar_no_turno(travada, conteudo, mensagem_id, *, cliente, job_id):
                 raise
             motivo, horarios, entrada = _executar(travada, chamada, mensagem_id, agora, fuso)
             eventos.append(_evento_chamada(chamada, entrada, motivo))
+            if motivo == "encerrar_turno":
+                _logar_rodada(cliente, contexto_log, rodada, inicio, eventos, "resposta_fixa")
+                return horarios
             usos.append({
                 "type": "tool_use", "id": chamada.id, "name": chamada.nome,
                 "input": chamada.entrada if isinstance(chamada.entrada, dict) else {},
             })
             resultados.append({
                 "type": "tool_result", "tool_use_id": chamada.id,
-                "is_error": motivo != "consultado",
+                "is_error": motivo not in ("consultado", "registrado"),
                 "content": json.dumps(
-                    {"horarios": horarios} if motivo == "consultado" else {"erro": motivo}
+                    {"horarios": horarios} if motivo == "consultado"
+                    else {"registrado": True} if motivo == "registrado" else {"erro": motivo}
                 ),
             })
         _logar_rodada(cliente, contexto_log, rodada, inicio, eventos, "continuar")

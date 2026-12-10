@@ -15,6 +15,7 @@ import os
 import subprocess
 import sys
 import uuid
+from importlib import import_module
 from pathlib import Path
 
 import pytest
@@ -23,6 +24,8 @@ from sqlalchemy.engine import make_url
 from sqlalchemy.pool import NullPool
 
 from alembic.config import Config
+from alembic.migration import MigrationContext
+from alembic.operations import Operations
 from alembic.script import ScriptDirectory
 
 from app.config import DATABASE_URL, MIGRATION_DATABASE_URL
@@ -134,6 +137,87 @@ def _executar(banco, sql, parametros=None):
     try:
         with engine.begin() as conexao:
             conexao.execute(text(sql), parametros or {})
+    finally:
+        engine.dispose()
+
+
+def _semear_handoff_anterior(banco, motivo):
+    tenant = str(uuid.uuid4())
+    _executar(banco, "INSERT INTO clinicas (tenant_id, nome) VALUES (:t, 'Clínica Fictícia')", {"t": tenant})
+    _executar(
+        banco,
+        "INSERT INTO conversas (tenant_id, contato_telefone) VALUES (:t, '(00) 90000-0950')",
+        {"t": tenant},
+    )
+    _executar(
+        banco,
+        "INSERT INTO handoffs (tenant_id, conversa_id, motivo) "
+        "SELECT tenant_id, id, :motivo FROM conversas WHERE tenant_id = :t",
+        {"t": tenant, "motivo": motivo},
+    )
+    return tenant
+
+
+@pytest.mark.timeout(240)
+def test_acao_pendente_normaliza_todos_os_tenants_e_downgrade_limpa_pendencias(banco_temporario):
+    banco = banco_temporario
+    anterior = "1df69e4c82ab"
+    assert _alembic(banco, "upgrade", anterior).returncode == 0
+    for _ in range(2):
+        _semear_handoff_anterior(banco, "cancelamento_fora_da_janela")
+    _semear_handoff_anterior(banco, "configuracao_invalida")
+
+    resultado = _alembic(banco, "upgrade", "head")
+    assert resultado.returncode == 0, resultado.stderr
+    consulta_motivos = "SELECT motivo, count(*) FROM handoffs GROUP BY motivo ORDER BY motivo"
+    motivos = [("cancelamento_fora_janela", 2), ("configuracao_invalida", 1)]
+    assert _consultar(banco, consulta_motivos) == motivos
+    _executar(
+        banco,
+        "UPDATE conversas SET estado_conversa = 'aguardando_confirmacao', "
+        "oferta_handoff_motivo = 'urgencia', oferta_handoff_em = now(), "
+        "coleta_paciente_nome = 'Paciente Fictício'",
+    )
+
+    resultado = _alembic(banco, "downgrade", anterior)
+    assert resultado.returncode == 0, resultado.stderr
+    assert _consultar(banco, "SELECT estado_conversa FROM conversas") == [("idle",)] * 3
+    assert _consultar(banco, consulta_motivos) == motivos
+    assert not _consultar(
+        banco,
+        "SELECT 1 FROM information_schema.columns "
+        "WHERE table_name = 'conversas' AND column_name IN "
+        "('acao_tipo', 'oferta_handoff_motivo', 'coleta_paciente_nome')",
+    )
+
+
+@pytest.mark.timeout(240)
+def test_acao_pendente_aborta_sem_normalizar_se_houver_motivo_desconhecido(banco_temporario):
+    banco = banco_temporario
+    anterior = "1df69e4c82ab"
+    assert _alembic(banco, "upgrade", anterior).returncode == 0
+    _semear_handoff_anterior(banco, "cancelamento_fora_da_janela")
+    _semear_handoff_anterior(banco, "motivo_sem_equivalencia")
+
+    resultado = _alembic(banco, "upgrade", "head")
+
+    assert resultado.returncode != 0
+    assert "handoffs com motivo sem equivalência: 1" in resultado.stderr
+    assert _consultar(banco, "SELECT version_num FROM alembic_version") == [(anterior,)]
+    assert _consultar(banco, "SELECT motivo FROM handoffs ORDER BY motivo") == [
+        ("cancelamento_fora_da_janela",), ("motivo_sem_equivalencia",),
+    ]
+
+
+def test_acao_pendente_migration_rejeita_role_sujeita_ao_rls():
+    migracao = import_module("migrations.versions.37b6af09d105_acao_pendente_conversa")
+    engine = create_engine(MIGRATION_DATABASE_URL, poolclass=NullPool)
+    try:
+        with engine.begin() as conexao:
+            conexao.execute(text("SET LOCAL ROLE app_clinicas"))
+            with Operations.context(MigrationContext.configure(conexao)):
+                with pytest.raises(RuntimeError, match="não enxerga todas as linhas de handoffs"):
+                    migracao.upgrade()
     finally:
         engine.dispose()
 
